@@ -157,6 +157,9 @@ else {
   $('labSeek').oninput=e=>{pause();render(+e.target.value);controls()};
   $('labPlay').onclick=()=>animation?pause():play();
   $('securityButton').onclick=()=>openSecurity();
+  $('labInvestigate').onclick=()=>{
+    pause();modal.close();openOperations(topic);
+  };
   $('labClose').onclick=()=>modal.close();
   modal.onclose=pause;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.open)pause()});

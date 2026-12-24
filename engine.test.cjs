@@ -159,3 +159,38 @@ for(const [mode,received,drops,filtered] of [['normal',8,0,0],['incident',1,50,0
   if(relay.blocked)assert.deepEqual(data,[]);
 }
 console.log('Passed Sandbox, overload, filtering, relay and identity check scenarios.');
+
+const {createAlertMonitor,buildTrainingReplay}=require('./operations.js');
+const replayCase=(topic,responded)=>buildTrainingReplay(E,securityScenario,topic,responded);
+for(const topic of ['ddos','relay','fiber']){
+  for(const responded of [false,true]){
+    const {trace,evidence}=replayCase(topic,responded);
+    assert(evidence.length>=2);
+    for(const [i,e] of evidence.entries()){
+      assert(trace.some(event=>event.t===e.t));
+      if(i)assert(e.t>evidence[i-1].t);
+    }
+  }
+}
+const observe=createAlertMonitor();
+const outage=replayCase('fiber',false),repair=replayCase('fiber',true);
+assert.equal(observe(outage.trace,10).size,0);
+assert.equal(observe(outage.trace,11).get('link-3-4').lost,2);
+assert.equal(observe(outage.trace,12).size,2);
+assert.equal(observe(outage.trace,0).size,0);
+assert.equal(observe(repair.trace,11).get('link-3-4').down,true);
+assert.equal(observe(repair.trace,14).get('link-3-4').down,false);
+assert.equal(E.snapshot(repair.trace,Infinity).delivered,6);
+assert.equal(E.snapshot(outage.trace,Infinity).delivered,0);
+const floodTrace=replayCase('ddos',false).trace;
+assert.equal(observe(floodTrace,Infinity).get('queue-4-5').lost,50);
+assert.equal(observe(floodTrace,Infinity).get('queue-4-5').lost,50);
+assert.equal(observe(replayCase('ddos',true).trace,Infinity).size,0);
+const activeSession=E.session(E.example('campus'));
+activeSession.advance(9);
+assert.equal(observe(activeSession.events,9).size,0);
+activeSession.toggle('3-4');
+assert.equal(observe(activeSession.events,9).get('link-3-4').down,true);
+activeSession.toggle('3-4');
+assert.equal(observe(activeSession.events,9).get('link-3-4').down,false);
+console.log('Passed Operations Center evidence, response, rewind and live alert checks.');

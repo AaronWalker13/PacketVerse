@@ -7,13 +7,14 @@
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="welcome.css">
 <link rel="stylesheet" href="labs.css">
+<link rel="stylesheet" href="operations.css">
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 11 18 4l12 7v14l-12 7-12-7zM6 11l12 7 12-7M18 18v14"/><circle cx="18" cy="18" r="4" fill="currentColor"/></svg>PacketVerse</div>
   <div class="project">
     <input id="title" aria-label="Project name" maxlength="32" spellcheck="false">
-    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="sandbox">Sandbox</option><optgroup label="Networks"><option value="campus">Two-story campus</option><option value="office">Office network</option><option value="busy">Office at peak load</option><option value="room">Server room</option><option value="lab">Routing lab</option></optgroup><optgroup label="Security lab"><option value="ddos">DDoS overload</option><option value="relay">Man-in-the-middle</option></optgroup></select>
+    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="sandbox">Sandbox</option><optgroup label="Networks"><option value="campus">Two-story campus</option><option value="office">Office network</option><option value="busy">Office at peak load</option><option value="room">Server room</option><option value="lab">Routing lab</option></optgroup><optgroup label="Security lab"><option value="soc">Operations center</option><option value="ddos">DDoS overload</option><option value="relay">Man-in-the-middle</option></optgroup></select>
   </div>
   <div class="files">
     <button id="new" data-icon="plus">New</button>
@@ -39,6 +40,7 @@
     <div class="bottom">
       <button id="learn" data-icon="book">Learn networking</button>
       <button id="securityButton" data-icon="shield">Security lab</button>
+      <button id="openSoc" data-icon="radar">Operations center<span id="socCount" hidden></span></button>
       <button id="log" data-icon="log">Event log</button>
       <a href="replay.html" data-icon="external">Classic replay</a>
     </div>
@@ -80,6 +82,7 @@
     <div id="hint" role="status"></div>
     <div class="legend"><span>Active</span><span id="outgoing">Packet</span><span>Down</span><span id="reply" hidden>Reply</span></div>
     <span id="counts"></span>
+    <button id="socBadge" data-icon="radar" hidden><span></span></button>
   </section>
   <aside id="panel">
     <div class="heading"><h2>Inspector</h2><button id="closePanel" data-icon="right" title="Collapse inspector"></button></div>
@@ -116,6 +119,55 @@
 </dialog>
 <dialog id="history"><div class="heading"><h2>Packet events</h2><button id="closeLog" data-icon="close" title="Close"></button></div><p>Select an event to inspect that moment.</p><div id="rows"></div></dialog>
 <noscript>Enable JavaScript to run Network Studio.</noscript>
+<dialog id="soc" aria-labelledby="socTitle">
+  <div class="socTop">
+    <h2 id="socTitle">Security Operations Center</h2>
+    <span id="socProgress"></span>
+    <button id="socClose" data-icon="close">Back to Studio</button>
+  </div>
+  <div class="socGrid">
+    <div class="socQueue">
+      <h3>Training cases</h3>
+      <div id="socCases"></div>
+      <h3>Studio alerts</h3>
+      <div id="socSource"></div>
+      <div id="socAlerts"></div>
+    </div>
+    <div class="socMain">
+      <div class="socViewTop">
+        <h2 id="socName"></h2>
+        <div id="socCompare" role="group" aria-label="Compare replays" hidden>
+          <button id="socBefore">Incident</button><button id="socAfter">Response</button>
+        </div>
+      </div>
+      <div id="socScene" inert><canvas aria-hidden="true"></canvas></div>
+      <div id="socLegend"></div>
+      <div class="socStrip"><span>Packets in transit</span><span id="socMetrics"></span></div>
+      <div class="socChart">
+        <svg viewBox="0 0 600 52" preserveAspectRatio="none" aria-hidden="true">
+          <path id="socArea"/><path id="socCurve"/><line id="socCursor" y1="0" y2="52"/>
+        </svg>
+      </div>
+      <div class="filmControls">
+        <button id="socPlay" title="Pause replay"></button>
+        <input id="socSeek" type="range" min="0" step="any" aria-label="Investigation replay in milliseconds">
+        <span id="socTime"></span>
+      </div>
+      <h3>Packet evidence</h3>
+      <div id="socEvidence"></div>
+    </div>
+    <div class="socDetail">
+      <div id="socStage"></div>
+      <h2 id="socQuestion"></h2>
+      <p id="socBrief"></p>
+      <div id="socStats"></div>
+      <p id="socAdvice"></p>
+      <div id="socChoices"></div>
+      <p id="socFeedback" role="status"></p>
+    </div>
+  </div>
+  <div class="socFoot">Offline simulation · Studio is paused. Training cases use separate networks and reset on page reload.</div>
+</dialog>
 <dialog id="security" aria-labelledby="labTitle">
   <div class="heading">
     <h2 id="labTitle">Security lab</h2>
@@ -124,6 +176,7 @@
   <div id="labTopics" role="group" aria-label="Security lesson">
     <button data-topic="ddos">DDoS overload</button>
     <button data-topic="relay">Man-in-the-middle</button>
+    <button id="labInvestigate" data-icon="radar">Investigate in Operations center</button>
   </div>
   <div class="labLayout">
     <div class="labReplay">
@@ -168,6 +221,7 @@
           <div id="quickStart">
             <button id="startSandbox" data-icon="plus">Sandbox</button>
             <button id="startSecurity" data-icon="shield">Security lab</button>
+            <button id="startSoc" data-icon="radar">Operations center</button>
           </div>
         </div>
         <div id="lesson" hidden>
@@ -205,6 +259,7 @@
 <script src="scene.js"></script>
 <script src="studio.js"></script>
 <script src="security.js"></script>
+<script src="operations.js"></script>
 <script src="welcome.js"></script>
 </body>
 </html>

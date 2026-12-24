@@ -21,6 +21,18 @@ Open the [Security lab](https://aaronwalker13.github.io/router-packet-transfer/#
 
 The lessons use local simulation events and fictional identities. They generate no network traffic and perform no actual authentication or interception.
 
+## Security Operations Center
+
+Open the [Operations center](https://aaronwalker13.github.io/router-packet-transfer/#soc) from the introduction, **Examples**, or the device library. You can also jump from either Security lab lesson to its matching investigation.
+
+Choose **Gateway overload**, **Identity mismatch**, or **Campus link down**. Select a timestamp under **Packet evidence** to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
+
+![Reviewing the restored campus fiber and comparing packet deliveries](operations.png)
+
+To investigate your own simulation, start **Live** on the campus network and cut the cable from the IT router to the core switch. Select the alert count on the grid. Studio pauses while you review the events. Return to the paused run to restore the cable. After ending Live, select an alert and choose **Inspect in Studio** to open the inspector at the selected time.
+
+Studio groups queue overflows, cable failures and missing routes observed through the current playhead. Rewinding updates that list. These observations can have several causes. The three training cases use separate offline simulations and leave the current project untouched.
+
 ## From the second floor to the data center
 
 The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.

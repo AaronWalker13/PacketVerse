@@ -1,5 +1,6 @@
 ﻿const $=id=>document.getElementById(id);
 const icons={
+ radar:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l8-8M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
  shield:'M12 2 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM8 12l3 3 5-6',
  book:'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
  orbit:'M3 12a9 5 0 1 0 18 0 9 5 0 1 0-18 0M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
@@ -215,6 +216,7 @@ function draw(){
   updateJourney();
   view.update(snapshot,selected,tool);
   const {delivered,lost,latency,queues,failed}=snapshot;
+  window.updateOperations?.(events,time);
   $('clock').value=time.toFixed(2)+' ms';
   $('seek').value=time;
   $('delivered').innerHTML=delivered+' <small>/ '+Engine.total(project)+'</small>';
@@ -604,7 +606,8 @@ $('title').onchange=e=>{
 };
 $('examples').onchange=e=>{
   const value=e.target.value;
-  if(value==='ddos'||value==='relay')openSecurity(value);
+  if(value==='soc')openOperations();
+  else if(value==='ddos'||value==='relay')openSecurity(value);
   else if(value)load(Engine.example(value));
   e.target.value='';
 };
@@ -659,7 +662,7 @@ $('log').onclick=()=>{
 $('closeLog').onclick=()=>$('history').close();
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
-  if($('welcome').open||$('security').open||$('dashboard').open||$('history').open||e.target.matches('input,select')||e.altKey)return;
+  if(document.querySelector('dialog[open]')||e.target.matches('input,select')||e.altKey)return;
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
     if(e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click()}

@@ -148,6 +148,7 @@
   $('enter').onclick=$('skip').onclick=enter;
   $('startSandbox').onclick=()=>{if(load(Engine.example('sandbox')))enter()};
   $('startSecurity').onclick=()=>{enter();openSecurity()};
+  $('startSoc').onclick=()=>{enter();openOperations()};
   $('begin').onclick=()=>page(0);
   $('backLesson').onclick=()=>page(step-1);
   $('replayIntro').onclick=()=>page(-1);
@@ -162,6 +163,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
   motion.onchange=()=>{if(motion.matches)pause()};
   remember();
-  if(location.hash==='#security')openSecurity();
+  if(location.hash==='#soc')openOperations();
+  else if(location.hash==='#security')openSecurity();
   else if(!$('rememberSkip').checked&&!['#studio','#sandbox'].includes(location.hash))open();
 })();
