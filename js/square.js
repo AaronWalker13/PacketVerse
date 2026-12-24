@@ -1,5 +1,5 @@
 // The north end of the service road leads to a pedestrian court.
-function buildCampusSquare({u,group,glass,panel,lightStrip}){
+function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
   const dark=0x0b1e30,frame=0x365269,concrete=0x8498a3,mint=0x50ffd3,gold=0xffbe70;
   const strip=(x,y,z,w,color)=>u(color,x,y,z,w,.046,.042,true);
   function board(x,y,z,width,height,title,line,color){
@@ -21,7 +21,7 @@ function buildCampusSquare({u,group,glass,panel,lightStrip}){
   }
   for(let j=0;j<11;j++)u(gold,-9.8+j,.08,-9.88,.52,.02,.038,true);
   // Planting beds at the edges of the two entrances.
-  for(const x of [-13.1,-6.7,-2.6,6.5]){
+  for(const x of [-13.1,-5.7,-2.6,5.35]){
     const z=-12.45;
     u(concrete,x,.32,z,1.26,.57,1.7);
     u(0x1e6147,x,.68,z,1.15,.29,1.56);
@@ -51,26 +51,35 @@ function buildCampusSquare({u,group,glass,panel,lightStrip}){
     const front=-14,back=-23.53;
     u(index?0x293848:0x214655,x,-.02,-18.8,w,.17,9.65);
     u(dark,x,3.23,back,w,6.6,.19);
-    u(0x273e56,x,6.53,-18.71,w+.47,.42,10.28);
-    u(dark,x,5.49,front,w,1.98,.25);
-    strip(x,6.51,front+.48,w+.35,accent);
-    u(frame,x,4.6,front+.43,w+.12,.15,1.05);
-    strip(x,4.5,front+.97,w,accent);
-    board(x,5.53,front+.144,w*.72,1.56,name,index?'PACKETVERSE    /    02':'PACKETVERSE    /    01',tint);
+    if(!cutaway){
+      u(0x273e56,x,6.53,-18.71,w+.47,.42,10.28);
+      u(dark,x,5.49,front,w,1.98,.25);
+      strip(x,6.51,front+.48,w+.35,accent);
+      u(frame,x,4.6,front+.43,w+.12,.15,1.05);
+      strip(x,4.5,front+.97,w,accent);
+      board(x,5.53,front+.144,w*.72,1.56,name,index?'PACKETVERSE    /    02':'PACKETVERSE    /    01',tint);
+    }else{
+      strip(x,6.48,back+.13,w,accent);
+      strip(x,.12,front,w,accent);
+    }
     for(const side of [-1,1]){
       const edge=x+side*half;
-      u(frame,edge,3.2,-18.8,.18,6.39,9.6);
-      for(let j=0;j<12;j++){
+      const height=cutaway?1.17:6.39;
+      u(frame,edge,height/2,-18.8,.18,height,9.6);
+      u(accent,edge,height,-18.8,.16,.05,9.6,true);
+      if(!cutaway)for(let j=0;j<12;j++){
         const z=-14.44-j*.775;
         u(j%3?0x162d42:0x233a52,edge-side*.12,3.19,z,.09,6.2,.72);
         if(j%3===0)u(accent,edge-side*.17,3.37,z,.04,4.45,.036,true);
       }
       const width=half-1.27,mid=x+side*(1.27+width/2);
-      glass(mid,2.32,front,width,4.42,0,group);
-      for(let j=0;j<=5;j++)u(frame,x+side*(1.27+j*width/5),2.31,front,.068,4.5,.14);
-      u(dark,mid,.38,front,width,.73,.16);
-      u(accent,x+side*1.27,2.18,front+.081,.045,4.3,.044,true);
-      for(let j=0;j<3;j++){
+      if(!cutaway){
+        glass(mid,2.32,front,width,4.42,0,group);
+        for(let j=0;j<=5;j++)u(frame,x+side*(1.27+j*width/5),2.31,front,.068,4.5,.14);
+        u(dark,mid,.38,front,width,.73,.16);
+        u(accent,x+side*1.27,2.18,front+.081,.045,4.3,.044,true);
+      }
+      for(let j=1;j<3;j++){
         const z=-16.9-1.9*j;
         u(index?0x415568:0x985f41,mid,.84,z,width-.3,.115,.47);
         for(const dir of [-1,1])u(dark,mid+dir*(width/2-.29),.44,z,.095,.8,.39);
@@ -87,7 +96,7 @@ function buildCampusSquare({u,group,glass,panel,lightStrip}){
         }
       }
     }
-    for(let j=0;j<5;j++)lightStrip(u,group,x,6.22,-15.1-j*1.8,w*.82,accent);
+    if(!cutaway)for(let j=0;j<5;j++)lightStrip(u,group,x,6.22,-15.1-j*1.8,w*.82,accent);
     u(dark,x,2.77,back+.16,w*.81,4.75,.18);
     const screen=w*.76;
     panel(group,x,2.8,back+.265,screen,4.29,(ctx,a,b)=>{
@@ -106,5 +115,49 @@ function buildCampusSquare({u,group,glass,panel,lightStrip}){
       ctx.fillStyle=tint;ctx.fillRect(354,376,392,5);
     });
     for(let j=0;j<9;j++)for(const side of [-1,1])u(accent,x+side*.85,.084,-14.3-j,.044,.015,.53,true);
+  }
+  // East extension of the data center. A continuous service aisle leads to the hub.
+  u(0x172634,15.26,-1.1,-3.57,5.96,2.1,16.53);
+  u(0x172634,-1,-1.16,-9.24,26.7,2.14,9.15);
+  for(const {x,half} of Campus.halls)u(0x172634,x,-1.12,-18.84,half*2,2.14,9.66);
+  for(let i=0;i<6;i++)for(let j=0;j<16;j++)
+    u((i+j)%2?0x344e63:0x3c596f,12.77+i,.003,3.81-j,.98,.064,.98);
+  for(const lane of [-9.02,-10.15]){
+    u(dark,10,.08,lane,4.6,.12,.59);
+    for(let k=0;k<9;k++)u(frame,8+k*.49,.15,lane,.075,.04,.55);
+    for(const side of [-1,1])u(0x7088a0,10,.16,lane+side*.29,4.58,.06,.07);
+  }
+  // Brackets for the fiber runs above the pedestrian route.
+  for(const x of [-6.9,-1.7,6.55,11.2]){
+    u(frame,x,1.6,-9.53,.116,3.2,.116);
+    u(dark,x,3.21,-9.53,.2,.14,1.65);
+    u(gold,x,3.22,-8.69,.124,.07,.035,true);
+  }
+  u(dark,15.23,2.68,-11.76,6.02,5.39,.16);
+  for(let i=0;i<4;i++){
+    const x=13.11+i*1.41;
+    u(0x07121b,x,1.94,-11.1,1.31,3.88,1);
+    for(let j=0;j<10;j++){
+      const y=.27+j*.37;
+      u(frame,x,y,-10.57,1.15,.29,.082);
+      for(let k=0;k<6;k++)u(k<4?dark:k===4?mint:gold,x-.424+k*.17,y,-10.52,.112,k<4?.19:.069,.035,k>3);
+    }
+  }
+  board(15.26,4.59,-10.48,5.52,1.06,'Fiber distribution','DC   /   NORTH WING','#89d7ff');
+  for(const x of [12.27,18.2]){
+    const length=x<13?7.53:16.03,z=4.31-8.015-(x<13?4.25:0);
+    u(frame,x,.36,z,.13,.72,length);
+    u(0x80dfff,x,.75,z,.14,.055,length,true);
+    if(!cutaway){
+      glass(x,3,z,length,4.57,Math.PI/2,group);
+      for(let i=0;i<=6;i++)u(frame,x,2.69,z-length/2+i*length/6,.12,5.38,.12);
+    }
+  }
+  u(frame,15.23,.37,4.33,6,.74,.13);
+  if(!cutaway){
+    glass(15.23,3,4.33,6,4.57,0,group);
+    u(0x293f55,15.22,5.45,-3.72,6.18,.18,16.23);
+    for(let i=0;i<6;i++)lightStrip(u,group,15.17,5.23,3-i*2.51,4.88,0x80dfff);
+    for(let i=0;i<8;i++)u(0x80dfff,16.66,.049,2.51-i*1.23,.072,.015,.73,true);
   }
 }

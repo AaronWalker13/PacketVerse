@@ -43,7 +43,7 @@ const Engine = (() => {
   }
 
   function example(id) {
-    if(id==='campus'){
+    if(id==='campus'||id==='officeBlock'){
       const p=example('blank');
       p.name='Campus network';p.environment='Campus';
       p.nodes=[
@@ -56,7 +56,27 @@ const Engine = (() => {
       ].map(([type,x,z,name,floor],i)=>({type,x,z,name,floor,id:i+1,ip:'192.168.1.'+(i+1)}));
       p.links=[[1,2,2],[2,3,2],[3,4,4],[4,5,2],[6,3,2]].map(([a,b,ms])=>
         ({...cable(a,b,ms),medium:b===4||a===2?'Fiber':'Ethernet'}));
-      return {...p,src:1,dst:5,count:12,spacing:2};
+      Object.assign(p,{src:1,dst:5,count:12,spacing:2});
+      // The introductory trace, repair tickets and fiber exercise use just the original block.
+      if(id==='officeBlock')return p;
+      const add=(type,name,x,z)=>{
+        const id=p.nodes.length+1;
+        p.nodes.push({type,name,x,z,id,floor:1,ip:nextIP(p.nodes)});
+        return id;
+      };
+      const wire=(a,b,medium,ms,rate)=>p.links.push({...cable(a,b,ms,rate),medium});
+      const hub=add('Router','Fiber hub',15,-7.5);
+      wire(4,hub,'Fiber',3,1000);
+      for(const [label,left,right,edge,delay] of [['Academy',-.95,4.55,6.55,5],['Ops',-12.8,-8,-6.9,8]]){
+        const sw=add('Switch',label+' switch',edge,-17.65);
+        const ap=add('Router',label+' Wi-Fi',right,-15.45);
+        const pc=add('Computer',label+' PC',left,-15.6);
+        wire(hub,sw,'Fiber',delay,1000);
+        wire(sw,ap,'Ethernet',1,500);
+        wire(ap,pc,'Wi-Fi',3,250);
+        p.streams.push({src:hub,dst:pc,protocol:'UDP',port:443,count:5,spacing:6});
+      }
+      return p;
     }
     if(id==='busy'){
       const p=example('office');
@@ -125,7 +145,7 @@ const Engine = (() => {
       check(typeof s.protocol==='string'&&Object.hasOwn(protocols,s.protocol)&&int(s.port,1,65535));
     }
     for(const l of p.links){
-      check(['Ethernet','Fiber'].includes(l.medium));
+      check(['Ethernet','Fiber','Wi-Fi'].includes(l.medium));
       const k=key(l.a,l.b);
       check(ids.has(l.a)&&ids.has(l.b)&&l.a!==l.b&&!keys.has(k));
       check(int(l.ms,1,100)&&rates.includes(l.rate)&&int(l.limit,0,32)&&(l.fail===null||int(l.fail,0,9999)));

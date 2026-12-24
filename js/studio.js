@@ -272,7 +272,7 @@ function refresh(){
   $('seek').max=end;
   $('end').textContent=end+' ms';
   const count=(n,unit)=>n+' '+unit+(n===1?'':'s');
-  $('counts').textContent=count(project.nodes.length,'device')+' · '+count(project.links.length,'cable');
+  $('counts').textContent=count(project.nodes.length,'device')+' · '+count(project.links.length,'link');
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
   $('seek').disabled=$('play').disabled=!end;
   $('run').disabled=$('live').disabled=!project.dst;
@@ -532,8 +532,8 @@ function inspect(){
     if(n.type==='Router'&&view.available)action('Explore interior',()=>{closeDrawers();view.interior(n.id)});
     field('Device name',n,'name');
     if(project.environment==='Campus'){
-      if(n.x<4)field('Floor',n,'floor',null,null,[[1,'1 · IT department'],[2,'2 · Design studio']]);
-      else row('Building','Data center');
+      if(Campus.zone(n)<2)field('Floor',n,'floor',null,null,[[1,'1 · IT department'],[2,'2 · Design studio']]);
+      else row('Building',view.area(n.id));
     }
     field('IPv4 address',n,'ip');
     const role=n.id===project.src?'Source':n.id===project.dst?'Destination':['Computer','Server'].includes(n.type)?'Endpoint':'Forwarder';
@@ -559,21 +559,21 @@ function inspect(){
       action('Remove device',removeSelected,host,'danger');
     }
   }else if(l){
-    el('h2','Network cable');
+    el('h2',l.medium==='Wi-Fi'?'Wireless link':'Network cable');
     const port=id=>'P'+(project.links.filter(k=>k.a===id||k.b===id).indexOf(l)+1);
     el('p',name(l.a)+' '+port(l.a)+' ↔ '+name(l.b)+' '+port(l.b));
     row('Waiting packets','').dataset.state=linkId(l);
     if(live)action('',()=>toggleCable(linkId(l))).dataset.toggle=linkId(l);
-    field('Cable type',l,'medium',null,null,[['Ethernet','Ethernet · copper'],['Fiber','Fiber optic']]);
+    field('Link type',l,'medium',null,null,[['Ethernet','Ethernet · copper'],['Fiber','Fiber optic'],['Wi-Fi','Wi-Fi · wireless']]);
     field('Capacity (packets/s)',l,'rate',null,null,Engine.rates.map(r=>[r,r]));
     const pair=el('div','',host,'pair');
     field('Delay (ms)',l,'ms',1,100,null,pair);
     field('Queue slots',l,'limit',0,32,null,pair);
     field('Fail at (ms)',l,'fail',0,9999);
     if(live)return;
-    el('p','Leave blank for no failure. Set 0 to disable this cable from the start.');
+    el('p','Leave blank for no failure. Set 0 to disable this link from the start.');
     action(l.fail===null?'Fail at current time':'Clear failure',()=>change(()=>l.fail=l.fail===null?Math.min(9999,Math.floor(time)):null));
-    action('Remove cable',removeSelected,host,'danger');
+    action(l.medium==='Wi-Fi'?'Remove link':'Remove cable',removeSelected,host,'danger');
   }else{
     el('h2','Network');
     el('p','Select a device or cable on the grid to edit it. Drag the grid to orbit the camera.');

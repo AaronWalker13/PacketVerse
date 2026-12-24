@@ -54,4 +54,15 @@
 }
 @media(max-height:690px){#graphics{top:52px;max-height:calc(100% - 58px);overflow:auto}}
 @media(pointer:coarse){#walkHint:not(.campusHint){display:none}}
+#deskToys{position:absolute;left:16px;bottom:70px;display:flex;gap:5px;padding:5px;background:#0a1b2bf2;border:1px solid #416379;border-radius:9px;z-index:4}
+#deskToys button{font-size:13px;min-height:36px;color:#8ef2d4;padding-inline:10px;border-color:#315366}
+#deskToys button:hover,#deskToys button:focus-visible{background:#215052;color:white}
+@media(max-width:1350px){
+ #deskToys{left:8px;bottom:65px}
+ #deskToys button{padding-inline:7px;font-size:12px}
+}
+@media(max-width:1100px),(max-height:650px){
+ #deskToys{bottom:auto;top:126px;max-width:calc(100% - 16px)}
+ .onShift #deskToys{top:140px}
+}
 

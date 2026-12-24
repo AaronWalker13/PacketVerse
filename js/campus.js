@@ -1,7 +1,7 @@
 ﻿// Cutaway model. Coordinates are shared by the presentation and the editable example.
 const Campus=(()=>{
-  const height=5.35,areas=['Design studio · 2F','IT department · 1F','Data center'];
-  function zone(n){return n.x>=4?2:n.floor===2?0:1}
+  const height=5.35,areas=['Design studio · 2F','IT department · 1F','Data center','Security academy','Operations center'];
+  function zone(n){return n.z< -13.68&&n.x<9?n.x< -5?4:3:n.x>=4?2:n.floor===2?0:1}
   function level(n){return zone(n)===0?height:0}
   // The gallery is outside the front cutaway. Its two landings are the only
   // places where a walker can pass between the overlapping office floors.
@@ -19,7 +19,7 @@ const Campus=(()=>{
     if(z> -13.68){
       if(x< -14||x>7.52)return false;
       if(z> -8.2&&(x< -11.7||x>5.5))return false;
-      if(z< -11.3&&[-13.1,-6.7,-2.6,6.5].some(k=>Math.abs(k-x)<.86))return false;
+      if(z< -11.3&&[-13.1,-5.7,-2.6,5.35].some(k=>Math.abs(k-x)<.86))return false;
       return true;
     }
     if(z< -22.88)return false;
@@ -27,12 +27,17 @@ const Campus=(()=>{
       const dx=Math.abs(x-cx);
       if(z> -14.36)return dx<1.12;
       if(dx>half-.3)return false;
-      if(dx>1.04&&dx<half-.64&&[-16.9,-18.8,-20.7].some(k=>Math.abs(z-k)<.6))return false;
+      if(dx>1.04&&dx<half-.64&&[-18.8,-20.7].some(k=>Math.abs(z-k)<.6))return false;
       return true;
     });
   }
   function walkHeight(x,z,floor){
     const s=stairs,c=crossing;
+    if(x>11.85&&floor===0){
+      if(x>17.72||z>3.99||z< -10.1)return null;
+      if(x<12.56&&(z<1.24||z>3.59))return null;
+      return 0;
+    }
     if(z>s.front-.33){
       if(x<s.left+.62||x>s.right-.7||z>s.back-.27)return null;
       if(z<s.front+.31){
@@ -232,7 +237,21 @@ const Campus=(()=>{
     const points=[a];
     const upperA=a.y>height-.05,upperB=b.y>height-.05;
     const across=(a.x>=4)!==(b.x>=4);
-    if(across){
+    if(Math.min(a.z,b.z)< -5){
+      const [south,north]=a.z>b.z?[a,b]:[b,a];
+      const path=[south];
+      if(south.x>12&&north.z< -13){
+        // Separate lanes across the plaza, then through each hall's patch panel.
+        const west=north.x< -5,lane=west?-9.02:-10.15,h=west?3.38:3.68;
+        path.push(v(south.x-(west?.54:0),.72,lane),v(south.x-(west?.54:0),h,lane),
+          v(south.x-1.6,h,lane),v(north.x+1,h,lane),v(north.x,h,lane),
+          v(north.x,h,lane-1),v(north.x,h,-13.38),v(north.x,.38,-14.68));
+      }else if(north.x>12&&south.x<12){
+        path.push(v(11.5,.23,2.42),v(13.17,.23,2.42),v(north.x,.23,1.8),v(north.x,.23,.5));
+      }
+      path.push(north);
+      return new T.CatmullRomCurve3(a===south?path:path.reverse(),false,'centripetal');
+    }else if(across){
       // A cut in the road exposes the below-grade fiber without hiding the packet.
       const way=[v(-1.5,.32,4.67),v(-1.28,-1.05,4.99),v(0,-1.19,5.02),
         v(4.26,-1.19,5.02),v(5.6,-1.05,4.99),v(5.86,.32,4.67)];

@@ -2,7 +2,7 @@
 (()=>{
   const dialog=$('welcome'),pref='packetverse.skipIntro';
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const model=Engine.example('campus');
+  const model=Engine.example('officeBlock');
   const demo=Engine.run({...model,count:1});
   const starts=demo.filter(e=>e.type==='start');
   const duration=demo.at(-1).t;
@@ -105,7 +105,7 @@
       button.textContent='Cut the fiber';
       button.onclick=()=>{
         pause();cut=!cut;
-        const test=Engine.example('campus');
+        const test=Engine.example('officeBlock');
         test.count=1;
         if(cut)test.links.find(link=>link.a===3&&link.b===4).fail=11;
         trace=Engine.run(test);

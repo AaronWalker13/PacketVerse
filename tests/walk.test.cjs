@@ -76,3 +76,20 @@ assert.equal(campus.walkHeight(2,-8,campus.height),null);
 assert.equal(campus.walkHeight(-1,-14,0),null);
 assert.equal(campus.walkHeight(-1,-18.8,0),null);
 console.log('Passed academy and operations center entrances, pedestrian route and wall checks.');
+for(let x=8;x<=16;x+=.1)assert.equal(campus.walkHeight(x,2.8,0),0);
+for(let z=2.8;z>=-9;z-=.1)assert.equal(campus.walkHeight(16,z,0),0);
+assert.equal(campus.walkHeight(12,-2,0),null);
+assert.equal(campus.walkHeight(15,2,campus.height),null);
+assert.equal(campus.walkHeight(19,0,0),null);
+for(const [i,s] of project.streams.entries()){
+  const pc=project.nodes.find(n=>n.id===s.dst);
+  assert.equal(campus.areas[campus.zone(pc)],campus.halls[i].name);
+  walk.visit(pc.id);
+  assert(Math.hypot(at.x-pc.x,at.z-pc.z)<2.2&&at.z< -14);
+  const hub=project.nodes.find(n=>n.id===s.src),sw=project.nodes.find(n=>n.id===s.dst-2);
+  const pos=n=>new THREE.Vector3(n.x,.24,n.z);
+  const fiber=campus.channel(THREE,pos(hub),pos(sw));
+  assert(fiber.getPointAt(.5).y>3);
+  assert(fiber.getPointAt(1).distanceTo(pos(sw))<1e-6);
+}
+console.log('Passed distribution aisle, hall workstations and elevated fiber checks.');

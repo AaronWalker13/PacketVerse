@@ -72,11 +72,12 @@ function makeWalkthrough(T,canvas,draw){
   function locationHint(){
     const {x,z}=camera.position,s=Campus.stairs;
     const forward=Math.sin(heading);
+    if(x>11.85)return 'Fiber distribution · Follow blue lights back to the server room';
     if(z< -14)return x< -5?'Operations center · Case room':'Security academy · Lecture hall';
     if(z< -5)return 'Campus square · Academy and Operations';
     if(x>.24&&x<4&&z<2.9)return 'Follow the mint lights to the academy';
     if(z>s.front){
-      if(x<=s.top)return forward<-.8?'↑ Walk downstairs · Drag to look':'2F landing · Studio or stairs to IT';
+      if(x<=s.top)return forward<-.8?'↑ Walk downstairs · Try Desk toys in the location menu':'2F landing · Studio or stairs to IT';
       if(x>=s.bottom)return forward<-.8?'← Step left into IT':'1F landing · IT and street exit';
       return 'Stairs · 2F Studio ↔ 1F IT';
     }
@@ -142,11 +143,14 @@ function makeWalkthrough(T,canvas,draw){
       ['Stairs · 1F',-2.65,0,5.5,Math.PI/2,-.15],
       ['Campus square',2.96,0,-5.25,.108,.055],
       ['Security academy',2,0,-16.2,0,.095],
-      ['Operations center',-10,0,-16.2,0,.09]
+      ['Operations center',-10,0,-16.2,0,.09],
+      ['Fiber distribution',15,0,-4.42,0,-.22]
     ]:office?[
       ['Design studio',-5.1,0,4.98,.52,-.2],['IT department',1.89,0,5.02,.31,-.21],
       ['Web server room',5.23,0,4.94,-.26,-.16]
     ]:[['Network overview',0,0,5.7,0,-.2]];
+    const desk=(office||campus)&&p.nodes.find(n=>n.type==='Computer');
+    if(desk)spots.push(['Desk toys',desk.x-.63,campus?Campus.level(desk):0,desk.z+2.32,-.116,-.335]);
     for(const n of p.nodes){
       const y=campus?Campus.level(n):0;
       if(staffed&&(n.type==='Computer'||n.id===4)){
@@ -154,6 +158,16 @@ function makeWalkthrough(T,canvas,draw){
         if(n.id===6)spots.push([n.name,-6.49,0,3.86,.92,-.11]);
         else if(n.id===4)spots.push([n.name,8.11,0,3.49,.96,-.51]);
         else spots.push([n.name,n.x,y,n.z+2.57,0,-.1]);
+        continue;
+      }
+      if((office||campus)&&n.type==='Computer'){
+        const hall=campus&&Campus.zone(n)>=3;
+        if(hall)spots.push([n.name,n.x+1.56,y,n.z+1.13,.94,-.34]);
+        else spots.push([n.name,n.x-.61,y,n.z+Math.min(2.32,(campus?3.92:roomZ-.45)-n.z),-.13,-.34]);
+        continue;
+      }
+      if(campus&&Campus.zone(n)>=3){
+        spots.push([n.name,n.x-1.87,y,n.z+1,-1.08,-.38]);
         continue;
       }
       const distance=Math.min(3.5,(campus?3.95:5.64)-n.z);
@@ -196,7 +210,7 @@ function makeWalkthrough(T,canvas,draw){
     if(allowed(at.x,z))at.z=z;
     at.y=floor+1.86;
     if(p.environment==='Campus'){
-      const spot=at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
+      const spot=at.x>11.85?10:at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
         floor>0?0:at.x<Campus.crossing.office?1:at.x<Campus.crossing.server?4:3;
       if(places.selectedIndex!==spot&&(f||r))places.selectedIndex=spot;
     }
@@ -239,16 +253,17 @@ function makeWalkthrough(T,canvas,draw){
     down(e){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:heading,b:tilt}},
     move(e){
       if(drag?.id!==e.pointerId)return;
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
       heading=drag.a-(e.clientX-drag.x)*.005;
       tilt=T.MathUtils.clamp(drag.b-(e.clientY-drag.y)*.005,-1.25,1.25);draw();
     },
-    up(){drag=null},
+    up(e){const tap=drag?.id===e.pointerId&&!drag.moved;drag=null;return tap},
     sameFloor(n){return p.environment!=='Campus'||(camera.position.z<Campus.stairs.front&&Campus.level(n)===floor)}
   };
 }
 
 // Detail uses shared instanced parts and scene-local textures, all generated offline.
-function decorateRooms(T,kits,shell,p,lighting){
+function decorateRooms(T,kits,shell,p,lighting,previewOnly){
   const campus=p.environment==='Campus',office=p.environment==='Office';
   const wall=shell.userData.wall,details=kits.kit(),rear=kits.kit(),interior=kits.kit();
   const b=details.box,r=rear.box,u=interior.box;
@@ -441,7 +456,6 @@ function decorateRooms(T,kits,shell,p,lighting){
       for(const x of [.3,3.85])u(steel,x,-.035,end*21.7,.73,.21,34);
     }
     glass(8.25,2.74,4.33,7.89,5.4,0,group);
-    glass(12.14,2.96,2.29,4.08,4.95,Math.PI/2,group);
     glass(c.server,2.96,1.25,1.88,4.95,Math.PI/2,group);
     for(let i=0;i<6;i++){
       const x=4.31+i*1.57;
@@ -451,7 +465,7 @@ function decorateRooms(T,kits,shell,p,lighting){
     u(ink,8.25,.33,4.33,7.98,.59,.12);
     u(steel,8.25,3.82,4.33,7.98,.09,.12);
     u(ink,12.14,3.82,2.3,.12,.1,4.14);
-    sign(12.05,2.4,2.24,-Math.PI/2,2.3,'← WEB SERVER',blue);
+    sign(12.05,3.5,2.24,-Math.PI/2,2.7,'FIBER HUB  →',blue);
   }
   function dashboard(px,y,pz,width){
     panel(wall,px,y,pz,width,width*.43,(ctx,w,h)=>{
@@ -532,6 +546,12 @@ function decorateRooms(T,kits,shell,p,lighting){
   }
   if(campus){
     campusPassage();
+    if(!previewOnly){
+      const view=kits.kit();
+      buildCampusSquare({u:view.box,group:view.group,panel,cutaway:true});
+      shell.userData.square=view.finish();shell.add(view.group);
+      shell.userData.anchors.push(new T.Vector3(2,5.4,-23),new T.Vector3(-10,5.4,-23));
+    }
     for(const [floor,accent] of [[0,mint],[Campus.level({x:-7,floor:2}),warm]]){
       for(const xx of [-9.38,-7.56,-5.7])chair(xx,floor,-1.48);
       for(const xx of [-10.3,-5.1]){

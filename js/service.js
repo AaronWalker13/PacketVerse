@@ -22,7 +22,7 @@ function makeServiceDesk(engine,stored){
       hint:'Compare the local gateway with the remote server. Visit the core switch in the data center and inspect its fiber uplink.',
       repair:'The fiber uplink carries both floors across the street. Restoring it reopened the route to the core switch.'}
   ];
-  const network={...engine.example('campus'),count:1,protocol:'TCP',port:443};
+  const network={...engine.example('officeBlock'),count:1,protocol:'TCP',port:443};
   const node=id=>network.nodes.find(n=>n.id===id);
   node(5).ip='192.168.2.5';
   const gateway=node(3).ip,site='intranet.pv.test';

@@ -22,6 +22,12 @@ Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cj
 
 ## Training campus
 
+In [Simulation](https://aaronwalker13.github.io/router-packet-transfer/#studio), press **Run** to watch three streams share the campus. The office sends 12 packets to the web server. The fiber hub in the data center sends five packets each to the Security Academy and Operations Center. Each building has its own fiber uplink, switch, Wi-Fi router and computer. Select **Dashboard** to compare deliveries. On smaller screens, zoom in to see more device names.
+
+Choose [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) and select **Desk toys** from the location menu. Tap the keyboard, pencil or bin directly, or use the three desk buttons. Tap a fallen object again to put it back. These animations run independently of network traffic. Choose **Fiber distribution** to visit the new data center wing, or walk past the web server through the east opening and turn left.
+
+![Interactive keyboard, pencil and wastebasket at the studio workstation](assets/images/desk-toys.jpg)
+
 [Visit Campus Square](https://aaronwalker13.github.io/router-packet-transfer/#campus) and follow the mint lights into the academy. Press **E** in the lecture hall or tap **Start training**. The amber path leads west to the Operations Center for incident exercises. You can also visit both buildings from the location menu or walk north along the street from IT. Immersive mode spaces out the desks in both Office and Campus without changing saved network coordinates or packet delays.
 
 ![The security academy entrance on Campus Square](assets/images/square.jpg)
@@ -123,7 +129,7 @@ Studio groups queue overflows, cable failures and missing routes observed throug
 
 The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.
 
-![Campus cutaway with the packet crossing the street](assets/images/campus.png)
+![Campus cutaway with the two fiber branches and wireless links to the training buildings](assets/images/campus.png)
 
 For the original floor plan, choose **Examples → Office network**.
 
@@ -142,7 +148,7 @@ The first packet in the standard Office reaches the web server at 16 ms. The tra
 - Use the environment selector to move the same topology between **Grid**, **Office**, **Campus** and **Server room**. **Tour** orbits the network. In 3D, double-click a router or select **Explore interior**, then select **Ports**, **Processor** or **Buffers** to see current activity. Fans and status lights animate with simulated time.
 - Choose **Examples → Office at peak load** and press **Run**. A burst, TCP exchanges and ICMP pings compete for the same queues. In **Traffic**, select a stream or choose **Add** to configure up to six simultaneous streams. All start at zero. Ties use stream order. The device inspector's endpoint shortcuts apply to stream 1.
 - Open **Dashboard** during live simulation or replay. Compare outcomes by stream, check the highest queue depth on each link and select a connection to inspect it. Utilization is transmitter busy time divided by elapsed time, excluding propagation. An interrupted transmission counts only until the cut.
-- Select a cable to change its medium. Blue jackets represent copper Ethernet and orange jackets represent fiber. Capacity and propagation delay are independent controls. Port numbers follow connection order. Hardware, ports and room furniture are visual models, without physical connector limits or simulated electrical behavior.
+- Select a connection and change **Link type**. Blue jackets represent copper Ethernet, orange jackets represent fiber, and dotted violet arcs represent Wi-Fi. Active links light up mint. Set capacity and propagation delay separately. Wi-Fi uses the same queue model as other links and does not model radio interference or signal strength. Port numbers follow connection order.
 
 ![Router interior showing shared buffers](assets/images/interior.png)
 

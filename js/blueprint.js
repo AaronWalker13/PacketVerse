@@ -85,7 +85,8 @@ function makeBlueprint(root,onPick,onMove){
     for(const l of p.links){
       const a=pts.get(l.a),b=pts.get(l.b),id=Engine.key(l.a,l.b);
       const down=s.failed.has(id),chosen=selected===id;
-      const c=down?'#ff807c':chosen?'white':active.has(id)?'#56f6c5':l.medium==='Fiber'?'#eeb769':'#5a8bb3';
+      const c=down?'#ff807c':chosen?'white':active.has(id)?'#56f6c5':l.medium==='Fiber'?'#eeb769':l.medium==='Wi-Fi'?'#c79aff':'#5a8bb3';
+      if(l.medium==='Wi-Fi')ctx.setLineDash([2,6]);
       if(down)ctx.setLineDash([6,6]);
       line(a.x,a.y,b.x,b.y,c,chosen?4:2);ctx.setLineDash([]);
       const length=Math.hypot(b.x-a.x,b.y-a.y);

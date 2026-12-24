@@ -28,7 +28,7 @@ function createAlertMonitor(){
 function buildTrainingReplay(E,lab,topic,responded){
   let result;
   if(topic==='fiber'){
-    const model=E.example('campus');
+    const model=E.example('officeBlock');
     model.links[2].fail=11;
     const session=E.session(model);
     if(responded){session.advance(14);session.toggle('3-4')}
