@@ -189,6 +189,7 @@ else {
   $('labSeek').oninput=e=>{pause();render(+e.target.value);controls()};
   $('labPlay').onclick=()=>animation?pause():play();
   $('securityButton').onclick=()=>openSecurity();
+  $('labStudy').onclick=()=>{pause();modal.close();Academy.open(topic)};
   $('labInvestigate').onclick=()=>{
     pause();modal.close();openOperations(topic);
   };

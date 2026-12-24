@@ -35,10 +35,11 @@ const Career=(()=>{
   }
   function hud(){
     const count=desk.state.closed.length;
-    $('shiftGoal').textContent=job()?ticketNo(current())+'  ·  '+job().subject:count===5?'Shift complete · 500 XP':count+' / 5 resolved · Check your inbox';
+    Academy.credit(desk.state.closed);
+    $('shiftGoal').textContent=(job()?ticketNo(current())+'  ·  '+job().subject:count===5?'Shift complete':count+' / 5 resolved')+' · '+Academy.score();
     $('goJob').hidden=!job();
     if(job())$('goJob').textContent='Visit '+readable(target());
-    $('shiftScore').textContent=count+' / 5 resolved   ·   '+count*100+' XP';
+    $('shiftScore').textContent=count+' / 5 resolved   ·   '+Academy.score();
     $('pcStatus').textContent=local?'Shift saved on this device':'Storage unavailable. Keep this page open.';
   }
   function scene(time=0,trace=[]){
@@ -100,7 +101,7 @@ const Career=(()=>{
     if(view.available)view.visit(id);
     if(enter||!view.available)open(id);
   }
-  function start(){
+  function start(campus=false){
     if(active)return;
     setPlay(false);closeDrawers();graphicsPanel(false);
     if($('tour').getAttribute('aria-pressed')==='true')view.tour();
@@ -114,7 +115,12 @@ const Career=(()=>{
       scene();
       view.visit(it);
     }
-    hud();open(it);
+    hud();
+    if(campus===true){
+      if(!view.available)return Academy.open();
+      $('places').value='7';$('places').onchange();
+      $('shiftGoal').textContent='Follow the mint lights to the academy · '+Academy.score();
+    }else open(it);
   }
   function leave(){
     if(!active)return;
@@ -150,10 +156,10 @@ const Career=(()=>{
     main.replaceChildren();main.scrollTop=0;
     const apps=$('pcApps');apps.replaceChildren();
     const list=station===core?[['wire','Ports'],['chart','Monitor']]:desktopApps.slice();
-    if(station===it)list.push(['ticket','Shift report']);
+    if(station===it)list.push(['ticket','Shift report'],['cap','Academy']);
     for(const [symbol,title] of list){
       const name=symbol==='ticket'?'report':symbol;
-      const b=button(apps,title,()=>render(name),'',symbol);
+      const b=button(apps,title,()=>name==='cap'?Academy.open():render(name),'',symbol);
       b.setAttribute('aria-pressed',String(name===app));
       if(name==='mail'&&station===it){
         const unread=desk.tickets.length-desk.state.seen.length;
@@ -300,7 +306,7 @@ const Career=(()=>{
   }
   function report(parent){
     el('h2',parent,desk.state.closed.length===5?'Shift complete':'Shift report');
-    el('p',parent,'You earned '+desk.state.closed.length*100+' XP from '+desk.state.checks+' verification attempts. Each verified repair earns 100 XP.');
+    el('p',parent,desk.state.checks+' verification attempts. Each unique ticket earns 100 XP once. '+Academy.score());
     for(const [i,t] of desk.tickets.entries()){
       const r=row(parent,ticketNo(i)+' · '+t.subject,status(i));
       r.lastChild.className=done(i)?'good':'pending';
@@ -357,7 +363,7 @@ const Career=(()=>{
         button(actions,'Verify & close',()=>{
           const result=desk.test(id);
           const ok=desk.resolve();persist();render();
-          if(ok)$('pcStatus').textContent=ticketNo(i)+' resolved · +100 XP';
+          if(ok)$('pcStatus').textContent=ticketNo(i)+' resolved · '+Academy.score();
           else{
             const text=$('verifyResult');text.textContent=result.message;text.className='error';
             text.scrollIntoView({block:'nearest'});
@@ -415,7 +421,13 @@ const Career=(()=>{
       }
     }
   }
-  $('careerButton').onclick=start;
+  $('careerButton').onclick=()=>start();
+  $('goAcademy').onclick=()=>{
+    stopTrace();
+    if(view.available){$('places').value='8';$('places').onchange()}
+    Academy.open();
+  };
+  $('academy').addEventListener('close',()=>{if(active)hud()});
   $('stand').onclick=stand;
   $('endShift').onclick=$('desktopLeave').onclick=leave;
   $('goIT').onclick=()=>visit(it,true);
@@ -426,7 +438,7 @@ const Career=(()=>{
     if(view.available)stand();else leave();
   };
   document.addEventListener('keydown',e=>{
-    if(!active||pc.open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('select,input,textarea'))return;
+    if(!active||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('select,input,textarea'))return;
     if(e.key==='Escape')leave();
     else if(e.key.toLowerCase()==='e'&&near&&!e.repeat){e.preventDefault();open(near)}
   });

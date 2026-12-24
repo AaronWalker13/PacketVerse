@@ -150,6 +150,7 @@
   $('startSecurity').onclick=()=>{enter();openSecurity()};
   $('startSoc').onclick=()=>{enter();openOperations()};
   $('startCareer').onclick=()=>{enter();Career.start()};
+  $('startCampus').onclick=()=>{enter();Career.start(true)};
   $('begin').onclick=()=>page(0);
   $('backLesson').onclick=()=>page(step-1);
   $('replayIntro').onclick=()=>page(-1);
@@ -166,7 +167,9 @@
   remember();
   const [section,lesson]=location.hash.split('/');
   const topic=Object.hasOwn(IncidentLibrary.titles,lesson)?lesson:undefined;
-  if(section==='#career')Career.start();
+  if(section==='#campus')Career.start(true);
+  else if(section==='#academy')Academy.open(topic);
+  else if(section==='#career')Career.start();
   else if(section==='#soc')openOperations(lesson==='fiber'?'fiber':topic);
   else if(section==='#security')openSecurity(topic);
   else if(!$('rememberSkip').checked&&!['#studio','#sandbox','#walk','#blueprint'].includes(location.hash))open();

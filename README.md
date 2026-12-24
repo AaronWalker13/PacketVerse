@@ -20,6 +20,20 @@ Keep the extracted folders together. Open `index.html` for Studio or `replay.htm
 
 Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations, `node tests/walk.test.cjs` to test the campus round trip and `node tests/service.test.cjs` to check help desk repairs. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
 
+## Training campus
+
+[Visit Campus Square](https://aaronwalker13.github.io/router-packet-transfer/#campus) and follow the mint lights into the academy. Press **E** in the lecture hall or tap **Start training**. The amber path leads west to the Operations Center for incident exercises. You can also visit both buildings from the location menu or walk north along the street from IT. Immersive mode spaces out the desks in both Office and Campus without changing saved network coordinates or packet delays.
+
+![The security academy entrance on Campus Square](assets/images/square.jpg)
+
+[Go directly to the academy](https://aaronwalker13.github.io/router-packet-transfer/#academy) to choose from 15 courses covering availability, routing and identity, access and privacy, and wireless security. Compare normal traffic with an incident and a defensive response. Watch the captioned simulations, pause or scrub through the evidence, or read each chapter and select **Continue**. Further reading links open external references. The simulations and assessments work offline.
+
+![A lesson with animated packet paths and a three-stage evidence comparison](assets/images/academy.jpg)
+
+Answer both assessment questions correctly to earn a printable PacketVerse certificate of completion. Open the level indicator to edit your character name, view your certificates and print or save them as PDFs. These are in-game learning credentials. Progress stays in this browser when local storage is available.
+
+Each first-time certificate earns **150 XP** and each unique help desk repair earns **100 XP**. Every 250 XP adds a level. Completing all 15 courses and five tickets reaches level 12 with 2,750 XP. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
+
 ## Career mode · IT Operations
 
 [Start a shift at the IT desk](https://aaronwalker13.github.io/router-packet-transfer/#career) or choose **Career mode** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
@@ -30,7 +44,7 @@ Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cj
 2. Use **Quick travel** or **Walk there**. Walk with WASD or the on-screen arrows. Face a workstation and press **E** or tap its prompt. Use the location menu for shortcuts. Without WebGL, use the desktop travel buttons.
 3. Compare **Terminal** results for the gateway, the server IP and the website. Use **Files** for the network directory, **Network** for adapter settings and cabling, and **Monitor** to check links. The fiber incident takes you to the data center core switch.
 4. Test the website in **Browser**. In 3D, **Watch packets** replays the successful exchange. Open **Mail** to send an update to IT. Replies appear on the employee’s computer. Private notes stay at the service desk.
-5. Return to the IT desk and **Verify & close**. Each case earns 100 XP after a fresh test passes. **Shift report** shows your progress and lets you restart after all five repairs.
+5. Return to the IT desk and **Verify & close**. Each case earns 100 XP the first time a fresh test passes. **Shift report** shows your progress and lets you restart after all five repairs.
 
 The training model checks a reserved address, DNS and gateway settings, then uses the existing routing engine for simulated connectivity and TCP delivery. The email, browser and terminal operate entirely inside PacketVerse. Progress, messages and notes are stored in this browser when local storage is available. No email is sent to real accounts.
 

@@ -72,6 +72,9 @@ function makeWalkthrough(T,canvas,draw){
   function locationHint(){
     const {x,z}=camera.position,s=Campus.stairs;
     const forward=Math.sin(heading);
+    if(z< -14)return x< -5?'Operations center · Case room':'Security academy · Lecture hall';
+    if(z< -5)return 'Campus square · Academy and Operations';
+    if(x>.24&&x<4&&z<2.9)return 'Follow the mint lights to the academy';
     if(z>s.front){
       if(x<=s.top)return forward<-.8?'↑ Walk downstairs · Drag to look':'2F landing · Studio or stairs to IT';
       if(x>=s.bottom)return forward<-.8?'← Step left into IT':'1F landing · IT and street exit';
@@ -92,7 +95,17 @@ function makeWalkthrough(T,canvas,draw){
     const direction=Math.sin(heading);
     const remaining=direction<0?s.bottom-x:x-s.top;
     const slope=campus?T.MathUtils.clamp(Math.min(z-s.front,(remaining+.55)/1.85),0,1):0;
-    const pitch=tilt+slope*direction*(direction<0?.49:.76);
+    const pitch=tilt+slope*direction*(direction<0?.34:.57);
+    const door=campus&&z< -14?Campus.halls.find(hall=>Math.abs(hall.x-x)<hall.half):null;
+    const enter=$('campusEnter');
+    if(enter&&enter.id==='campusEnter'){
+      enter.hidden=!door;
+      if(door&&enter.dataset.hall!==door.name){
+        enter.dataset.hall=door.name;
+        enter.textContent='E · '+door.action;
+        enter.onclick=()=>door===Campus.halls[0]?Academy.open():openOperations('ddos');
+      }
+    }
     camera.rotation.set(T.MathUtils.clamp(pitch,-1.4,1.4),heading,0,'YXZ');
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
@@ -126,7 +139,10 @@ function makeWalkthrough(T,canvas,draw){
       ['Data center',8.24,0,3.72,.02,-.15],
       ['Service road',2,0,3.52,-Math.PI/2,-.16],
       ['Stairs · 2F',-11.18,Campus.height,5.5,-Math.PI/2,-.15],
-      ['Stairs · 1F',-2.65,0,5.5,Math.PI/2,-.15]
+      ['Stairs · 1F',-2.65,0,5.5,Math.PI/2,-.15],
+      ['Campus square',2.96,0,-5.25,.108,.055],
+      ['Security academy',2,0,-16.2,0,.095],
+      ['Operations center',-10,0,-16.2,0,.09]
     ]:office?[
       ['Design studio',-5.1,0,4.98,.52,-.2],['IT department',1.89,0,5.02,.31,-.21],
       ['Web server room',5.23,0,4.94,-.26,-.16]
@@ -161,7 +177,8 @@ function makeWalkthrough(T,canvas,draw){
     return !p.nodes.some(n=>{
       if(campus&&floor!==Campus.level(n))return false;
       const desk=n.type==='Computer'&&['Office','Campus'].includes(p.environment);
-      return Math.abs(x-n.x)<(desk?1.55:1.12)&&Math.abs(z-n.z)<(desk?1.25:.92);
+      const scale=Campus.scale(p.environment);
+      return Math.abs(x-n.x)<(desk?1.66:1.24)/scale&&Math.abs(z-n.z)<(desk?1.34:1.03)/scale;
     });
   }
   function step(dt){
@@ -179,7 +196,7 @@ function makeWalkthrough(T,canvas,draw){
     if(allowed(at.x,z))at.z=z;
     at.y=floor+1.86;
     if(p.environment==='Campus'){
-      const spot=at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
+      const spot=at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
         floor>0?0:at.x<Campus.crossing.office?1:at.x<Campus.crossing.server?4:3;
       if(places.selectedIndex!==spot&&(f||r))places.selectedIndex=spot;
     }
@@ -199,6 +216,9 @@ function makeWalkthrough(T,canvas,draw){
   window.addEventListener('keydown',e=>{
     if(!p||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches('input,select'))return;
     const key=e.key.toLowerCase();
+    if(key==='e'&&!e.repeat&&!$('campusEnter')?.hidden&&$('campusEnter')?.id==='campusEnter'){
+      stop();$('campusEnter').click();return;
+    }
     if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
       e.preventDefault();hold(key);
     }
@@ -414,7 +434,8 @@ function decorateRooms(T,kits,shell,p,lighting){
     }
     // Continue the street beyond the diorama and close the server room facade.
     u(0x1d3345,0,-.36,0,92,.18,92);
-    for(const end of [-1,1]){
+    buildCampusSquare({u,group,glass,panel,lightStrip});
+    for(const end of [1]){
       u(0x263342,2,-.092,end*21.7,2.91,.14,34);
       for(let i=0;i<24;i++)u(0xb3c2cb,2,.004,end*(5.36+i*1.45),.074,.013,.68);
       for(const x of [.3,3.85])u(steel,x,-.035,end*21.7,.73,.21,34);

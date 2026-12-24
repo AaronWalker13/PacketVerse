@@ -6,6 +6,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   catch {renderer=null}
   const fallback=renderer?null:canvas.getContext('2d');
   const scene=new T.Scene(), overhead=new T.OrthographicCamera(-1,1,1,-1,.1,500);
+  const observer=new T.PerspectiveCamera();
   let camera=overhead,display='Simulation';
   const light=new T.DirectionalLight(0xfff8e8,2);
   light.position.set(3,9,5);
@@ -226,7 +227,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     walk.exit();
     display=next;root.dataset.mode=display;
     const immersive=display==='Immersive';
-    camera=immersive?walk.camera:overhead;
+    camera=immersive?observer:overhead;
     $('displayMode').value=display;
     $('walk').hidden=!immersive;
     $('view').setAttribute('aria-pressed','false');
@@ -314,7 +315,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     start.y+=a.unit.position.y+.24;end.y+=b.unit.position.y+.24;
     for(const [endpoint,point] of [[a,start],[b,end]]){
       if(endpoint.body.userData.desk?.visible||(shift&&endpoint.n.type==='Computer')){
-        point.x+=1.12;point.z-=.48;point.y+=.12;
+        point.x+=1.12/scene.scale.x;point.z-=.48/scene.scale.z;point.y+=.12;
       }
     }
     const stamp=p.environment+start.toArray().join(',')+'-'+end.toArray().join(',');
@@ -358,7 +359,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     });
   }
   function project(v){
-    const a=v.clone().project(camera);
+    const a=v.clone().multiply(scene.scale).project(camera);
     return {x:(1+a.x)*w/2,y:(1-a.y)*h/2};
   }
   function ground(x,y){
@@ -387,10 +388,13 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   function frame(){
     if(display==='Immersive'){
       if(shell)shell.userData.wall.visible=true;
-      shell?.userData.slideDoors?.(camera.position);
+      shell?.userData.slideDoors?.(walk.camera.position);
       for(const m of models.values())m.body.rotation.y=0;
       walk.aim(w,h);
-      shift?.nearby(camera);
+      shift?.nearby(walk.camera);
+      observer.copy(walk.camera);
+      observer.position.multiply(scene.scale);
+      observer.updateMatrixWorld();
       return;
     }
     const xs=fitNodes.map(n=>n.x),zs=fitNodes.map(n=>n.z);
@@ -457,6 +461,8 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       return;
     }
     const immersive=display==='Immersive';
+    const span=immersive?Campus.scale(p.environment):1;
+    scene.scale.set(span,1,span);
     monitor?.paint(state,lighting.level());
     root.classList.toggle('sunlit',lighting.config.light==='Daylight');
     for(const item of packets.values()){item.body.visible=false;item.tag.hidden=true;item.tail.visible=false}
@@ -471,6 +477,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
     }
     for(const [id,{body,n,rotor,lamp}] of models){
+      body.scale.set(1/span,1,1/span);
       body.visible=!inside;
       if(rotor)rotor.rotation.z=tick*.48;
       lamp.visible=[...state.flights.values()].some(f=>f.to===id||f.from===id)&&Math.floor(tick*3)%2===0;
@@ -570,8 +577,8 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       if(immersive){
         const pos=body.position.clone();
         pos.y+=heights[n.type]+models.get(id).unit.position.y+.28;
-        const v=pos.clone().project(camera);
-        tag.hidden=!walk.sameFloor(n)||Math.abs(v.x)>.86||Math.abs(v.y)>.78||Math.abs(v.z)>1||camera.position.distanceTo(pos)>8.3||!!shift?.obscured(n.id);
+        const v=pos.clone().multiply(scene.scale).project(camera);
+        tag.hidden=!walk.sameFloor(n)||Math.abs(v.x)>.86||Math.abs(v.y)>.78||Math.abs(v.z)>1||walk.camera.position.distanceTo(pos)>8.3||!!shift?.obscured(n.id);
         tag.setAttribute('aria-pressed',chosen);
         if(!tag.hidden)place(tag,pos,0);
         continue;
@@ -588,7 +595,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }
     for(const [id,item] of packets)if(item.body.visible){
       if(immersive){
-        const v=item.body.position.clone().project(camera);
+        const v=item.body.position.clone().multiply(scene.scale).project(camera);
         item.tag.hidden=Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1||!walk.sameFloor(models.get(state.flights.get(id).from).n);
         if(item.tag.hidden)continue;
       }

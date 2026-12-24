@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/operations.css">
 <link rel="stylesheet" href="css/graphics.css">
 <link rel="stylesheet" href="css/career.css">
+<link rel="stylesheet" href="css/academy.css">
 </head>
 <body>
 <header>
@@ -41,6 +42,7 @@
     <button id="wire" data-icon="wire">Network cable</button>
     <div class="bottom">
       <button id="careerButton" data-icon="mail">Career mode</button>
+      <button id="academyButton" data-icon="cap">Security academy</button>
       <button id="learn" data-icon="book">Learn networking</button>
       <button id="securityButton" data-icon="shield">Security lab</button>
       <button id="openSoc" data-icon="radar">Operations center<span id="socCount" hidden></span></button>
@@ -94,6 +96,7 @@
         <button id="leaveWalk" data-icon="close" title="Return to Simulation">Exit</button>
       </div>
       <div id="walkHint">Drag to look · WASD to walk · Esc to exit</div>
+      <button id="campusEnter" class="primary" hidden></button>
       <div id="walkPad" aria-label="Walk controls">
         <button data-walk="w" title="Walk forward" data-icon="right"></button>
         <button data-walk="a" title="Step left" data-icon="left"></button>
@@ -105,6 +108,7 @@
       <div id="shiftBar">
         <b>IT Operations</b><span id="shiftGoal"></span>
         <button id="goJob" hidden></button>
+        <button id="goAcademy" data-icon="cap">Academy</button>
         <button id="goIT" data-icon="mail">IT desk</button>
         <button id="endShift" data-icon="close">Leave shift</button>
       </div>
@@ -156,6 +160,43 @@
 </dialog>
 <dialog id="history"><div class="heading"><h2>Packet events</h2><button id="closeLog" data-icon="close" title="Close"></button></div><p>Select an event to inspect that moment.</p><div id="rows"></div></dialog>
 <noscript>Enable JavaScript to run Network Studio.</noscript>
+<dialog id="academy" aria-labelledby="academyName">
+  <div class="schoolHead">
+    <h2 id="academyName">Security academy</h2>
+    <button id="learner" data-icon="cap"></button>
+    <button id="leaveAcademy" data-icon="close">Exit</button>
+  </div>
+  <div id="schoolGrid">
+    <nav id="syllabus" aria-label="Security lessons"></nav>
+    <select id="classPicker" aria-label="Choose a security lesson"></select>
+    <section id="classroom">
+      <div class="classLine"><h2 id="className"></h2><button id="awardLink"></button></div>
+      <div id="chapters">
+        <button>Baseline</button><button>Incident</button><button>Defense</button><button>Assessment</button>
+      </div>
+      <div id="lecture">
+        <div class="projection">
+          <div id="courseScene" inert><canvas aria-hidden="true"></canvas></div>
+          <div id="courseCaption"></div>
+          <div class="classLine">
+            <button id="filmToggle"></button>
+            <input type="range" min="0" max="100" step=".1" value="0" id="classSeek" aria-label="Chapter position">
+            <select id="classSpeed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+          </div>
+        </div>
+        <div id="lessonStats"></div>
+        <div id="classNotes"></div>
+        <div class="classLine">
+          <a id="reading" target="_blank" rel="noopener noreferrer" data-icon="external">Further reading</a>
+          <button id="classNext" class="primary"></button>
+        </div>
+      </div>
+      <form id="assessment" hidden></form>
+    </section>
+  </div>
+  <section id="student" hidden></section>
+  <div id="saveWarning" role="status" hidden>Storage unavailable. Progress lasts until you close this page.</div>
+</dialog>
 <dialog id="desktop" aria-labelledby="stationName">
   <div class="pcTop">
     <div id="stationName"></div><span id="shiftScore"></span>
@@ -234,6 +275,7 @@
       <span id="labPosition"></span>
     </div>
     <button id="labInvestigate" data-icon="radar">Investigate in Operations center</button>
+    <button id="labStudy" data-icon="cap">Study this topic</button>
   </div>
   <div class="labLayout">
     <div class="labReplay">
@@ -277,6 +319,7 @@
           </div>
           <div id="quickStart">
             <button id="startCareer" data-icon="mail">Career mode</button>
+            <button id="startCampus" data-icon="cap">Training campus</button>
             <button id="startSandbox" data-icon="plus">Sandbox</button>
             <button id="startSecurity" data-icon="shield">Security lab</button>
             <button id="startSoc" data-icon="radar">Operations center</button>
@@ -313,6 +356,7 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/campus.js"></script>
+<script src="js/square.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/graphics.js"></script>
 <script src="js/blueprint.js"></script>
@@ -322,6 +366,8 @@
 <script src="js/security.js"></script>
 <script src="js/operations.js"></script>
 <script src="js/service.js"></script>
+<script src="js/courses.js"></script>
+<script src="js/academy.js"></script>
 <script src="js/career.js"></script>
 <script src="js/welcome.js"></script>
 </body>

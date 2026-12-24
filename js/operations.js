@@ -255,7 +255,8 @@ else {
         link:item.down?'This cable went down. Inspect the loss events and check for an alternate route.':'The cable was restored. The alert retains any losses from the interruption.'
       }[item.kind];
       $('socAdvice').textContent=live?'Review the trace here without changing the live run. End Live in Studio to inspect its timeline there.':'Select an evidence timestamp, then open that moment in Studio to inspect the network.';
-      if(live)action('Return to paused run',()=>modal.close());
+      if(document.body.classList.contains('onShift'))action('Return to campus',()=>modal.close());
+      else if(live)action('Return to paused run',()=>modal.close());
       else action('Inspect in Studio',()=>{
         modal.close();endGuide();mode();
         if(item.cable){selected=item.cable;tab='properties'}

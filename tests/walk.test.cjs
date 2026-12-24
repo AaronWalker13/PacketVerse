@@ -62,3 +62,17 @@ for(const x of [campus.crossing.office,campus.crossing.server]){
 assert.equal(campus.walkHeight(-2.7,4.4,campus.height),null);
 assert.equal(campus.walkHeight(-11,4.4,0),null);
 console.log('Passed campus stairs, landing gates, street crossing and return to Studio.');
+assert(campus.scale('Campus')>1&&campus.scale('Office')>1);
+assert.equal(campus.scale('Grid'),1);
+places.selectedIndex=7;walk.jump();
+press('w',70);
+assert.equal(places.selectedIndex,8);
+assert(at.z< -14&&Math.abs(at.x-2)<1.12);
+press('s',39);press('a',76);press('w',44);
+assert.equal(places.selectedIndex,9);
+assert(at.z< -14&&Math.abs(at.x+10)<1.12);
+for(let z=3.5;z>=-22;z-=.1)assert.equal(campus.walkHeight(2,z,0),0);
+assert.equal(campus.walkHeight(2,-8,campus.height),null);
+assert.equal(campus.walkHeight(-1,-14,0),null);
+assert.equal(campus.walkHeight(-1,-18.8,0),null);
+console.log('Passed academy and operations center entrances, pedestrian route and wall checks.');

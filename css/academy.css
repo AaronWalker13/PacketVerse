@@ -1,0 +1,104 @@
+#academyButton svg,#startCampus svg{color:var(--mint)}
+#campusEnter{position:absolute;bottom:68px;left:50%;transform:translateX(-50%);min-height:44px;z-index:5;box-shadow:0 8px 20px #0007;padding:10px 20px;white-space:nowrap}
+#academy{width:min(1250px,96vw);height:min(920px,94dvh);max-height:none;max-width:none;padding:0;overflow:hidden;background:#122231}
+#academy[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#academy::backdrop{background:#04101bd6}
+.schoolHead,.classLine,#chapters,#lessonStats,.nameLine{display:flex;align-items:center;gap:12px}
+.schoolHead{background:#102031;padding:12px 20px;border-bottom:1px solid #395065}
+.schoolHead h2{font-size:20px;margin-right:auto}
+#learner,#awardLink,#academy progress{color:var(--mint)}
+#learner,#leaveAcademy,#academy button.credential,#student button:not(.primary){border:1px solid #435d72}
+#learner{background:#1c393f}
+#schoolGrid{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:0}
+#syllabus{overflow:auto;background:#0c1925;padding:0 10px 14px;border-right:1px solid #2f475a}
+#syllabus h3{margin:16px 10px 6px;font-size:11px;color:#90acc3}
+#syllabus button{width:100%;justify-content:start;color:#d2e2ef;font-size:13px;text-align:left}
+#syllabus button[aria-current=true]{background:#1c4053;color:#a4f7e1}
+#academy .earned:after{content:'';display:inline-block;width:9px;height:5px;border-left:2px solid var(--mint);border-bottom:2px solid var(--mint);transform:rotate(-45deg);margin-left:auto;flex:none}
+#classPicker{display:none}
+#classroom,#student{padding:20px clamp(16px,2.5vw,36px) 28px;overflow:auto;overscroll-behavior:contain}
+.classLine{justify-content:space-between}
+#className,#student h2{font-size:clamp(22px,2vw,30px);line-height:1.2}
+#awardLink{flex:none;opacity:1}
+#awardLink:disabled{color:var(--gold)}
+#chapters{gap:4px;margin:10px 0 14px;flex-wrap:wrap}
+#chapters button{color:#b9cee1}
+#chapters [aria-pressed=true]{color:var(--mint)}
+.projection{background:#091726;border:1px solid #38536a;border-radius:10px;overflow:hidden}
+#courseScene{position:relative;height:clamp(195px,32dvh,360px);overflow:hidden;background:radial-gradient(ellipse at center,#264861,#0c1c2c)}
+#courseScene canvas{display:block;width:100%;height:100%}
+#courseScene .tag{font-size:12px;pointer-events:none}
+#courseCaption{font-size:14px;line-height:1.45;color:#ffe0a2;text-align:center;padding:10px 16px 0}
+#classNotes details{margin:12px 0;overflow:auto}
+#classNotes summary{color:#a5d9f7;cursor:pointer}
+#classNotes table{width:100%;text-align:left;margin:10px 0;font-size:13px}
+#classNotes th,#classNotes td{white-space:normal;text-align:left;padding:8px 5px}
+.projection .classLine{padding:5px 14px 10px}
+#filmToggle{color:var(--mint)}
+#classSeek{flex:1;min-width:0}
+#lessonStats{border-bottom:1px solid #365065;padding:14px 0;align-items:flex-start}
+#lessonStats div{flex:1;display:grid;gap:4px;min-width:0;text-align:center}
+#lessonStats span{color:#afc6d9;font-size:13px}
+#lessonStats b{font-size:15px;overflow-wrap:anywhere}
+#classNotes p,#student p,#assessment p{font-size:15px;line-height:1.55;color:#c6d8e7;margin:12px 0}
+#classNotes p:first-child{color:#f5fbff;font-weight:550}
+#reading{padding-left:0;color:#9bd5fa;font-size:13px}
+#assessment fieldset{padding:12px 14px;border:1px solid #3f5b70;border-radius:8px;margin:20px 0;min-width:0}
+#assessment legend{font-weight:600;font-size:16px;padding:0 6px}
+#assessment label{cursor:pointer;display:flex;gap:10px;padding:10px 5px;align-items:center}
+#assessment label:hover{background:#1d3648}
+#assessment input{width:16px;height:16px;flex:none}
+#assessment .pending{color:var(--gold)}
+#student{width:min(860px,100%);margin:auto;height:100%}
+.profileLink{color:#e9fbff;padding-right:6px}
+.studentBadge{width:46px;height:50px;display:grid;place-items:center;color:var(--mint);flex:none}
+.studentBadge>*{grid-area:1/1}
+.studentBadge svg{height:48px;width:48px;stroke-width:1.2}
+.studentBadge b{font-size:17px;background:#122231;padding:0 2px;margin-bottom:3px}
+#student .studentBadge+h2{margin-right:auto}
+#student details{margin-top:18px}
+#student summary{color:#a5d9f7;cursor:pointer}
+#student details .classLine{padding:10px 0;border-bottom:1px solid var(--border)}
+#student progress{width:100%;height:12px;margin:14px 0 0}
+#student .awardNotice{color:var(--mint);font-weight:650;font-size:18px}
+.nameLine{margin:15px 0}
+#playerName{flex:1;max-width:320px}
+#certificate{padding:38px 16px;margin:16px 0;text-align:center;color:#152e43;background:#f7f6ef;border:8px double #326361}
+#certificate b{letter-spacing:.06em;color:#1d685c}
+#certificate h2{margin-top:16px;font-family:Georgia,serif;font-weight:500}
+#certName{font:italic 36px Georgia,serif;margin:22px auto 16px;padding-bottom:10px;border-bottom:1px solid #82a79f;max-width:86%;overflow-wrap:anywhere}
+#student #certificate p{color:#406172}
+#certificate small{display:block;margin-top:24px}
+#student .credential{margin:0 8px 8px 0}
+#saveWarning{padding:8px 16px;color:var(--gold)}
+@media(max-width:900px){
+ #schoolGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #syllabus{display:none}#classPicker{display:block;margin:10px 16px 0}
+ #classroom{padding-top:12px}
+ #shiftBar button{padding-inline:6px}
+}
+@media(max-width:700px){
+ .profileLink{display:none}
+ #academy{width:100vw;height:100dvh;border-radius:0;border:0}
+ .schoolHead{padding:8px 12px;gap:6px;flex-wrap:wrap}
+ .schoolHead h2{font-size:16px}
+ #learner,#leaveAcademy{padding-inline:6px;font-size:12px;gap:4px}
+ #academy #chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+ #chapters button{font-size:12px;padding:5px 2px;gap:2px}
+ #academy #chapters .earned:after{width:6px;flex:none;margin-left:0}
+ #className{font-size:21px}#classroom .classLine{gap:4px;flex-wrap:wrap}
+ #awardLink,#reading,#classNext{font-size:12px;padding-inline:5px}
+ #lessonStats{gap:5px}#lessonStats span,#lessonStats b{font-size:12px}
+ #courseScene{height:225px}#courseScene .tag{font-size:10px}
+ #campusEnter{bottom:158px}
+ .onShift #walkPlaces{top:107px}
+ #shiftBar{gap:4px}#shiftBar button{font-size:12px;padding-inline:4px}
+ #shiftBar button svg{display:none}
+}
+@media print{
+ body:has(#certificate){display:block;height:auto;background:white;min-height:0}
+ body:has(#certificate)>:not(#academy),#academy .schoolHead,#student>:not(#certificate),#saveWarning{display:none!important}
+ #academy:has(#certificate),#academy #student{display:block;position:static;width:100%;height:auto;overflow:visible;background:white;border:0;padding:0;margin:0}
+ #academy::backdrop{background:white}
+ #certificate{break-inside:avoid;margin:0;padding:12mm 8mm}
+}

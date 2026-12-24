@@ -7,6 +7,30 @@ const Campus=(()=>{
   // places where a walker can pass between the overlapping office floors.
   const stairs={top:-10.1,bottom:-3.6,left:-11.85,right:-1.68,front:4.34,back:6.65};
   const crossing={office:-.08,server:4.31,lo:2.19,hi:4.16};
+  // Saved project coordinates stay in plan units. Immersive rooms have longer
+  // spans between desks while the desks and devices retain their actual size.
+  const scale=environment=>['Campus','Office'].includes(environment)?1.6:1;
+  const halls=[
+    {name:'Security academy',x:2,half:6,action:'Start training'},
+    {name:'Operations center',x:-10,half:4.5,action:'Open operations'}
+  ];
+  function district(x,z){
+    if(z> -5.1)return x>1.12&&x<3.02;
+    if(z> -13.68){
+      if(x< -14||x>7.52)return false;
+      if(z> -8.2&&(x< -11.7||x>5.5))return false;
+      if(z< -11.3&&[-13.1,-6.7,-2.6,6.5].some(k=>Math.abs(k-x)<.86))return false;
+      return true;
+    }
+    if(z< -22.88)return false;
+    return halls.some(({x:cx,half})=>{
+      const dx=Math.abs(x-cx);
+      if(z> -14.36)return dx<1.12;
+      if(dx>half-.3)return false;
+      if(dx>1.04&&dx<half-.64&&[-16.9,-18.8,-20.7].some(k=>Math.abs(z-k)<.6))return false;
+      return true;
+    });
+  }
   function walkHeight(x,z,floor){
     const s=stairs,c=crossing;
     if(z>s.front-.33){
@@ -20,9 +44,10 @@ const Campus=(()=>{
       if(x>=s.bottom)return 0;
       return height*(s.bottom-x)/(s.bottom-s.top);
     }
-    if(z< -1.79||(x< -10.54&&z<2.94)||x<s.left+.62||x>11.85)return null;
+    if(z< -1.79)return floor===0&&district(x,z)?0:null;
+    if((x< -10.54&&z<2.94)||x<s.left+.62||x>11.85)return null;
     if(floor>0&&x>-.45)return null;
-    if(Math.abs(x+3.98)<.32&&(z<.18||z>2.49))return null;
+    if(Math.abs(x+3.98)<.24&&z<.15)return null;
     if((Math.abs(x-c.office)<.3||Math.abs(x-c.server)<.3)&&(z<c.lo+.24||z>c.hi-.24))return null;
     if(Math.abs(x-.46)<.64&&z>0&&z<2.57)return null;
     if(Math.abs(x-3.68)<.4&&Math.abs(z-.2)<.47)return null;
@@ -129,7 +154,7 @@ const Campus=(()=>{
       }
       plant(-11.06,floor,2.08);
       // Frames leave a passage in the partition to the networking closet.
-      for(const [lo,hi] of [[-4.35,-.05],[2.7,4.31]]){
+      for(const [lo,hi] of [[-4.35,-.05]]){
         const mid=(lo+hi)/2,len=hi-lo,h=lo<0?4.4:1.22;
         b(0x60798a,-3.98,floor+h/2,mid,.145,h,len);
         b(pale,-3.98,floor+h,mid,.18,.085,len);
@@ -227,5 +252,5 @@ const Campus=(()=>{
     points.push(b);
     return new T.CatmullRomCurve3(points,false,'catmullrom',.27);
   }
-  return {building,level,areas,zone,channel,height,stairs,crossing,walkHeight};
+  return {building,level,areas,zone,channel,height,stairs,crossing,walkHeight,halls,scale};
 })();

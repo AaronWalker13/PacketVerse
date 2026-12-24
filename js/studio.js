@@ -1,5 +1,6 @@
 ﻿const $=id=>document.getElementById(id);
 const icons={
+ cap:'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7',
  mail:'M3 4h18v16H3zM3 5l9 8 9-8',
  pc:'M2 4h20v13H2zM12 17v4m-5 0h10',
  terminal:'M3 4h18v16H3zM6 9l3 3-3 3m6 0h5',
