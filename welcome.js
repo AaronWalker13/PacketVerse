@@ -134,6 +134,7 @@
   function open(){
     setPlay(false);
     if($('tour').getAttribute('aria-pressed')==='true')view.tour();
+    $('startSandbox').disabled=!!live;
     dialog.showModal();
     if(!viewer){
       viewer=makeStudioView(document.querySelector('#movie canvas'),null,null,true);
@@ -145,6 +146,8 @@
     pause();dialog.close();
   }
   $('enter').onclick=$('skip').onclick=enter;
+  $('startSandbox').onclick=()=>{if(load(Engine.example('sandbox')))enter()};
+  $('startSecurity').onclick=()=>{enter();openSecurity()};
   $('begin').onclick=()=>page(0);
   $('backLesson').onclick=()=>page(step-1);
   $('replayIntro').onclick=()=>page(-1);
@@ -159,5 +162,6 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
   motion.onchange=()=>{if(motion.matches)pause()};
   remember();
-  if(!$('rememberSkip').checked&&location.hash!=='#studio')open();
+  if(location.hash==='#security')openSecurity();
+  else if(!$('rememberSkip').checked&&!['#studio','#sandbox'].includes(location.hash))open();
 })();

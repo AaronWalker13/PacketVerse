@@ -1,5 +1,6 @@
 ﻿const $=id=>document.getElementById(id);
 const icons={
+ shield:'M12 2 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM8 12l3 3 5-6',
  book:'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
  orbit:'M3 12a9 5 0 1 0 18 0 9 5 0 1 0-18 0M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
  chart:'M4 20V9h3v11zM11 20V4h3v16zM18 20v-7h3v7z',
@@ -59,6 +60,7 @@ function mode(next='select',from=null,keepPanel=false){
   if(live&&next!=='select')return;
   endGuide();
   tool=next;first=from;
+  $('buildStart').hidden=!!project.nodes.length||next!=='select';
   pressed($('pointer'),next==='select');
   for(const id of ['wire','connect'])pressed($(id),next==='connect');
   for(const t of Engine.types)pressed($(t),next===t);
@@ -272,8 +274,8 @@ function refresh(){
   $('reply').hidden=!multi;
   $('save').title=dirty()?'Save changes to JSON':'Download project JSON';
   chart();inspect();mode('select',null,true);
-  if(!project.nodes.length)notice('Choose a device in the library to start building.',0);
-  else if(!project.dst)notice('Add a second device, then choose Network cable.');
+  if(!project.nodes.length)return;
+  if(!project.dst)notice('Add a second device, then choose Network cable.');
   else if(project.dst&&!events.some(e=>e.type==='route'))notice('No route. Connect the source and destination or check failed links.');
 }
 function change(edit){
@@ -368,7 +370,11 @@ for(const type of Engine.types){
   view.thumbnail(type,thumb);
   b.append(thumb,type);$('devices').append(b);
   b.onclick=()=>mode(tool===type?'select':type);
-  b.ondragstart=e=>{e.dataTransfer.setData('text/plain',type);e.dataTransfer.effectAllowed='copy'};
+  b.ondragstart=e=>{
+    $('buildStart').hidden=true;
+    e.dataTransfer.setData('text/plain',type);e.dataTransfer.effectAllowed='copy';
+  };
+  b.ondragend=()=>{$('buildStart').hidden=!!project.nodes.length||tool!=='select'};
 }
 $('scene').ondragover=e=>e.preventDefault();
 $('scene').ondrop=e=>{
@@ -598,8 +604,17 @@ $('title').onchange=e=>{
 };
 $('examples').onchange=e=>{
   const value=e.target.value;
-  if(value)load(Engine.example(value));
+  if(value==='ddos'||value==='relay')openSecurity(value);
+  else if(value)load(Engine.example(value));
   e.target.value='';
+};
+$('chooseDevice').onclick=()=>mode('Computer');
+$('starter').onclick=()=>{
+  const starter=Engine.example('starter');
+  selected=1;
+  change(()=>Object.assign(project,{nodes:starter.nodes,links:starter.links,src:starter.src,dst:starter.dst,spacing:starter.spacing}));
+  view.reset();
+  notice('Press Run to send packets from My PC through the gateway to the web server.');
 };
 $('new').onclick=()=>load(Engine.example('blank'));
 $('open').onclick=()=>$('file').click();
@@ -644,7 +659,7 @@ $('log').onclick=()=>{
 $('closeLog').onclick=()=>$('history').close();
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
-  if($('welcome').open||$('dashboard').open||$('history').open||e.target.matches('input,select')||e.altKey)return;
+  if($('welcome').open||$('security').open||$('dashboard').open||$('history').open||e.target.matches('input,select')||e.altKey)return;
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
     if(e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click()}
@@ -665,7 +680,7 @@ $('tour').onclick=()=>view.tour();
 $('metricsButton').onclick=()=>{renderDashboard();$('dashboard').showModal()};
 $('closeData').onclick=()=>$('dashboard').close();
 $('dashboardPlay').onclick=()=>{setPlay(!playing);renderDashboard()};
-load(Engine.example('campus'),true);
+load(Engine.example(location.hash==='#sandbox'?'sandbox':'campus'),true);
 if(!view.available)notice('WebGL unavailable. Using the simplified editor.');
 
 

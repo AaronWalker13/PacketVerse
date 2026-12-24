@@ -86,6 +86,11 @@ const Engine = (() => {
         name:'Server room', nodes:[['Computer',-6,0],['Router',-2,0],['Switch',2,0],['Server',6,-3],['Server',6,0],['Server',6,3]],
         links:[[1,2],[2,3],[3,4],[3,5],[3,6]],dest:5
       },
+      sandbox:{name:'Sandbox',nodes:[],links:[],dest:null,spacing:4},
+      starter:{
+        name:'Sandbox',nodes:[['Computer',-5,1,'My PC'],['Router',0,-1,'Gateway'],['Server',5,1,'Web server']],
+        links:[[1,2],[2,3]],dest:3,spacing:4
+      },
       blank:{name:'Untitled network',nodes:[],links:[],dest:null}
     };
     const layout=layouts[id];
@@ -93,7 +98,7 @@ const Engine = (() => {
       version:3,streams:[],environment:id==='room'?'Server room':id==='office'?'Office':'Grid',name:layout.name,protocol:'Burst',port:8080,
       nodes:layout.nodes.map(([type,x,z,name],i)=>({id:i+1,type,x,z,ip:'192.168.1.'+(i+1),name:name||type+' '+(i+1)})),
       links:layout.links.map(args=>({...cable(...args),limit:id==='lab'?2:4,medium:id!=='lab'&&args[3]===1000?'Fiber':'Ethernet'})),
-      src:layout.nodes.length?1:null,dst:layout.dest,count:id==='lab'?12:24,spacing:1
+      src:layout.nodes.length?1:null,dst:layout.dest,count:id==='lab'?12:24,spacing:layout.spacing??1
     };
   }
 

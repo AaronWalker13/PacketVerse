@@ -133,3 +133,29 @@ assert.equal(E.run({...campus,count:1}).at(-1).detail,'3-4 failed in transit');
 campus.nodes[0].floor=3;
 assert.throws(()=>E.validate(campus));
 console.log('Passed campus timing, floor validation and fiber exercise checks.');
+
+const securityScenario=require('./security.js');
+const sandbox=E.example('sandbox');
+assert.deepEqual(E.run(sandbox),[]);
+const starter=E.example('starter');
+assert.equal(E.snapshot(E.run(starter),Infinity).delivered,starter.count);
+for(const [mode,received,drops,filtered] of [['normal',8,0,0],['incident',1,50,0],['defense',8,0,54]]){
+  const load=securityScenario(E,'ddos',mode);
+  assert.deepEqual([load.received,load.drops,load.filtered],[received,drops,filtered]);
+  assert.equal(load.trace.filter(e=>e.type==='drop'&&e.detail==='4-5 queue full').length,drops);
+  assert.equal(E.total(load.model)+filtered,mode==='normal'?8:68);
+
+  const relay=securityScenario(E,'relay',mode);
+  assert.equal(relay.expected===relay.presented,mode==='normal');
+  assert.equal(relay.blocked,mode==='defense');
+  const data=relay.trace.filter(e=>e.id>1);
+  assert(data.every(e=>e.t>relay.checkTime));
+  assert.equal(data.filter(e=>e.type==='deliver').length,relay.blocked?0:3);
+  for(const e of data.filter(e=>e.type==='start')){
+    assert(e.value>e.t);
+    assert.equal(E.snapshot(relay.trace,e.t).flights.get(e.id).f,0);
+  }
+  assert.equal(data.some(e=>e.type==='route'&&e.detail.includes(4)),mode==='incident');
+  if(relay.blocked)assert.deepEqual(data,[]);
+}
+console.log('Passed Sandbox, overload, filtering, relay and identity check scenarios.');

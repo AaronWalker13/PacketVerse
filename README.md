@@ -8,6 +8,19 @@
 
 The 14-second preview animates a single exchange from the simulation engine. Pause or scrub to see the path. **Learn packet tracing** opens five brief lessons with practice questions and a fiber failure experiment. **Skip intro**, **Open simulator**, or Escape enters the editor immediately. Check **Open the simulator directly next time** to remember your choice in this browser. Use **Learn networking** in the library to return. The preview starts paused if your device requests reduced motion.
 
+## Build your own network
+
+Open [Sandbox](https://aaronwalker13.github.io/router-packet-transfer/#sandbox) from the introduction or **Examples → Sandbox**. Place a computer and a server, choose **Network cable**, then select the two devices. Open **Traffic** to choose endpoints and press **Run**. On a phone, use the library button at the left of the toolbar to add devices. **Use a starter network** adds a connected computer, gateway and web server in one undoable step. **Save** downloads your project as JSON.
+
+## Security lab
+
+Open the [Security lab](https://aaronwalker13.github.io/router-packet-transfer/#security) from the introduction, the device library or **Examples**. Compare **Normal**, **Incident** and **Defense**. Pause or scrub to inspect an event. The counters below the animation show the current instant. **Full replay** summarizes the entire trace. Returning to Studio leaves your project intact and paused.
+
+- **DDoS overload** shows how two groups compete with a visitor for three waiting slots. In this fixed exercise, 1 of 8 visitor packets arrives under load. An idealized upstream filter removes 54 of the 60 group packets before they enter the model. All 8 visitor packets then arrive.
+- **Man-in-the-middle** compares the expected identity with the one presented by an unexpected relay. Ignoring the mismatch lets three data packets pass through it. Requiring a match stops the session before any application data leaves the visitor.
+
+The lessons use local simulation events and fictional identities. They generate no network traffic and perform no actual authentication or interception.
+
 ## From the second floor to the data center
 
 The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.

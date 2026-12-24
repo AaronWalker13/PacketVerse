@@ -179,6 +179,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     yaw+=Math.min(now-lastFrame,64)*.00024;lastFrame=now;
     draw();if(touring)animation=requestAnimationFrame(orbitFrame);
   }
+  const alertPacket=new T.MeshBasicMaterial({color:0xff817a});
   const gold=new T.MeshBasicMaterial({color:0xffbf39});
   const reply=new T.MeshBasicMaterial({color:0x83caff});
   let p,state,selected,mode,drag,follow,preview,top=false,fitNodes=[];
@@ -374,7 +375,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
       const {body,tag}=packets.get(id);
       const [message,reverse]=Engine.protocols[Engine.streamFor(p,id).protocol][phase];
-      body.material=reverse?reply:gold;
+      const excess=id>state.visitorCount;
+      tag.classList.toggle('excess',excess);
+      body.material=excess?alertPacket:reverse?reply:gold;
       body.scale.setScalar(state.guide?(previewOnly?.59:.45):.32);
       tag.classList.toggle('reply',reverse);
       tag.title=message+' #'+id+' · '+models.get(from).n.ip+' → '+models.get(to).n.ip;
@@ -446,7 +449,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }
     for(const [id,{body,tag,n}] of models){
       const chosen=state.guide?(tracked?.to??(state.records.get(1)?.event.type==='deliver'?route?.at(-1):null))===id:id===selected;
-      if(inside||(previewOnly&&renderer)){tag.hidden=true;continue}
+      if(inside||(previewOnly&&renderer&&!state.showLabels)){tag.hidden=true;continue}
       if(chosen){ring.visible=true;ring.position.copy(body.position);ring.position.y+=.032}
       tag.setAttribute('aria-pressed',chosen);
 
