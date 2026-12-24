@@ -1,5 +1,10 @@
 ﻿const $=id=>document.getElementById(id);
 const icons={
+ mail:'M3 4h18v16H3zM3 5l9 8 9-8',
+ pc:'M2 4h20v13H2zM12 17v4m-5 0h10',
+ terminal:'M3 4h18v16H3zM6 9l3 3-3 3m6 0h5',
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18',
+ ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2',
  adjust:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3h4v6H7zM13 15h4v6h-4z',
  radar:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l8-8M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
  shield:'M12 2 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM8 12l3 3 5-6',
@@ -697,6 +702,7 @@ $('log').onclick=()=>{
 $('closeLog').onclick=()=>$('history').close();
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('onShift'))return;
   if(document.querySelector('dialog[open]')||e.altKey)return;
   if(e.key==='Escape'&&!$('graphics').hidden){graphicsPanel(false);return}
   if(e.key==='Escape'&&$('displayMode').value==='Immersive')return view.setDisplay('Simulation');

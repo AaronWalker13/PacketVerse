@@ -149,6 +149,7 @@
   $('startSandbox').onclick=()=>{if(load(Engine.example('sandbox')))enter()};
   $('startSecurity').onclick=()=>{enter();openSecurity()};
   $('startSoc').onclick=()=>{enter();openOperations()};
+  $('startCareer').onclick=()=>{enter();Career.start()};
   $('begin').onclick=()=>page(0);
   $('backLesson').onclick=()=>page(step-1);
   $('replayIntro').onclick=()=>page(-1);
@@ -165,7 +166,8 @@
   remember();
   const [section,lesson]=location.hash.split('/');
   const topic=Object.hasOwn(IncidentLibrary.titles,lesson)?lesson:undefined;
-  if(section==='#soc')openOperations(lesson==='fiber'?'fiber':topic);
+  if(section==='#career')Career.start();
+  else if(section==='#soc')openOperations(lesson==='fiber'?'fiber':topic);
   else if(section==='#security')openSecurity(topic);
   else if(!$('rememberSkip').checked&&!['#studio','#sandbox','#walk','#blueprint'].includes(location.hash))open();
 })();

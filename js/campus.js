@@ -29,7 +29,7 @@ const Campus=(()=>{
     if(Math.abs(x+.45)<.55&&z>3.85)return null;
     return floor;
   }
-  function building(T,kit){
+  function building(T,kit,staffed){
     const {box:b,group,finish}=kit();
     const rear=kit(),r=rear.box;
     const ink=0x0e2031,steel=0x496476,pale=0x98b4c1,black=0x07111a;
@@ -121,7 +121,7 @@ const Campus=(()=>{
       // Individual office, workstation and low bookcase.
       r(wood,-7.55,floor+.84,-2.95,5.68,.17,1.58);
       for(const side of [-1,1])r(ink,-7.55+side*2.61,floor+.41,-2.95,.14,.84,1.4);
-      for(const x of [-9.38,-7.56,-5.7])screen(x,floor+.93,-3.12,high?cyan:mint);
+      for(const x of staffed?[-7.56]:[-9.38,-7.56,-5.7])screen(x,floor+.93,-3.12,high?cyan:mint);
       r(wood,-11.31,floor+1.04,-1.19,.91,2.1,2.82);
       for(let j=0;j<3;j++){
         r(ink,-10.83,floor+.36+j*.65,-1.19,.07,.52,2.63);

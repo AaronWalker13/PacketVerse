@@ -175,21 +175,22 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     dispose(shell);shell=null;
     grid.visible=!renderer||p.environment==='Grid';
     if(!grid.visible){
-      shell=kits.room(p);scene.add(shell);
+      shell=kits.room(p,!!shift);scene.add(shell);
       if(lighting.level()>0||!previewOnly)decorateRooms(T,kits,shell,p,lighting);
     }
     for(const {body,n,unit} of models.values()){
       const raised=['Office','Campus'].includes(p.environment)&&n.type==='Computer';
       body.position.y=p.environment==='Campus'?Campus.level(n):0;
-      unit.position.y=raised?.81:0;
-      if(raised&&!body.userData.desk){
+      const rearDesk=shift&&n.id>=7;
+      unit.position.y=rearDesk?.93:raised?.81:0;
+      if(raised&&!rearDesk&&!body.userData.desk){
         body.userData.desk=kits.desk();
         body.add(body.userData.desk);
       }
       if(body.userData.desk)body.userData.desk.visible=raised;
     }
     lighting.setup(p);
-    if(display==='Immersive'&&!keepCamera)walk.start(p);
+    if(display==='Immersive'&&!keepCamera)walk.start(p,!!shift);
   }
   function tour(){
     if(display!=='Simulation')setDisplay('Simulation');
@@ -210,7 +211,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   const alertPacket=new T.MeshBasicMaterial({color:0xff817a});
   const gold=new T.MeshBasicMaterial({color:0xffbf39});
   const reply=new T.MeshBasicMaterial({color:0x83caff});
-  let p,state,selected,mode,drag,follow,preview,top=false,fitNodes=[];
+  let p,state,selected,mode,drag,follow,preview,top=false,fitNodes=[],shift;
   let yaw=-.27,pitch=.79,zoom=1,w,h,half;
   const center=V(0,0,0), up=V(0,1,0), plane=new T.Plane(up,0), ray=new T.Raycaster();
   const root=canvas.parentNode;
@@ -231,14 +232,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     $('view').setAttribute('aria-pressed','false');
     $('view').title='Switch to overhead view';
     $('view').setAttribute('aria-label',$('view').title);
-    if(immersive)walk.start(p);
+    if(immersive)walk.start(p,!!shift);
     else draw();
   }
   function label(text,kind,id){
     const el=document.createElement('button');
     el.className='tag '+kind;
     el.textContent=text;
-    el.onclick=()=>onPick(kind,id);
+    el.onclick=()=>shift?shift.select(kind,id):onPick(kind,id);
     root.append(el);
     return el;
   }
@@ -251,7 +252,8 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }
     map.clear();
   }
-  function build(project){
+  function build(project,session=null){
+    shift=session;
     state=drag=preview=null;
     interior(null);
     if(p!==project)fitNodes=project.nodes.map(({x,z})=>({x,z}));
@@ -261,7 +263,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     scene.add(grid,ring);
     for(const n of p.nodes){
       const body=new T.Group(),unit=hardware(n.type,previewOnly&&n.wireless,previewOnly&&n.laptop), base=new T.Mesh(foot,shadow);
-      if(monitor&&n.type==='Computer')unit.add(monitor.screen());
+      if(monitor&&n.type==='Computer'){
+        if(shift){
+          const screen=makeStationScreen(T);
+          unit.add(screen.screen);
+          body.userData.cleanup=screen.dispose;
+          body.userData.updateMail=screen.update;
+        }else unit.add(monitor.screen());
+      }
       base.rotation.x=-Math.PI/2;base.position.set(.06,.015,.05);
       body.add(base,unit);
       const lamp=new T.Mesh(block,lights);
@@ -304,7 +313,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const start=a.body.position.clone(),end=b.body.position.clone();
     start.y+=a.unit.position.y+.24;end.y+=b.unit.position.y+.24;
     for(const [endpoint,point] of [[a,start],[b,end]]){
-      if(endpoint.body.userData.desk?.visible){
+      if(endpoint.body.userData.desk?.visible||(shift&&endpoint.n.type==='Computer')){
         point.x+=1.12;point.z-=.48;point.y+=.12;
       }
     }
@@ -380,7 +389,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       if(shell)shell.userData.wall.visible=true;
       shell?.userData.slideDoors?.(camera.position);
       for(const m of models.values())m.body.rotation.y=0;
-      walk.aim(w,h);return;
+      walk.aim(w,h);
+      shift?.nearby(camera);
+      return;
     }
     const xs=fitNodes.map(n=>n.x),zs=fitNodes.map(n=>n.z);
     const bounds=arr=>arr.length?[Math.min(...arr),Math.max(...arr)]:[-4,4];
@@ -560,7 +571,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         const pos=body.position.clone();
         pos.y+=heights[n.type]+models.get(id).unit.position.y+.28;
         const v=pos.clone().project(camera);
-        tag.hidden=!walk.sameFloor(n)||Math.abs(v.x)>.86||Math.abs(v.y)>.78||Math.abs(v.z)>1||camera.position.distanceTo(pos)>8.3;
+        tag.hidden=!walk.sameFloor(n)||Math.abs(v.x)>.86||Math.abs(v.y)>.78||Math.abs(v.z)>1||camera.position.distanceTo(pos)>8.3||!!shift?.obscured(n.id);
         tag.setAttribute('aria-pressed',chosen);
         if(!tag.hidden)place(tag,pos,0);
         continue;
@@ -698,6 +709,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   };
   new ResizeObserver(draw).observe(root);
   return {environment,tour,interior,build,position,setDisplay,
+    visit(id){walk.visit(id)},
     config:lighting.config,
     configure(key){
       lighting.save();
@@ -706,7 +718,11 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     },
     area(id){return p.environment==='Campus'?Campus.areas[Campus.zone(models.get(id).n)]:kits.areas[kits.zone(models.get(id).body.position.x)]},
     thumbnail,scale,available:!!renderer,
-    update(s,id,tool){state=s;selected=id;mode=tool;draw()},
+    update(s,id,tool){
+      state=s;selected=id;mode=tool;
+      if(shift)for(const {body,n} of models.values())body.userData.updateMail?.(shift.mail(n));
+      draw();
+    },
     follow(id){if(inside)interior(null);if(touring)tour();follow=display==='Simulation'&&id!==follow?id:null;draw()},
     reset(){
       if(display==='Immersive')return walk.jump();

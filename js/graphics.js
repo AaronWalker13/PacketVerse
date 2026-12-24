@@ -114,7 +114,7 @@ function makeWalkthrough(T,canvas,draw){
     heading=a;tilt=b;
     draw();
   }
-  function start(project){
+  function start(project,staffed=false){
     p=project;
     roomX=Math.max(9,...p.nodes.map(n=>Math.abs(n.x)+2));
     roomZ=Math.max(6,...p.nodes.map(n=>Math.abs(n.z)+2));
@@ -133,6 +133,13 @@ function makeWalkthrough(T,canvas,draw){
     ]:[['Network overview',0,0,5.7,0,-.2]];
     for(const n of p.nodes){
       const y=campus?Campus.level(n):0;
+      if(staffed&&(n.type==='Computer'||n.id===4)){
+        // Face the screen from a clear aisle, including desks backed by the window.
+        if(n.id===6)spots.push([n.name,-6.49,0,3.86,.92,-.11]);
+        else if(n.id===4)spots.push([n.name,8.11,0,3.49,.96,-.51]);
+        else spots.push([n.name,n.x,y,n.z+2.57,0,-.1]);
+        continue;
+      }
       const distance=Math.min(3.5,(campus?3.95:5.64)-n.z);
       const back=distance<1.7;
       const z=back?n.z-3:n.z+distance;
@@ -204,6 +211,10 @@ function makeWalkthrough(T,canvas,draw){
   }
   places.onchange=()=>{jump();canvas.focus({preventScroll:true})};
   return {camera,start,aim,jump,
+    visit(id){
+      places.selectedIndex=spots.length-p.nodes.length+p.nodes.findIndex(n=>n.id===id);
+      jump();
+    },
     exit(){stop();p=null},
     down(e){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:heading,b:tilt}},
     move(e){
@@ -578,6 +589,41 @@ function decorateRooms(T,kits,shell,p,lighting){
   }
   wall.add(rear.finish());shell.add(details.finish());
   shell.userData.interior=interior.finish();shell.userData.interior.visible=false;shell.add(interior.group);
+}
+
+// Each career screen has its own mailbox. Repaint only when its visible state changes.
+function makeStationScreen(T){
+  const sheet=document.createElement('canvas');sheet.width=640;sheet.height=360;
+  const ctx=sheet.getContext('2d'),texture=new T.CanvasTexture(sheet);
+  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const screen=new T.Mesh(new T.PlaneGeometry(1.59,.91),new T.MeshBasicMaterial({map:texture}));
+  screen.position.set(0,1.11,.128);
+  let last='';
+  function update({title,rows,subtitle}){
+    const key=JSON.stringify([title,rows,subtitle]);
+    if(key===last)return;
+    last=key;
+    const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+    const text=(s,x,y,size,color,w)=>{
+      ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui';ctx.fillText(s,x,y,w);
+    };
+    rect(0,0,640,360,'#0a1928');
+    rect(0,0,640,72,'#15364d');
+    ctx.strokeStyle='#7df8dd';ctx.lineWidth=3;
+    ctx.strokeRect(22,23,36,26);ctx.beginPath();ctx.moveTo(23,24);ctx.lineTo(40,38);ctx.lineTo(57,24);ctx.stroke();
+    text(title,76,46,27,'#f0faff',360);
+    text('PacketVerse',467,45,23,'#80f3d7',152);
+    text(subtitle,22,111,22,'#97d8fc',592);
+    for(const [i,[label,status]] of rows.entries()){
+      const y=130+i*45;
+      rect(18,y,604,41,i%2?'#122e43':'#193d56');
+      text(label,31,y+28,21,'#e3f0fa',410);
+      text(status,463,y+28,19,status==='In progress'?'#ffc56e':'#7ff1cd',144);
+    }
+    texture.needsUpdate=true;
+  }
+  function dispose(){texture.dispose();screen.material.dispose();screen.geometry.dispose()}
+  return {screen,update,dispose};
 }
 
 // Share a single live status texture across workstation screens.

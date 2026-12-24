@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict');
+const engine=require('../js/engine.js');
+const create=require('../js/service.js');
+const original=engine.example('campus');
+let s=create(engine);
+const actions=[['dns',s.gateway],['patch'],['gateway',s.gateway],['lease'],['fiber']];
+for(const [i,t] of s.tickets.entries()){
+  assert(s.test(t.host).ok);
+  assert(s.accept(i));
+  assert(!s.accept((i+1)%5));
+  assert(!s.resolve(),'An unresolved case must stay open');
+  assert(!s.repair(6,...actions[i]));
+  assert(!s.repair(t.host,'dns','invalid'));
+  assert(!s.test(t.host).ok);
+  assert.equal(s.test(t.host,'local').ok,![1,3].includes(i));
+  assert.equal(s.test(t.host,'remote').ok,i===0);
+  if(i===4)assert(s.tickets.every(t=>!s.test(t.host).ok));
+  s.state.notes[i]='Test note';
+  s=create(engine,JSON.parse(s.save()));
+  assert.equal(s.state.notes[i],'Test note');
+  assert(!s.test(t.host).ok);
+  assert(s.repair(i===4?4:t.host,...actions[i]));
+  s=create(engine,JSON.parse(s.save()));
+  const result=s.test(t.host);
+  assert(result.ok&&result.ms>0);
+  assert.equal(result.path.at(-1),5);
+  assert.equal(result.events.at(-1).type,'deliver');
+  s.fiber.fail=0;
+  assert(!s.resolve(),'A successful earlier test does not certify the current route');
+  s.fiber.fail=null;
+  assert(s.resolve());
+  assert(!s.accept(i));
+  assert(!s.resolve());
+}
+assert.equal(s.state.closed.length,5);
+assert.deepEqual(engine.example('campus'),original);
+console.log('Passed all five tickets, saved progress, independent verification and campus isolation.');

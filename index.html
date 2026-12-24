@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/labs.css">
 <link rel="stylesheet" href="css/operations.css">
 <link rel="stylesheet" href="css/graphics.css">
+<link rel="stylesheet" href="css/career.css">
 </head>
 <body>
 <header>
@@ -39,6 +40,7 @@
     <h3>Connections</h3>
     <button id="wire" data-icon="wire">Network cable</button>
     <div class="bottom">
+      <button id="careerButton" data-icon="mail">Career mode</button>
       <button id="learn" data-icon="book">Learn networking</button>
       <button id="securityButton" data-icon="shield">Security lab</button>
       <button id="openSoc" data-icon="radar">Operations center<span id="socCount" hidden></span></button>
@@ -99,6 +101,16 @@
         <button data-walk="d" title="Step right" data-icon="right"></button>
       </div>
     </div>
+    <section id="shift" hidden aria-label="IT operations shift">
+      <div id="shiftBar">
+        <b>IT Operations</b><span id="shiftGoal"></span>
+        <button id="goJob" hidden></button>
+        <button id="goIT" data-icon="mail">IT desk</button>
+        <button id="endShift" data-icon="close">Leave shift</button>
+      </div>
+      <button id="usePC" class="primary" hidden></button>
+      <div id="shiftMessage" role="status"></div>
+    </section>
     <div id="journey" hidden>
       <button id="traceFirst" data-icon="play">Trace packet 1</button>
       <div id="leg"></div>
@@ -144,6 +156,21 @@
 </dialog>
 <dialog id="history"><div class="heading"><h2>Packet events</h2><button id="closeLog" data-icon="close" title="Close"></button></div><p>Select an event to inspect that moment.</p><div id="rows"></div></dialog>
 <noscript>Enable JavaScript to run Network Studio.</noscript>
+<dialog id="desktop" aria-labelledby="stationName">
+  <div class="pcTop">
+    <div id="stationName"></div><span id="shiftScore"></span>
+    <button id="stand" data-icon="close">Stand up</button>
+  </div>
+  <div class="pcBody">
+    <nav id="pcApps" aria-label="Workstation apps"></nav>
+    <div id="pcWindow"></div>
+  </div>
+  <div class="pcBottom">
+    <span id="pcStatus" role="status"></span>
+    <button id="pcTravel"></button>
+    <button id="desktopLeave">Leave shift</button>
+  </div>
+</dialog>
 <dialog id="soc" aria-labelledby="socTitle">
   <div class="socTop">
     <h2 id="socTitle">Security Operations Center</h2>
@@ -249,6 +276,7 @@
             <button id="enter">Open simulator</button>
           </div>
           <div id="quickStart">
+            <button id="startCareer" data-icon="mail">Career mode</button>
             <button id="startSandbox" data-icon="plus">Sandbox</button>
             <button id="startSecurity" data-icon="shield">Security lab</button>
             <button id="startSoc" data-icon="radar">Operations center</button>
@@ -293,6 +321,8 @@
 <script src="js/incidents.js"></script>
 <script src="js/security.js"></script>
 <script src="js/operations.js"></script>
+<script src="js/service.js"></script>
+<script src="js/career.js"></script>
 <script src="js/welcome.js"></script>
 </body>
 </html>

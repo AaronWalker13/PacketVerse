@@ -18,7 +18,21 @@ Keep the extracted folders together. Open `index.html` for Studio or `replay.htm
 | `build/` | Local compiler output |
 | `scripts/` | Offline packaging script |
 
-Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations and `node tests/walk.test.cjs` to test the campus round trip. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
+Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations, `node tests/walk.test.cjs` to test the campus round trip and `node tests/service.test.cjs` to check help desk repairs. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
+
+## Career mode · IT Operations
+
+[Start a shift at the IT desk](https://aaronwalker13.github.io/router-packet-transfer/#career) or choose **Career mode** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
+
+![The IT help desk inbox with five employee tickets](assets/images/help-desk.jpg)
+
+1. Read a message and **Accept ticket**. Each report recreates one incident. Choose any order.
+2. Use **Quick travel** or **Walk there**. Walk with WASD or the on-screen arrows. Face a workstation and press **E** or tap its prompt. Use the location menu for shortcuts. Without WebGL, use the desktop travel buttons.
+3. Compare **Terminal** results for the gateway, the server IP and the website. Use **Files** for the network directory, **Network** for adapter settings and cabling, and **Monitor** to check links. The fiber incident takes you to the data center core switch.
+4. Test the website in **Browser**. In 3D, **Watch packets** replays the successful exchange. Open **Mail** to send an update to IT. Replies appear on the employee’s computer. Private notes stay at the service desk.
+5. Return to the IT desk and **Verify & close**. Each case earns 100 XP after a fresh test passes. **Shift report** shows your progress and lets you restart after all five repairs.
+
+The training model checks a reserved address, DNS and gateway settings, then uses the existing routing engine for simulated connectivity and TCP delivery. The email, browser and terminal operate entirely inside PacketVerse. Progress, messages and notes are stored in this browser when local storage is available. No email is sent to real accounts.
 
 ## Understanding Network Engineering
 

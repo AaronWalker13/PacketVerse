@@ -135,8 +135,8 @@ function studioHardware(T,block,alloy,glow){
     for(let i=0;i<10;i++)b(steel,partition+.34+i*.55,3.4,-z+.89,.055,.41,.08);
     for(let i=-z+1.4;i<z-.28;i+=.16)box(black,x-.48,.023,i,.43,.024,.072);
   }
-  function room(p){
-    if(p.environment==='Campus')return Campus.building(T,kit);
+  function room(p,staffed){
+    if(p.environment==='Campus')return Campus.building(T,kit,staffed);
     const {box,group,finish}=kit();
     const office=p.environment==='Office';
     const x=Math.max(9,...p.nodes.map(n=>Math.abs(n.x)+2));
