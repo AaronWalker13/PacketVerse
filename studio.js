@@ -1,5 +1,6 @@
 ﻿const $=id=>document.getElementById(id);
 const icons={
+ book:'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
  orbit:'M3 12a9 5 0 1 0 18 0 9 5 0 1 0-18 0M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
  chart:'M4 20V9h3v11zM11 20V4h3v16zM18 20v-7h3v7z',
  signal:'M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2M8 7a6 6 0 0 0 0 10M16 7a6 6 0 0 1 0 10M5 4a10 10 0 0 0 0 16M19 4a10 10 0 0 1 0 16',
@@ -73,7 +74,7 @@ function endGuide(){
   if(tab==='guide'){tab='properties';inspect()}
 }
 function updateJourney(){
-  const available=project.environment==='Office'&&!live&&tool==='select'&&project.dst;
+  const available=['Campus','Office'].includes(project.environment)&&!live&&tool==='select'&&project.dst;
   $('journey').hidden=!available||!events.length;
   if(!available||!events.length)return;
   $('endTrace').hidden=!guide;
@@ -299,8 +300,8 @@ function load(p,initial=false){
   project=p;streamIndex=0;
   clean=current();undo=[];redo=[];
   selected=p.nodes.find(n=>n.type==='Router')?.id||p.nodes[0]?.id;
-  tab='properties';time=initial?24.5:0;
-  closeDrawers();refresh();view.reset();
+  tab='properties';time=initial?11:0;
+  closeDrawers();refresh();view.reset();return true;
 }
 function space(pos,except){
   return !project.nodes.some(n=>n.id!==except&&Math.hypot(n.x-pos.x,n.z-pos.z)<2.35);
@@ -425,7 +426,7 @@ function inspect(){
     if(options)for(const [id,text] of options)input.add(new Option(text,id));
     else if(min!=null){input.type='number';input.min=min;input.max=max;input.step=1}
     else input.maxLength=32;
-    input.value=obj[k]??'';
+    input.value=obj[k]??(k==='floor'?1:'');
     input.onchange=()=>{
       let value=input.value.trim();
       if(k==='ip'&&(!Engine.validIP(value)||project.nodes.some(n=>n!==obj&&n.ip===value))){
@@ -512,6 +513,10 @@ function inspect(){
     el('h2',n.type);
     if(n.type==='Router'&&view.available)action('Explore interior',()=>{closeDrawers();view.interior(n.id)});
     field('Device name',n,'name');
+    if(project.environment==='Campus'){
+      if(n.x<4)field('Floor',n,'floor',null,null,[[1,'1 · IT department'],[2,'2 · Design studio']]);
+      else row('Building','Data center');
+    }
     field('IPv4 address',n,'ip');
     const role=n.id===project.src?'Source':n.id===project.dst?'Destination':['Computer','Server'].includes(n.type)?'Endpoint':'Forwarder';
     row('Traffic role',role);
@@ -639,7 +644,7 @@ $('log').onclick=()=>{
 $('closeLog').onclick=()=>$('history').close();
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
-  if($('dashboard').open||$('history').open||e.target.matches('input,select')||e.altKey)return;
+  if($('welcome').open||$('dashboard').open||$('history').open||e.target.matches('input,select')||e.altKey)return;
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
     if(e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click()}
@@ -660,7 +665,7 @@ $('tour').onclick=()=>view.tour();
 $('metricsButton').onclick=()=>{renderDashboard();$('dashboard').showModal()};
 $('closeData').onclick=()=>$('dashboard').close();
 $('dashboardPlay').onclick=()=>{setPlay(!playing);renderDashboard()};
-load(Engine.example('office'),true);
+load(Engine.example('campus'),true);
 if(!view.available)notice('WebGL unavailable. Using the simplified editor.');
 
 

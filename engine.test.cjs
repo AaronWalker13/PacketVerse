@@ -120,3 +120,16 @@ assert.deepEqual(firstPacket().find(e=>e.type==='route').detail,[1,2,4,5,8]);
 office.links[3].fail=0;
 assert.equal(firstPacket().at(-1).detail,'No route');
 console.log('Passed office web server walkthrough and alternate route checks.');
+
+const campus=E.example('campus');
+const movie=E.run({...campus,count:1});
+assert.deepEqual(movie.filter(e=>e.type==='start').map(e=>[e.t,e.detail]),
+  [[0,'1-2'],[4,'2-3'],[8,'3-4'],[14,'4-5']]);
+assert.equal(movie.at(-1).value,18);
+assert.equal(E.snapshot(movie,11).flights.get(1).link,'3-4');
+campus.links[2].fail=11;
+assert.equal(E.snapshot(E.run({...campus,count:1}),11).lost,1);
+assert.equal(E.run({...campus,count:1}).at(-1).detail,'3-4 failed in transit');
+campus.nodes[0].floor=3;
+assert.throws(()=>E.validate(campus));
+console.log('Passed campus timing, floor validation and fiber exercise checks.');

@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PacketVerse · Network Studio</title>
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="welcome.css">
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 11 18 4l12 7v14l-12 7-12-7zM6 11l12 7 12-7M18 18v14"/><circle cx="18" cy="18" r="4" fill="currentColor"/></svg>PacketVerse</div>
   <div class="project">
     <input id="title" aria-label="Project name" maxlength="32" spellcheck="false">
-    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="office">Office network</option><option value="busy">Office at peak load</option><option value="room">Server room</option><option value="lab">Routing lab</option></select>
+    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="campus">Two-story campus</option><option value="office">Office network</option><option value="busy">Office at peak load</option><option value="room">Server room</option><option value="lab">Routing lab</option></select>
   </div>
   <div class="files">
     <button id="new" data-icon="plus">New</button>
@@ -35,6 +36,7 @@
     <h3>Connections</h3>
     <button id="wire" data-icon="wire">Network cable</button>
     <div class="bottom">
+      <button id="learn" data-icon="book">Learn networking</button>
       <button id="log" data-icon="log">Event log</button>
       <a href="replay.html" data-icon="external">Classic replay</a>
     </div>
@@ -53,7 +55,7 @@
       <button id="showPanel" data-icon="settings" title="Inspector"></button>
     </div>
     <div id="sceneTools">
-      <select id="environment" aria-label="Environment"><option>Grid</option><option>Office</option><option>Server room</option></select>
+      <select id="environment" aria-label="Environment"><option>Campus</option><option>Grid</option><option>Office</option><option>Server room</option></select>
       <button id="tour" title="Orbit the network" data-icon="orbit">Tour</button>
       <button id="metricsButton" data-icon="chart" title="Performance dashboard">Dashboard</button>
     </div>
@@ -106,10 +108,53 @@
 </dialog>
 <dialog id="history"><div class="heading"><h2>Packet events</h2><button id="closeLog" data-icon="close" title="Close"></button></div><p>Select an event to inspect that moment.</p><div id="rows"></div></dialog>
 <noscript>Enable JavaScript to run Network Studio.</noscript>
+<dialog id="welcome" aria-labelledby="welcomeTitle">
+  <div class="welcomeInner">
+    <div class="welcomeNav"><div id="welcomeBrand"></div><button id="skip">Skip intro <svg class="icon" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div>
+    <div class="feature">
+      <div class="welcomeText">
+        <div id="opening">
+          <h1 id="welcomeTitle">Understanding <span>Network Engineering</span></h1>
+          <p>Follow a packet from an upstairs computer to a web server across the street. Then build your own network and see what happens when a cable fails.</p>
+          <div class="welcomeActions">
+            <button class="primary" id="begin" data-icon="book">Learn packet tracing</button>
+            <button id="enter">Open simulator</button>
+          </div>
+        </div>
+        <div id="lesson" hidden>
+          <div id="lessonCounter"></div>
+          <h2 id="lessonTitle" tabindex="-1"></h2>
+          <p id="lessonText"></p>
+          <div id="exercise"></div>
+          <div class="welcomeActions">
+            <button id="backLesson">Back</button>
+            <button class="primary" id="nextLesson">Next</button>
+          </div>
+        </div>
+      </div>
+      <section class="screen" aria-label="Animated campus network">
+        <div id="movie" inert><canvas aria-hidden="true"></canvas></div>
+        <div class="captions"><span id="segment"></span><span id="caption"></span></div>
+        <div class="filmControls">
+          <button id="filmPlay" title="Pause animation"></button>
+          <input type="range" min="0" max="18" value="0" step=".01" id="filmSeek" aria-label="Preview position in simulated milliseconds">
+          <output id="filmTime"></output>
+        </div>
+      </section>
+    </div>
+    <div class="welcomeFoot">
+      <label><input type="checkbox" id="rememberSkip"> Open the simulator directly next time</label>
+      <button id="replayIntro" hidden>Back to intro</button>
+      <span id="returnHint">Revisit this guide from Learn networking.</span>
+    </div>
+  </div>
+</dialog>
 <script src="three.min.js"></script>
 <script src="engine.js"></script>
+<script src="campus.js"></script>
 <script src="rooms.js"></script>
 <script src="scene.js"></script>
 <script src="studio.js"></script>
+<script src="welcome.js"></script>
 </body>
 </html>

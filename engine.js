@@ -43,6 +43,21 @@ const Engine = (() => {
   }
 
   function example(id) {
+    if(id==='campus'){
+      const p=example('blank');
+      p.name='Campus network';p.environment='Campus';
+      p.nodes=[
+        ['Computer',-8.4,1.1,'Studio PC',2],
+        ['Switch',-2.1,1.25,'Floor switch',2],
+        ['Router',-2.1,2.3,'IT router',1],
+        ['Switch',6.25,2.25,'Core switch',1],
+        ['Server',10.2,1.35,'Web server',1],
+        ['Computer',-8.35,2.5,'IT desk',1]
+      ].map(([type,x,z,name,floor],i)=>({type,x,z,name,floor,id:i+1,ip:'192.168.1.'+(i+1)}));
+      p.links=[[1,2,2],[2,3,2],[3,4,4],[4,5,2],[6,3,2]].map(([a,b,ms])=>
+        ({...cable(a,b,ms),medium:b===4||a===2?'Fiber':'Ethernet'}));
+      return {...p,src:1,dst:5,count:12,spacing:2};
+    }
     if(id==='busy'){
       const p=example('office');
       p.name='Office at peak load';
@@ -88,10 +103,11 @@ const Engine = (() => {
     const name=s=>typeof s==='string'&&s.trim()&&s.length<=32;
     check(p?.version===3&&name(p.name)&&Array.isArray(p.nodes)&&p.nodes.length<=40&&Array.isArray(p.links)&&p.links.length<=100);
     check(typeof p.protocol==='string'&&Object.hasOwn(protocols,p.protocol)&&int(p.port,1,65535));
-    check(['Office','Server room','Grid'].includes(p.environment)&&Array.isArray(p.streams)&&p.streams.length<=5);
+    check(['Office','Server room','Grid','Campus'].includes(p.environment)&&Array.isArray(p.streams)&&p.streams.length<=5);
     const ids=new Set(), keys=new Set(),addresses=new Set();
     for(const n of p.nodes){
       check(int(n.id,1,1000000)&&!ids.has(n.id)&&types.includes(n.type)&&name(n.name));
+      check(n.floor===undefined||n.floor===1||n.floor===2);
       check([n.x,n.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=50));
       ids.add(n.id);
       check(validIP(n.ip)&&!addresses.has(n.ip));

@@ -1,0 +1,204 @@
+﻿// Cutaway model. Coordinates are shared by the presentation and the editable example.
+const Campus=(()=>{
+  const height=5.35,areas=['Design studio · 2F','IT department · 1F','Data center'];
+  function zone(n){return n.x>=4?2:n.floor===2?0:1}
+  function level(n){return zone(n)===0?height:0}
+  function building(T,kit){
+    const {box:b,group,finish}=kit();
+    const rear=kit(),r=rear.box;
+    const ink=0x0e2031,steel=0x496476,pale=0x98b4c1,black=0x07111a;
+    const cyan=0x72d8ff,mint=0x55edc0,warm=0xffbd69,wood=0xb27a50;
+    const v=(...args)=>new T.Vector3(...args);
+    function screen(x,y,z,color){
+      r(ink,x,y+.25,z,.15,.55,.15);
+      r(black,x,y+.95,z,1.65,1.02,.12);
+      r(0x123751,x,y+.95,z+.07,1.53,.91,.02,true);
+      for(let i=0;i<7;i++){
+        const h=.12+((i*3)%7)*.071;
+        r(i===3?warm:color,x-.59+i*.195,y+.61+h/2,z+.09,.13,h,.018,true);
+      }
+      r(ink,x,y+.03,z+.52,1.17,.07,.36);
+    }
+    function plant(x,y,z){
+      b(0xbbced0,x,y+.34,z,.6,.7,.6);
+      b(ink,x,y+.7,z,.52,.06,.52);
+      for(let i=0;i<13;i++)b([0x218865,0x52ad6b,0x286b52][i%3],x,y+1.13,z,.16,.9+.05*(i%6),.26,false,i*1.25,(i%5-2)*.48);
+    }
+    function rack(x,y,z,w=1.35){
+      r(black,x,y+1.85,z,w,3.7,1.32);
+      for(const side of [-1,1])r(steel,x+side*(w/2-.06),y+1.85,z+.69,.09,3.7,.095);
+      for(let j=0;j<10;j++){
+        const dy=y+.28+j*.335;
+        r(j%4?0x30485e:0x41596c,x,dy,z+.69,w-.25,.27,.12);
+        r(ink,x-.10,dy,z+.76,w-.56,.17,.03);
+        for(let k=0;k<2;k++)r(j%4===k?warm:mint,x+w/2-.21-k*.077,dy,z+.77,.046,.06,.025,true);
+        for(let k=0;k<5;k++)r(steel,x-.4+k*.108,dy,z+.78,.045,.12,.014);
+      }
+      r(cyan,x,y+3.55,z+.735,w-.35,.055,.025,true);
+    }
+    // Deep foundations expose the buried conduit across the road.
+    b(0x172634,0,-1.12,0,24.7,1.98,9.4);
+    for(const y of [-.47,-1.95])b(0x3f596a,0,y,4.71,24.7,.08,.06);
+    for(const x of [-11.9,-5.95,.05,4.2,8.1,12])b(steel,x,-1.12,4.73,.1,1.45,.05);
+    for(const x of [.3,3.85])b(0x73838b,x,-.035,0,.73,.21,9.38);
+    b(0x263342,2,-.085,0,2.91,.14,9.4);
+    for(let i=-4;i<5;i++)b(0xd5dbcd,2,.004,i,.074,.013,.49);
+    for(let i=0;i<6;i++)b(0xb3c0c3,.91+i*.43,.007,2.9,.23,.02,.95);
+    for(const x of [.38,3.72]){
+      for(const z of [-3.6,.3,3.94]){
+        b(ink,x,.46,z,.16,.91,.16);
+        b(warm,x,.82,z,.18,.14,.18,true);
+      }
+    }
+    // Sidewalk lamps, a cycle rack and a planted verge break up the service road.
+    for(const [x,z,side] of [[.46,-2.4,1],[3.64,.1,-1]]){
+      b(steel,x,1.72,z,.089,3.44,.089);
+      b(pale,x+side*.34,3.46,z,.8,.088,.12);
+      b(warm,x+side*.58,3.37,z,.45,.1,.23,true);
+      b(black,x,.28,z,.24,.56,.26);
+    }
+    for(const x of [.45,3.66]){
+      b(steel,x,.17,-3.75,.78,.41,1.51);
+      b(0x154632,x,.43,-3.75,.72,.21,1.42);
+      b(0x86513a,x,1.38,-3.75,.25,2,.25);
+      for(let j=0;j<4;j++){
+        const w=1.52-j*.28;
+        b([0x125d4c,0x207452,0x3e9361,0x6cb672][j],x,2+j*.52,-3.75,w,.68,w,false,.2+j*.31);
+      }
+    }
+    for(let i=0;i<6;i++){
+      b(steel,.46,.3,1.18+i*.19,.56,.57,.053);
+      b(black,.46,.58,1.18+i*.19,.58,.054,.052);
+    }
+    // Two stacked suites with a front cutaway, a corridor and a riser.
+    for(const floor of [0,height]){
+      const high=floor>0,accent=high?warm:mint;
+      b(0x294358,-5.93,floor-.18,0,11.92,.34,8.85);
+      b(pale,-5.93,floor-.07,4.44,11.95,.12,.075);
+      b(accent,-5.94,floor-.245,4.44,11.82,.041,.04,true);
+      for(let i=0;i<16;i++){
+        b(high?[0xad7a58,0x946649,0xa07050][i%3]:i%2?0x375362:0x3a5963,-7.87,floor,-4.11+i*.547,7.93,.04,.53);
+      }
+      b(steel,-1.96,floor,0,3.89,.038,8.77);
+      for(let j=0;j<9;j++)b(ink,-1.97,floor+.022,-4+j,3.9,.01,.034);
+      r(0x203445,-5.92,floor+2.38,-4.36,11.94,4.72,.21);
+      // Window mullions and an evening skyline.
+      r(high?0x417593:0x265174,-7.95,floor+2.49,-4.21,7.61,2.92,.065,true);
+      for(let i=0;i<20;i++){
+        const x=-11.52+i*.377,h=.39+(i*7%13)*.11;
+        r(i%2?0x173649:0x20465c,x,floor+1.04+h/2,-4.155,.37,h,.04,true);
+        for(let j=0;j<h-.15;j+=.24)r((i+j*5)%4<1?0xf9c987:0x5288a1,x,floor+1.14+j,-4.12,.21,.066,.018,true);
+      }
+      for(let i=0;i<5;i++)r(ink,-11.81+i*1.92,floor+2.4,-4.04,.1,3.38,.14);
+      for(const y of [1,3.35,4.03])r(steel,-7.98,floor+y,-4.05,7.9,.085,.12);
+      r(accent,-7.98,floor+4.48,-4.04,7.49,.07,.09,true);
+      // Individual office, workstation and low bookcase.
+      r(wood,-7.55,floor+.84,-2.95,5.68,.17,1.58);
+      for(const side of [-1,1])r(ink,-7.55+side*2.61,floor+.41,-2.95,.14,.84,1.4);
+      for(const x of [-9.38,-7.56,-5.7])screen(x,floor+.93,-3.12,high?cyan:mint);
+      r(wood,-11.31,floor+1.04,-1.19,.91,2.1,2.82);
+      for(let j=0;j<3;j++){
+        r(ink,-10.83,floor+.36+j*.65,-1.19,.07,.52,2.63);
+        for(let k=0;k<12;k++)r([0x528098,0xd1915e,0xa9c9ca,0x354e74][(j+k)%4],-10.77,floor+.33+j*.65,-2.36+k*.21,.065,.32+.05*(k%3),.155);
+      }
+      plant(-11.06,floor,2.08);
+      // Frames leave a passage in the partition to the networking closet.
+      for(const [lo,hi] of [[-4.35,-.05],[2.7,4.31]]){
+        const mid=(lo+hi)/2,len=hi-lo,h=lo<0?4.4:1.22;
+        b(0x60798a,-3.98,floor+h/2,mid,.145,h,len);
+        b(pale,-3.98,floor+h,mid,.18,.085,len);
+        for(const z of [lo,hi])b(ink,-3.98,floor+h/2,z,.2,h+.08,.11);
+        if(lo<0)b(0x275477,-4.07,floor+2.64,mid,.06,1.8,len-.26);
+      }
+      b(ink,-3.98,floor+.05,1.34,.61,.08,2.64);
+      // Overhead beams, strip lighting and the glass corridor's framing.
+      b(0x263e50,-5.98,floor+4.95,4.17,12.04,.2,.18);
+      for(let i=0;i<3;i++)b(high?warm:cyan,-9.95+i*4.03,floor+4.84,4.18,3.45,.05,.21,true);
+      b(steel,-11.86,floor+4.94,0,.20,.20,8.42);
+      b(steel,-.09,floor+4.94,0,.20,.20,8.42);
+      for(let i=0;i<4;i++){
+        b(steel,-11.87,floor+2.46,-2.48+i*1.68,.091,4.98,.079);
+        b(steel,-.07,floor+2.46,-2.48+i*1.68,.091,4.98,.079);
+      }
+      for(const x of [-11.9,-.08]){
+        for(const z of [-4.16,4.2]){
+          b(steel,x,floor+2.5,z,.18,5,.18);
+          b(pale,x,floor+2.5,z+.11,.085,5,.023);
+        }
+      }
+      for(let i=0;i<2;i++)rack(-3+i*1.74,floor,-3.12);
+      for(let i=0;i<4;i++)r(i%2?cyan:accent,-2,floor+4.05+i*.11,-3.18,3.73,.051,.062,true);
+      for(let i=0;i<4;i++)b(steel,-1.92,floor+.055,3.35+i*.21,3.43,.065,.09);
+    }
+    for(let i=0;i<15;i++)b(steel,-.45,.49+i*.35,4.12,.53,.07,.09);
+    for(const x of [-.76,-.18])b(ink,x,2.91,4.12,.076,5.34,.12);
+    for(let i=0;i<14;i++){
+      b(0x2d4353,-11.35+i*.81,-1.07,4.73,.71,.36,.07);
+      b(steel,-11.35+i*.81,-1.07,4.78,.53,.052,.049);
+    }
+    for(const x of [-.36,1.1,2.7,4.08]){
+      b(steel,x,-1.15,4.93,.21,.54,.24);
+      b(pale,x,-1.15,5.14,.068,.33,.06);
+    }
+    // Data center, with a tile floor, overhead cable trays, equipment and air handlers.
+    b(0x2b4457,8.23,-.05,0,8.05,.11,8.88);
+    for(let j=0;j<8;j++)for(let k=0;k<9;k++)
+      b((j+k)%2?0x42566a:0x394f62,4.73+j,.012,-4+k,.978,.026,.976);
+    r(ink,8.26,2.66,-4.32,8.08,5.52,.22);
+    for(let i=0;i<5;i++)rack(5.12+i*1.54,0,-2.77,1.44);
+    for(const y of [4.04,4.5])r(steel,8.25,y,-1.72,8.06,.08,.08);
+    for(let i=0;i<22;i++)r(steel,4.4+i*.37,4.28,-1.72,.05,.51,.06);
+    for(let i=0;i<3;i++)r([mint,warm,cyan][i],8.25,4.13+i*.13,-1.8,7.87,.056,.076,true);
+    for(const x of [4.31,12.15]){
+      r(0x324e61,x,2.63,-2,.24,5.31,4.52);
+      b(steel,x,.43,2.27,.17,.84,4.24);
+      b(cyan,x,.88,2.27,.14,.055,4.25,true);
+    }
+    b(ink,8.22,.036,4.23,7.95,.09,.21);
+    b(cyan,8.22,.09,4.23,7.85,.058,.064,true);
+    for(let i=0;i<4;i++){
+      const x=5.38+i*1.9;
+      r(steel,x,5.08,-3.26,1.77,.92,1.91);
+      for(let j=0;j<8;j++)r(ink,x,5.55,-4+j*.21,1.61,.048,.12);
+      for(let j=0;j<4;j++)r(ink,x,4.85+j*.15,-2.29,1.54,.06,.026);
+    }
+    for(let j=0;j<15;j++){
+      b(ink,8.5,.035,-.75+j*.29,.64,.033,.16);
+      b(steel,8.5,.055,-.75+j*.29,.58,.012,.025);
+    }
+    for(const x of [4.32,12.14]){
+      b(steel,x,2.56,.32,.18,5.12,.2);
+      b(cyan,x,2.6,.44,.07,4.23,.05,true);
+    }
+    const wall=rear.finish();group.add(wall);
+    group.userData.wall=wall;
+    group.userData.anchors=[v(-7.7,9.85,-3.8),v(-10.7,3.6,3.1),v(8.3,5.85,-3.4)];
+    return finish();
+  }
+  function channel(T,a,b){
+    const v=(x,y,z)=>new T.Vector3(x,y,z);
+    const points=[a];
+    const upperA=a.y>height-.05,upperB=b.y>height-.05;
+    const across=(a.x>=4)!==(b.x>=4);
+    if(across){
+      // A cut in the road exposes the below-grade fiber without hiding the packet.
+      const way=[v(-1.5,.32,4.67),v(-1.28,-1.05,4.99),v(0,-1.19,5.02),
+        v(4.26,-1.19,5.02),v(5.6,-1.05,4.99),v(5.86,.32,4.67)];
+      if(upperA)points.push(v(-1.5,height+.22,4.55));
+      points.push(...(a.x>=4?way.reverse():way));
+      if(upperB)points.push(v(-1.5,height+.22,4.55));
+    }else if(upperA!==upperB){
+      const way=[v(-1.35,.33,4.65),v(-1.29,1.05,4.83),v(-1.29,height-.15,4.83),v(-1.35,height+.25,4.58)];
+      points.push(...(upperA?way.reverse():way));
+    }else{
+      const y=upperA?height+.19:.19;
+      if((a.x<-4)!==(b.x<-4)){
+        const passage=[v(-5,y,1.43),v(-4,y,1.43),v(-3.3,y,1.43)];
+        points.push(...(a.x<-4?passage:passage.reverse()));
+      }else points.push(v((a.x+b.x)/2,y,(a.z+b.z)/2+.33));
+    }
+    points.push(b);
+    return new T.CatmullRomCurve3(points,false,'catmullrom',.27);
+  }
+  return {building,level,areas,zone,channel};
+})();

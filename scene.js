@@ -1,5 +1,5 @@
 ﻿// Both the palette and the editor render the same small hardware models.
-function makeStudioView(canvas, onPick, onMove) {
+function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   const T=THREE, V=(x,y,z)=>new T.Vector3(x,y,z);
   let renderer;
   try {renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}
@@ -121,7 +121,7 @@ function makeStudioView(canvas, onPick, onMove) {
   circuit.visible=false;scene.add(circuit);
   let shell,inside=null,part=0,touring=false,lastFrame=0,animation;
   const detail=document.createElement('div');
-  detail.id='cutaway';detail.hidden=true;canvas.parentNode.append(detail);
+  if(!previewOnly)detail.id='cutaway';detail.hidden=true;canvas.parentNode.append(detail);
   const boardParts=[['Ports',0,.3,.68],['Processor',-.21,.55,-.11],['Buffers',.65,.26,-.21]].map(([text,x,y,z],i)=>{
     const btn=document.createElement('button');
     btn.className='tag part';btn.hidden=true;btn.textContent=text;
@@ -154,7 +154,8 @@ function makeStudioView(canvas, onPick, onMove) {
     grid.visible=!renderer||p.environment==='Grid';
     if(!grid.visible){shell=kits.room(p);scene.add(shell)}
     for(const {body,n,unit} of models.values()){
-      const raised=p.environment==='Office'&&n.type==='Computer';
+      const raised=['Office','Campus'].includes(p.environment)&&n.type==='Computer';
+      body.position.y=p.environment==='Campus'?Campus.level(n):0;
       unit.position.y=raised?.81:0;
       if(raised&&!body.userData.desk){
         body.userData.desk=kits.desk();
@@ -251,7 +252,7 @@ function makeStudioView(canvas, onPick, onMove) {
     const {l,core,sleeve,ends}=item;
     const a=models.get(l.a),b=models.get(l.b);
     const start=a.body.position.clone(),end=b.body.position.clone();
-    start.y=a.unit.position.y+.24;end.y=b.unit.position.y+.24;
+    start.y+=a.unit.position.y+.24;end.y+=b.unit.position.y+.24;
     const stamp=p.environment+start.toArray().join(',')+'-'+end.toArray().join(',');
     if(item.stamp===stamp)return;
     item.stamp=stamp;
@@ -261,12 +262,12 @@ function makeStudioView(canvas, onPick, onMove) {
       const v=start.clone().lerp(end,f).add(bend);
       v.y=.13;return v;
     };
-    const channel=p.environment==='Office'?kits.raceway(start,end):null;
+    const channel=p.environment==='Campus'?Campus.channel(T,start,end):p.environment==='Office'?kits.raceway(start,end):null;
     const path=channel||new T.CatmullRomCurve3([start,point(.4),point(.65),end]);
     item.curve=path;
     for(const m of [core,sleeve]){
       if(m.geometry!==block)m.geometry.dispose();
-      m.geometry=new T.TubeGeometry(path,28,m===core?.036:.094,8);
+      m.geometry=new T.TubeGeometry(path,p.environment==='Campus'?72:28,m===core?.036:.094,8);
     }
     core.position.y=.089;
     const gap=Math.min(.32,1.09/path.getLength());
@@ -308,12 +309,15 @@ function makeStudioView(canvas, onPick, onMove) {
     const [left,right]=bounds(xs),[back,front]=bounds(zs);
     center.set((left+right)/2,.6,(back+front)/2);
     if(shell&&!top)center.y=p.environment==='Office'?1.21:1.55;
+    const campus=p.environment==='Campus';
+    if(campus)center.set(0,3.87,0);
     const focal=inside?V(0,.06,0):follow?packets.get(follow).body.position:center;
-    const portrait=w<h*.85&&right-left>front-back;
+    const portrait=!campus&&w<h*.85&&right-left>front-back;
     const turn=portrait?-Math.PI/2:0;
     const office=p.environment==='Office';
-    const angle=inside?-.27:turn+(top?0:yaw+(office?(portrait?.21:.05):0));
-    const elevation=inside?.91:top?1.5707:pitch;
+    const sweep=previewOnly?Math.sin((state.progress||0)*Math.PI*2)*.115:0;
+    const angle=inside?-.27:campus&&!top?yaw+.09+sweep:turn+(top?0:yaw+(office?(portrait?.21:.05):0));
+    const elevation=inside?.91:top?1.5707:campus?Math.max(.13,pitch-.43):pitch;
     if(shell)shell.userData.wall.visible=Math.cos(angle)>.1&&!top;
     for(const m of models.values())m.body.rotation.y=turn;
     const cos=Math.cos(angle),sin=Math.sin(angle);
@@ -329,6 +333,12 @@ function makeStudioView(canvas, onPick, onMove) {
     const extent=Math.max(dx/aspect,dz);
     const roomFit=office?(portrait?1.54:aspect>1.45?1.43:1.32):1.32;
     half=inside?Math.max(1.55,1.55/aspect):(follow?Math.max(4,4/aspect):extent*(shell?roomFit:1.13))/zoom;
+    if(campus&&!inside&&!follow){
+      const mobile=w<560&&!previewOnly;
+      const extentX=12.63*Math.abs(cos)+5.1*Math.abs(sin);
+      const extentY=6.6*Math.cos(elevation)+(12.6*Math.abs(sin)+5.3*Math.abs(cos))*Math.sin(elevation);
+      half=Math.max(extentX/aspect,extentY)*(previewOnly?1.06:mobile?1.18:1.23)/zoom;
+    }
     Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
@@ -365,7 +375,7 @@ function makeStudioView(canvas, onPick, onMove) {
       const {body,tag}=packets.get(id);
       const [message,reverse]=Engine.protocols[Engine.streamFor(p,id).protocol][phase];
       body.material=reverse?reply:gold;
-      body.scale.setScalar(state.guide?.45:.32);
+      body.scale.setScalar(state.guide?(previewOnly?.59:.45):.32);
       tag.classList.toggle('reply',reverse);
       tag.title=message+' #'+id+' · '+models.get(from).n.ip+' → '+models.get(to).n.ip;
       const {curve,l}=lines.get(Engine.key(from,to));
@@ -376,7 +386,7 @@ function makeStudioView(canvas, onPick, onMove) {
       if(state.guide){
         for(const [id,distance] of [[from,f],[to,1-f]]){
           const endpoint=models.get(id);
-          const lift=heights[endpoint.n.type]+endpoint.unit.position.y+.36;
+          const lift=heights[endpoint.n.type]+endpoint.body.position.y+endpoint.unit.position.y+.36;
           const u=Math.min(1,distance*curve.getLength()/1.45);
           body.position.y+=(lift-body.position.y)*(1-u*u*(3-2*u));
         }
@@ -393,19 +403,24 @@ function makeStudioView(canvas, onPick, onMove) {
     const record=state.records.get(1);
     const head=tracked?packets.get(1)?.body.position:
       route&&record.event.type==='deliver'?models.get(route.at(-1)).body.position:null;
-    const office=p.environment==='Office'&&!inside;
+    const campus=p.environment==='Campus';
+    const office=(p.environment==='Office'||campus)&&!inside;
     signs.forEach((tag,i)=>{
-      tag.hidden=!office||!!follow;
+      tag.hidden=!office||!!follow||previewOnly;
+      const roomText=(campus?Campus.areas:kits.areas)[i];
+      if(tag.textContent!==roomText)tag.textContent=roomText;
       if(tag.hidden)return;
       const anchor=shell?.userData.anchors?.[i]||V((i-1)*6,0,-5.6);
       const sign=anchor.clone();
-      if(!shell?.userData.wall.visible){sign.y=.25;sign.z+=.62}
+      if(campus&&w<520&&i===1)sign.y=2.7;
+      if(!shell?.userData.wall.visible&&!campus){sign.y=.25;sign.z+=.62}
       const pixel=project(sign);
       const pad=Math.min(w/2,tag.offsetWidth/2+6);
       tag.style.left=T.MathUtils.clamp(pixel.x,pad,w-pad)+'px';
       tag.style.top=Math.max(79,pixel.y)+'px';
+      if(campus&&!tag.hidden)reserved.push({left:parseFloat(tag.style.left),cy:parseFloat(tag.style.top),width:tag.offsetWidth});
       if(pixel.x< -32||pixel.x>w+32||pixel.y<0||pixel.y>h-30)tag.hidden=true;
-      tag.classList.toggle('lit',!!state.guide&&head&&kits.zone(head.x)===i);
+      tag.classList.toggle('lit',!!state.guide&&head&&(campus?(head.x>=4?2:head.y>5?0:1):kits.zone(head.x))===i);
     });
     if(fallback)fallback.clearRect(0,0,w,h);
     ring.visible=false;
@@ -431,8 +446,8 @@ function makeStudioView(canvas, onPick, onMove) {
     }
     for(const [id,{body,tag,n}] of models){
       const chosen=state.guide?(tracked?.to??(state.records.get(1)?.event.type==='deliver'?route?.at(-1):null))===id:id===selected;
-      if(inside){tag.hidden=true;continue}
-      if(chosen){ring.visible=true;ring.position.copy(body.position);ring.position.y=.032}
+      if(inside||(previewOnly&&renderer)){tag.hidden=true;continue}
+      if(chosen){ring.visible=true;ring.position.copy(body.position);ring.position.y+=.032}
       tag.setAttribute('aria-pressed',chosen);
 
       deviceTag(tag,body.position);
@@ -470,7 +485,7 @@ function makeStudioView(canvas, onPick, onMove) {
     const radius=Math.max(1.12,half*27/h);
     let best=Infinity,target;
     for(const [id,{body,n}] of models){
-      const topPoint=body.position.clone();topPoint.y=heights[n.type]+models.get(id).unit.position.y;
+      const topPoint=body.position.clone();topPoint.y+=heights[n.type]+models.get(id).unit.position.y;
       const a=project(body.position),b=project(topPoint);
       const d=Math.hypot(x-a.x,y-Math.max(b.y,Math.min(y,a.y)));
       if(d<radius*h/(2*half)&&d<best){best=d;target=id}
@@ -496,6 +511,10 @@ function makeStudioView(canvas, onPick, onMove) {
     yaw+=dx;pitch=T.MathUtils.clamp(pitch+dy,.32,1.45);
     draw();
   }
+  if(previewOnly){
+    new ResizeObserver(draw).observe(root);
+    return {build,update(s){state=s;mode='select';draw()},available:!!renderer};
+  }
   canvas.onpointerdown=e=>{
     if(drag||inside||e.button!==0)return;
     if(touring)tour();
@@ -514,7 +533,7 @@ function makeStudioView(canvas, onPick, onMove) {
     if(m){
       const delta=ground(e.offsetX,e.offsetY).sub(drag.start);
       preview={x:snap(m.n.x+delta.x),z:snap(m.n.z+delta.z)};
-      m.body.position.set(preview.x,0,preview.z);
+      m.body.position.set(preview.x,p.environment==='Campus'?Campus.level({...m.n,...preview}):0,preview.z);
       draw();
     }else if(!top){yaw=drag.yaw;pitch=drag.pitch;orbit(-dx*.008,dy*.008)}
   };
@@ -524,7 +543,7 @@ function makeStudioView(canvas, onPick, onMove) {
     drag=preview=null;
     if(point){
       const m=models.get(id);
-      m.body.position.set(m.n.x,0,m.n.z);
+      m.body.position.set(m.n.x,p.environment==='Campus'?Campus.level(m.n):0,m.n.z);
       if(!cancel)onMove(id,point);
       draw();
     }else if(!cancel&&(!moved||mode!=='select')){
@@ -545,7 +564,7 @@ function makeStudioView(canvas, onPick, onMove) {
   };
   new ResizeObserver(draw).observe(root);
   return {environment,tour,interior,build,position,
-    area(id){return kits.areas[kits.zone(models.get(id).body.position.x)]},
+    area(id){return p.environment==='Campus'?Campus.areas[Campus.zone(models.get(id).n)]:kits.areas[kits.zone(models.get(id).body.position.x)]},
     thumbnail,scale,available:!!renderer,
     update(s,id,tool){state=s;selected=id;mode=tool;draw()},
     follow(id){if(inside)interior(null);if(touring)tour();follow=id===follow?null:id;draw()},

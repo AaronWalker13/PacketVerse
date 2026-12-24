@@ -1,0 +1,58 @@
+﻿#welcome{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;background:#0b1520;color:var(--text);overscroll-behavior:contain}
+#welcome::backdrop{background:#0b1520}
+.welcomeInner{width:min(1600px,100%);min-height:100%;margin:auto;padding:0 clamp(22px,4vw,80px);display:flex;flex-direction:column}
+.welcomeNav,.welcomeFoot,.welcomeActions,.filmControls,.captions,.welcomeFoot label{display:flex;align-items:center;gap:12px}
+.welcomeNav,.welcomeFoot{justify-content:space-between;padding:clamp(15px,3vh,36px) 0}
+.welcomeNav{border-bottom:1px solid #293b49}
+#skip,#enter,#backLesson,#exercise button{border:1px solid #415766}
+#skip{padding:9px 15px}
+#skip svg{color:var(--mint)}
+.feature{flex:1;display:grid;grid-template-columns:38% minmax(0,1fr);gap:3%;align-items:center;padding:34px 0}
+.welcomeText h1{font:680 clamp(40px,4.68vw,80px)/1.055 system-ui;letter-spacing:-.04em;margin:0}
+.welcomeText h1 span{color:var(--mint);display:block}
+.welcomeText p{font-size:clamp(15px,1.23vw,20px);line-height:1.64;max-width:42ch;margin:24px 0 30px;color:#c0d2df}
+.welcomeActions{flex-wrap:wrap}
+.welcomeActions button{min-height:46px;padding:12px 17px;font-size:15px}
+#movie{position:relative;isolation:isolate;aspect-ratio:1.7;max-height:61vh;background:radial-gradient(ellipse,#1b3546 0%,#0b1520 71%);overflow:hidden}
+#movie canvas{display:block;width:100%;height:100%}
+#movie .packet{background:#ffce62;box-shadow:0 0 0 5px #ffcd6428,0 0 24px #ffbe38b0}
+.captions{line-height:1.48;font-size:clamp(14px,1.08vw,18px);min-height:3.6em;color:#e2f0f7;padding:6px 4px}
+#segment{color:var(--gold);font-size:13px;font-weight:650;white-space:nowrap;letter-spacing:.04em;border-right:1px solid #415768;padding-right:12px}
+.filmControls{margin-top:10px}
+.filmControls button{border:1px solid var(--border);border-radius:50%;width:40px;height:40px;color:var(--mint);padding:0}
+#filmSeek{flex:1;min-width:40px;cursor:pointer}
+#filmTime{font:13px ui-monospace,monospace;color:var(--dim);min-width:73px;text-align:right}
+.welcomeFoot{font-size:13px;color:var(--dim);border-top:1px solid #293b49;flex-wrap:wrap}
+.welcomeFoot label{cursor:pointer;gap:9px}
+#rememberSkip{margin:0;width:16px;height:16px;cursor:pointer}
+#lessonCounter{color:var(--mint);font-size:14px;margin-bottom:14px;font-weight:650}
+#lessonTitle{font-size:clamp(30px,3vw,48px);line-height:1.1;letter-spacing:-.035em;outline:none}
+#lessonText{margin:16px 0}
+#exercise{min-height:65px;margin:0 0 24px;line-height:1.55;color:var(--dim)}
+#exercise button{display:block;margin:10px 0;color:white;text-align:left;padding:9px 13px}
+#exercise .result{color:var(--gold);font-weight:600}
+#replayIntro{color:var(--mint)}
+@media(max-width:1020px){
+ .welcomeInner{padding:0 3vw}.feature{grid-template-columns:40% 57%}
+ .welcomeText h1{font-size:4.95vw}.welcomeActions{gap:7px}
+ .welcomeActions button{font-size:13px;padding:10px 12px}
+}
+@media(max-width:780px){
+ .welcomeInner{padding:0 5vw}
+ .feature{display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:22px 0;gap:14px}
+ .welcomeText h1{font-size:clamp(30px,6.65vw,44px)}
+ .welcomeText p{margin:12px 0 16px;font-size:14px;line-height:1.45;max-width:60ch}
+ .welcomeNav{padding:13px 0}
+ #skip{font-size:13px;padding:6px 9px}
+ .welcomeFoot{font-size:12px;gap:6px}
+ #returnHint{display:none}
+ #movie{max-height:36vh}
+ .captions{font-size:13px;gap:8px}
+ #segment{font-size:11px;padding-right:8px}
+ #exercise{min-height:0;margin-bottom:14px;font-size:13px}
+ #lessonCounter{margin-bottom:6px}
+ .filmControls{margin-top:2px}
+ .welcomeActions button{min-height:39px}
+}
+@media(max-width:390px){.welcomeActions button{font-size:12px;padding:9px}.welcomeActions button .icon{display:none}}
+

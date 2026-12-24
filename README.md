@@ -1,6 +1,20 @@
 ﻿# PacketVerse · Network Studio
 
-Open [index.html](index.html) with the project files together. The editor works offline without a build, server, or installed packages. It starts paused at 24.50 ms in an office with two routes from the Design PC to the web server. **Run** restarts traffic from zero. The lower play button resumes the timeline.
+[Watch the introduction](https://aaronwalker13.github.io/router-packet-transfer/) or [go straight to the simulator](https://aaronwalker13.github.io/router-packet-transfer/#studio). For offline use, extract the full project and open [index.html](index.html). No build, web server or installed packages are needed.
+
+![Understanding Network Engineering opening screen](intro.png)
+
+## Understanding Network Engineering
+
+The 14-second preview animates a single exchange from the simulation engine. Pause or scrub to see the path. **Learn packet tracing** opens five brief lessons with practice questions and a fiber failure experiment. **Skip intro**, **Open simulator**, or Escape enters the editor immediately. Check **Open the simulator directly next time** to remember your choice in this browser. Use **Learn networking** in the library to return. The preview starts paused if your device requests reduced motion.
+
+## From the second floor to the data center
+
+The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.
+
+![Campus cutaway with the packet crossing the street](campus.png)
+
+For the original floor plan, choose **Examples → Office network**.
 
 ![Network Studio showing a redundant office network](studio.png)
 
@@ -14,7 +28,7 @@ The first packet in the standard Office reaches the web server at 16 ms. The tra
 
 ## Explore v3
 
-- Use the environment selector to move the same topology between **Grid**, **Office** and **Server room**. **Tour** orbits the network. In 3D, double-click a router or select **Explore interior**, then select **Ports**, **Processor** or **Buffers** to see current activity. Fans and status lights animate with simulated time.
+- Use the environment selector to move the same topology between **Grid**, **Office**, **Campus** and **Server room**. **Tour** orbits the network. In 3D, double-click a router or select **Explore interior**, then select **Ports**, **Processor** or **Buffers** to see current activity. Fans and status lights animate with simulated time.
 - Choose **Examples → Office at peak load** and press **Run**. A burst, TCP exchanges and ICMP pings compete for the same queues. In **Traffic**, select a stream or choose **Add** to configure up to six simultaneous streams. All start at zero. Ties use stream order. The device inspector's endpoint shortcuts apply to stream 1.
 - Open **Dashboard** during live simulation or replay. Compare outcomes by stream, check the highest queue depth on each link and select a connection to inspect it. Utilization is transmitter busy time divided by elapsed time, excluding propagation. An interrupted transmission counts only until the cut.
 - Select a cable to change its medium. Blue jackets represent copper Ethernet and orange jackets represent fiber. Capacity and propagation delay are independent controls. Port numbers follow connection order. Hardware, ports and room furniture are visual models, without physical connector limits or simulated electrical behavior.
