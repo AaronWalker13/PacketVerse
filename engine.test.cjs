@@ -79,3 +79,33 @@ assert.equal(result.failed.size,0);
 assert.equal(JSON.stringify(live.events.slice(0,JSON.parse(prefix).length)),prefix);
 assert.throws(()=>live.advance(0));
 console.log('Passed v1 migration, IPv4, protocol timing, live parity and cable recovery checks.');
+
+const legacy=E.example('office');
+legacy.version=2;
+delete legacy.streams;
+delete legacy.environment;
+for(const l of legacy.links)delete l.medium;
+assert.deepEqual(E.run(E.upgrade(legacy)),events);
+const crowded=E.example('busy');
+const trace=E.run(crowded);
+assert.equal(E.total(crowded),38);
+assert.equal(E.streamFor(crowded,25).protocol,'TCP');
+assert.equal(E.streamFor(crowded,33).protocol,'ICMP');
+const endState=E.snapshot(trace,Infinity);
+assert.equal(endState.delivered+endState.lost,38);
+for(let id=1;id<=38;id++){
+  assert.equal(trace.filter(e=>e.id===id&&['deliver','drop'].includes(e.type)).length,1);
+}
+const batched=E.session(crowded);
+for(let t=0;!batched.done();t+=3)batched.advance(t);
+assert.deepEqual(batched.events,trace);
+const shared=E.example('lab');
+shared.count=1;
+shared.links=[E.cable(1,2,1,250)];
+shared.streams.push({count:1,src:2,dst:1,protocol:'UDP',port:80,spacing:1});
+const overlap=E.run(shared);
+assert(overlap.some(e=>e.id===2&&e.type==='queue'&&e.t===0));
+assert(overlap.some(e=>e.id===2&&e.type==='start'&&e.t===4));
+shared.links[0].limit=0;
+assert(E.run(shared).some(e=>e.id===2&&e.type==='drop'));
+console.log('Passed v2 migration, concurrent stream accounting and shared queue checks.');

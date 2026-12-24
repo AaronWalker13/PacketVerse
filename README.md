@@ -4,6 +4,17 @@ Open [index.html](index.html) with the project files together. The editor works 
 
 ![Network Studio showing a redundant office network](studio.png)
 
+## Explore v3
+
+- Use the environment selector to move the same topology between **Grid**, **Office** and **Server room**. **Tour** orbits the network. In 3D, double-click a router or select **Explore interior**, then select **Ports**, **Processor** or **Buffers** to see current activity. Fans and status lights animate with simulated time.
+- Choose **Examples → Office at peak load** and press **Run**. A burst, TCP exchanges and ICMP pings compete for the same queues. In **Traffic**, select a stream or choose **Add** to configure up to six simultaneous streams. All start at zero. Ties use stream order. The device inspector's endpoint shortcuts apply to stream 1.
+- Open **Dashboard** during live simulation or replay. Compare outcomes by stream, check the highest queue depth on each link and select a connection to inspect it. Utilization is transmitter busy time divided by elapsed time, excluding propagation. An interrupted transmission counts only until the cut.
+- Select a cable to change its medium. Blue jackets represent copper Ethernet and orange jackets represent fiber. Capacity and propagation delay are independent controls. Port numbers follow connection order. Hardware, ports and room furniture are visual models, without physical connector limits or simulated electrical behavior.
+
+![Router interior showing shared buffers](interior.png)
+
+![Per-stream results and cable utilization at 19 ms](dashboard.png)
+
 ## Try a live outage
 
 1. In **Traffic**, choose **ICMP · echo** and set the gap to 3 ms. Each gold request that reaches its destination triggers a blue reply. Select **Live** to start a new simulation.
@@ -14,7 +25,7 @@ Live controls affect this run only. The engine advances as the clock moves. You 
 
 ## Inspect an exchange
 
-Choose a device and edit its unique IPv4 address. Older v1 project files receive addresses automatically when opened. Select the protocol and endpoints in **Traffic**. Click a numbered packet to follow it and inspect its message, addresses, route and elapsed time. A number identifies the entire exchange, including reply messages. The timeline resolves all events at the same timestamp together.
+Choose a device and edit its unique IPv4 address. Older v1 projects receive addresses automatically. Projects from v1 and v2 open in Grid with one traffic stream. Saving writes v3 JSON. Select the protocol and endpoints in **Traffic**. Click a numbered packet to follow it and inspect its message, addresses, route and elapsed time. A number identifies the entire exchange, including reply messages. The timeline resolves all events at the same timestamp together.
 
 | Traffic mode | Simulation | Successful outcome |
 | --- | --- | --- |
@@ -39,8 +50,8 @@ Drag empty space to orbit, scroll to zoom, and switch between 3D and overhead vi
 
 ## How Studio works
 
-- [engine.js](engine.js) uses the same discrete-event JavaScript engine for live and precomputed runs. It uses Dijkstra, one shared FIFO per bidirectional link, a single pair of endpoints and integer millisecond service times. Each message chooses its own path. Editing pauses playback and recalculates from time zero.
-- Computers and servers are endpoints. Switches and routers both forward packets using the same model. The editor supports up to 40 devices, 100 links and 100 exchanges per run. IPv4 addresses and service ports identify simulated messages. Routing uses the graph, without subnet rules, port filtering, retransmissions, TCP congestion control or real network traffic. A dropped message ends that exchange.
+- [engine.js](engine.js) uses the same discrete-event JavaScript engine for live and precomputed runs. It uses Dijkstra, one shared FIFO per bidirectional link, up to six simultaneous source and destination pairs and integer millisecond service times. Each message chooses its own path. Editing pauses playback and recalculates from time zero.
+- Computers and servers are endpoints. Switches and routers both forward packets using the same model. The editor supports up to 40 devices, 100 links and 100 exchanges per stream. IPv4 addresses and service ports identify simulated messages. Routing uses the graph, without subnet rules, port filtering, retransmissions, TCP congestion control or real network traffic. A dropped message ends that exchange.
 - [scene.js](scene.js) uses the included Three.js library for hardware, camera, cables and packets. A simplified canvas editor works without WebGL. [studio.js](studio.js) controls editing, project files and playback.
 - Run `node engine.test.cjs` with Node.js to compare every routing lab event against the native fixtures, including both failure scenarios. The C++ program and exported data remain independent of Studio projects.
 

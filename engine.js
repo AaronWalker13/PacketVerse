@@ -1,4 +1,4 @@
-﻿// Deterministic, single-flow simulation. Times are integer milliseconds.
+﻿// Deterministic, multi-stream simulation. Times are integer milliseconds.
 const Engine = (() => {
   const types = ['Router','Switch','Computer','Server'];
   const rates = [100,125,200,250,500,1000];
@@ -25,12 +25,31 @@ const Engine = (() => {
       for(const n of p.nodes)n.ip=nextIP(p.nodes);
       Object.assign(p,{protocol:'Burst',port:8080,version:2});
     }
+    if(p.version===2){
+      Object.assign(p,{version:3,environment:'Grid',streams:[]});
+      for(const l of p.links)l.medium='Ethernet';
+    }
     return p;
   }
   const key = (a,b) => [Math.min(a,b),Math.max(a,b)].join('-');
-  const cable = (a,b,ms=2,rate=500) => ({a,b,ms,rate,limit:4,fail:null});
+  const cable = (a,b,ms=2,rate=500) => ({a,b,ms,rate,limit:4,fail:null,medium:'Ethernet'});
+  const streams=p=>[p,...p.streams];
+  const total=p=>streams(p).reduce((sum,s)=>sum+s.count,0);
+  function streamFor(p,id){
+    for(const s of streams(p)){
+      if(id<=s.count)return s;
+      id-=s.count;
+    }
+  }
 
   function example(id) {
+    if(id==='busy'){
+      const p=example('office');
+      p.name='Office at peak load';
+      p.streams.push({src:7,dst:8,protocol:'TCP',port:443,count:8,spacing:5},
+        {src:8,dst:1,protocol:'ICMP',port:8080,count:6,spacing:8});
+      return p;
+    }
     const layouts = {
       office: {
         name:'Office network',
@@ -55,9 +74,9 @@ const Engine = (() => {
     };
     const layout=layouts[id];
     return {
-      version:2,name:layout.name,protocol:'Burst',port:8080,
+      version:3,streams:[],environment:id==='room'?'Server room':id==='office'?'Office':'Grid',name:layout.name,protocol:'Burst',port:8080,
       nodes:layout.nodes.map(([type,x,z,name],i)=>({id:i+1,type,x,z,ip:'192.168.1.'+(i+1),name:name||type+' '+(i+1)})),
-      links:layout.links.map(args=>({...cable(...args),limit:id==='lab'?2:4})),
+      links:layout.links.map(args=>({...cable(...args),limit:id==='lab'?2:4,medium:id!=='lab'&&args[3]===1000?'Fiber':'Ethernet'})),
       src:layout.nodes.length?1:null,dst:layout.dest,count:id==='lab'?12:24,spacing:1
     };
   }
@@ -66,8 +85,9 @@ const Engine = (() => {
     const check=ok=>{if(!ok)throw Error('Invalid PacketVerse project.')};
     const int=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
     const name=s=>typeof s==='string'&&s.trim()&&s.length<=32;
-    check(p?.version===2&&name(p.name)&&Array.isArray(p.nodes)&&p.nodes.length<=40&&Array.isArray(p.links)&&p.links.length<=100);
+    check(p?.version===3&&name(p.name)&&Array.isArray(p.nodes)&&p.nodes.length<=40&&Array.isArray(p.links)&&p.links.length<=100);
     check(typeof p.protocol==='string'&&Object.hasOwn(protocols,p.protocol)&&int(p.port,1,65535));
+    check(['Office','Server room','Grid'].includes(p.environment)&&Array.isArray(p.streams)&&p.streams.length<=5);
     const ids=new Set(), keys=new Set(),addresses=new Set();
     for(const n of p.nodes){
       check(int(n.id,1,1000000)&&!ids.has(n.id)&&types.includes(n.type)&&name(n.name));
@@ -78,7 +98,12 @@ const Engine = (() => {
     }
     check((ids.size?ids.has(p.src):p.src===null)&&(ids.size>1?ids.has(p.dst)&&p.dst!==p.src:p.dst===null));
     check(int(p.count,1,100)&&int(p.spacing,1,20));
+    for(const s of p.streams){
+      check(s.src!==s.dst&&ids.has(s.src)&&ids.has(s.dst)&&int(s.count,1,100)&&int(s.spacing,1,20));
+      check(typeof s.protocol==='string'&&Object.hasOwn(protocols,s.protocol)&&int(s.port,1,65535));
+    }
     for(const l of p.links){
+      check(['Ethernet','Fiber'].includes(l.medium));
       const k=key(l.a,l.b);
       check(ids.has(l.a)&&ids.has(l.b)&&l.a!==l.b&&!keys.has(k));
       check(int(l.ms,1,100)&&rates.includes(l.rate)&&int(l.limit,0,32)&&(l.fail===null||int(l.fail,0,9999)));
@@ -115,22 +140,26 @@ const Engine = (() => {
   function session(p){
     validate(p);
     const events=[],links=new Map();
-    const legs=protocols[p.protocol], phases=new Map();
+    const phases=new Map(),sources=[],byID=[null];
+    for(const flow of streams(p)){
+      sources.push({flow,first:byID.length,sent:0});
+      for(let i=0;i<flow.count;i++)byID.push(flow);
+    }
     for(const l of p.links){
       const id=key(l.a,l.b);
       links.set(id,{...l,id,service:1000/l.rate,queue:[],flights:[],free:0,down:false});
     }
-    let t=0,sent=0,finished=0,next=0,clock=0;
-    function done(){return !p.dst||finished===p.count}
+    let t=0,finished=0,next=0,clock=0;
+    function done(){return !p.dst||finished===byID.length-1}
     function emit(type,id,detail,value=0){
       const event={t,type,id,detail,value};
-      if(id&&p.protocol!=='Burst')event.phase=phases.get(id);
+      if(id&&byID[id].protocol!=='Burst')event.phase=phases.get(id);
       events.push(event);
     }
     function inject(id,born,phase){
       phases.set(id,phase);
-      const reverse=legs[phase][1];
-      const flow=reverse?{...p,src:p.dst,dst:p.src}:p;
+      const s=byID[id],reverse=protocols[s.protocol][phase][1];
+      const flow={nodes:p.nodes,src:reverse?s.dst:s.src,dst:reverse?s.src:s.dst};
       const r=route(flow,links,t,false)||route(flow,links,t,true);
       if(!r)return drop(id,'No route');
       emit('route',id,r.path,r.cost);
@@ -146,7 +175,7 @@ const Engine = (() => {
     function forward(packet){
       const {id,path,hop,born}=packet;
       if(hop===path.length-1){
-        if(packet.phase+1<legs.length){
+        if(packet.phase+1<protocols[byID[id].protocol].length){
           emit('arrive',id,path,t-born);
           inject(id,born,packet.phase+1);
           return;
@@ -188,12 +217,17 @@ const Engine = (() => {
           forward(packet);
         }
       }
-      if(sent<p.count&&sent*p.spacing===t){
-        inject(++sent,t,0);
+      for(const source of sources){
+        const {flow,first,sent}=source;
+        if(sent<flow.count&&sent*flow.spacing===t){
+          inject(first+sent,t,0);
+          source.sent++;
+        }
       }
     }
     function schedule(){
-      next=sent<p.count?sent*p.spacing:Infinity;
+      next=Infinity;
+      for(const {sent,flow} of sources)if(sent<flow.count)next=Math.min(next,sent*flow.spacing);
       for(const l of links.values()){
         if(!l.down&&l.fail>t)next=Math.min(next,l.fail);
         if(l.queue.length)next=Math.min(next,l.free);
@@ -259,6 +293,6 @@ const Engine = (() => {
     }
     return {flights,queues,failed,delivered,lost,latency,last,latest,records};
   }
-  return {run,session,snapshot,validate,example,key,cable,types,rates,protocols,upgrade,validIP,nextIP};
+  return {run,session,snapshot,validate,example,key,cable,types,rates,protocols,upgrade,validIP,nextIP,streams,total,streamFor};
 })();
 if(typeof module!=='undefined')module.exports=Engine;

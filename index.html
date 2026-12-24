@@ -11,7 +11,7 @@
   <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 11 18 4l12 7v14l-12 7-12-7zM6 11l12 7 12-7M18 18v14"/><circle cx="18" cy="18" r="4" fill="currentColor"/></svg>PacketVerse</div>
   <div class="project">
     <input id="title" aria-label="Project name" maxlength="32" spellcheck="false">
-    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="office">Office network</option><option value="room">Server room</option><option value="lab">Routing lab</option></select>
+    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="office">Office network</option><option value="busy">Office at peak load</option><option value="room">Server room</option><option value="lab">Routing lab</option></select>
   </div>
   <div class="files">
     <button id="new" data-icon="plus">New</button>
@@ -52,6 +52,11 @@
       <button id="view" data-icon="cube" title="Switch to overhead view">3D</button>
       <button id="showPanel" data-icon="settings" title="Inspector"></button>
     </div>
+    <div id="sceneTools">
+      <select id="environment" aria-label="Environment"><option>Grid</option><option>Office</option><option>Server room</option></select>
+      <button id="tour" title="Orbit the network" data-icon="orbit">Tour</button>
+      <button id="metricsButton" data-icon="chart" title="Performance dashboard">Dashboard</button>
+    </div>
     <div id="camera">
       <button id="zoomIn" data-icon="plus" title="Zoom in"></button>
       <button id="zoomOut" data-icon="minus" title="Zoom out"></button>
@@ -85,10 +90,20 @@
     <select id="speed" aria-label="Replay speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select>
   </div>
 </footer>
+<dialog id="dashboard">
+  <div class="heading"><h2>Network performance</h2><button id="closeData" data-icon="close" title="Close dashboard"></button></div>
+  <div class="row"><p id="period"></p><button id="dashboardPlay" class="primary">Play</button></div>
+  <h3>Traffic streams</h3>
+  <div class="scroll"><table><thead><tr><th>Endpoints</th><th>Protocol</th><th>Sent</th><th>Delivered</th><th>Lost</th><th>Avg. duration</th></tr></thead><tbody id="flowData"></tbody></table></div>
+  <h3>Cables</h3>
+  <div class="scroll"><table><thead><tr><th>Connection</th><th>Medium</th><th>Starts</th><th>Queue</th><th>Peak queue</th><th>Utilization</th></tr></thead><tbody id="linkData"></tbody></table></div>
+  <p>Utilization is the share of elapsed time spent transmitting. Select a cable to inspect it.</p>
+</dialog>
 <dialog id="history"><div class="heading"><h2>Packet events</h2><button id="closeLog" data-icon="close" title="Close"></button></div><p>Select an event to inspect that moment.</p><div id="rows"></div></dialog>
 <noscript>Enable JavaScript to run Network Studio.</noscript>
 <script src="three.min.js"></script>
 <script src="engine.js"></script>
+<script src="rooms.js"></script>
 <script src="scene.js"></script>
 <script src="studio.js"></script>
 </body>

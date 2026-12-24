@@ -110,8 +110,68 @@ function makeStudioView(canvas, onPick, onMove) {
   ring.rotation.x=-Math.PI/2;
   const shadow=new T.MeshBasicMaterial({color:0x030b13,opacity:.64,transparent:true});
   const foot=new T.CircleGeometry(1.27,40);
-  const wire=new T.CylinderGeometry(1,1,1,10);
-  const metal=new T.MeshStandardMaterial({color:0x344e69});
+  const kits=studioHardware(T,block,alloy,glow);
+  const copper=new T.MeshStandardMaterial({color:0x3270ac});
+  const fiber=new T.MeshStandardMaterial({color:0xff923c});
+  const plug=new T.MeshStandardMaterial({color:0xa6b7c2});
+  const lights=new T.MeshBasicMaterial({color:0x8dffb7});
+  const trail=new T.MeshBasicMaterial({color:0xffedb8,transparent:true,opacity:.66});
+  const circuit=kits.circuitry();
+  const fan=kits.rotor();fan.position.set(-.205,.5,-.11);fan.rotation.x=-Math.PI/2;circuit.add(fan);
+  circuit.visible=false;scene.add(circuit);
+  let shell,inside=null,part=0,touring=false,lastFrame=0,animation;
+  const detail=document.createElement('div');
+  detail.id='cutaway';detail.hidden=true;canvas.parentNode.append(detail);
+  const boardParts=[['Ports',0,.3,.68],['Processor',-.21,.55,-.11],['Buffers',.65,.26,-.21]].map(([text,x,y,z],i)=>{
+    const btn=document.createElement('button');
+    btn.className='tag part';btn.hidden=true;btn.textContent=text;
+    btn.onclick=()=>{part=i;draw()};canvas.parentNode.append(btn);
+    return {btn,pos:V(x,y,z)};
+  });
+  const heading=document.createElement('div'),title=document.createElement('b'),exit=document.createElement('button'),readout=document.createElement('div');
+  heading.className='row';exit.textContent='Back to network';exit.onclick=()=>interior(null);
+  heading.append(title,exit);detail.append(heading,readout);
+  function interior(id){
+    inside=id;part=0;follow=null;
+    if(touring)tour();
+    detail.hidden=!id;
+    for(const {btn} of boardParts)btn.hidden=!id;
+    draw();
+  }
+  function dispose(group){
+    if(!group)return;
+    group.removeFromParent();
+    group.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry?.type==='TubeGeometry')m.geometry.dispose()});
+  }
+  function environment(){
+    dispose(shell);shell=null;
+    grid.visible=!renderer||p.environment==='Grid';
+    if(!grid.visible){shell=kits.room(p);scene.add(shell)}
+    for(const {body,n,unit} of models.values()){
+      const raised=p.environment==='Office'&&n.type==='Computer';
+      unit.position.y=raised?.81:0;
+      if(raised&&!body.userData.desk){
+        body.userData.desk=kits.desk();
+        body.add(body.userData.desk);
+      }
+      if(body.userData.desk)body.userData.desk.visible=raised;
+    }
+  }
+  function tour(){
+    if(inside)interior(null);
+    touring=!touring;
+    top=false;follow=null;
+    document.getElementById('tour').setAttribute('aria-pressed',touring);
+    document.getElementById('view').lastChild.textContent='3D';
+    if(touring){
+      lastFrame=performance.now();
+      animation=requestAnimationFrame(orbitFrame);
+    }else cancelAnimationFrame(animation);
+  }
+  function orbitFrame(now){
+    yaw+=Math.min(now-lastFrame,64)*.00024;lastFrame=now;
+    draw();if(touring)animation=requestAnimationFrame(orbitFrame);
+  }
   const gold=new T.MeshBasicMaterial({color:0xffbf39});
   const reply=new T.MeshBasicMaterial({color:0x83caff});
   let p,state,selected,mode,drag,follow,preview,top=false,fitNodes=[];
@@ -128,43 +188,85 @@ function makeStudioView(canvas, onPick, onMove) {
   }
   function clear(map){
     for(const item of map.values()){
-      scene.remove(item.body);
+      dispose(item.body);
       item.tag.remove();
-      item.body.traverse(m=>{if(m.isInstancedMesh)m.dispose()});
+
       item.core?.material.dispose();
     }
     map.clear();
   }
   function build(project){
     state=drag=preview=null;
+    interior(null);
     if(p!==project)fitNodes=project.nodes.map(({x,z})=>({x,z}));
     p=project;
     clear(models);clear(lines);clear(packets);
     follow=null;
     scene.add(grid,ring);
     for(const n of p.nodes){
-      const body=hardware(n.type), base=new T.Mesh(foot,shadow);
+      const body=new T.Group(),unit=hardware(n.type), base=new T.Mesh(foot,shadow);
       base.rotation.x=-Math.PI/2;base.position.set(.06,.015,.05);
-      body.add(base);
+      body.add(base,unit);
+      const lamp=new T.Mesh(block,lights);
+      lamp.scale.set(.092,.056,.05);
+      lamp.position.set(.83,n.type==='Router'?.59:.36,.765);
+      if(n.type==='Switch'||n.type==='Router')unit.add(lamp);
+      let rotor;
+      if(n.type==='Server'){
+        rotor=kits.rotor();rotor.rotation.x=-Math.PI/2;rotor.position.y=2.35;
+        rotor.scale.setScalar(1.6);unit.add(rotor);
+      }
       body.position.set(n.x,0,n.z);
       scene.add(body);
       const tag=label(n.name,'device',n.id);
       tag.title=n.name+' · '+n.type;
-      models.set(n.id,{body,tag,n});
+      models.set(n.id,{body,tag,n,unit,rotor,lamp});
     }
     for(const l of p.links){
       const id=Engine.key(l.a,l.b), body=new T.Group();
-      const core=new T.Mesh(wire,new T.MeshBasicMaterial());
-      const sleeve=new T.Mesh(wire,metal);
-      sleeve.scale.set(.108,1,.108);
-      core.scale.set(.048,1,.048);
-      core.position.z=.094;
+      const core=new T.Mesh(block,new T.MeshBasicMaterial());
+      const sleeve=new T.Mesh(block,l.medium==='Fiber'?fiber:copper);
+      const ends=[0,1].map(()=>{
+        const m=new T.Group();
+        for(const [material,z,w,h,d] of [[plug,-.12,.31,.26,.22],[l.medium==='Fiber'?fiber:copper,.08,.23,.18,.25],[lights,.012,.248,.197,.035]]){
+          const piece=new T.Mesh(block,material);piece.position.z=z;piece.scale.set(w,h,d);m.add(piece);
+        }
+        body.add(m);return m;
+      });
       body.add(core,sleeve);
       scene.add(body);
       const tag=label('','link',id);
       tag.title=models.get(l.a).n.name+' to '+models.get(l.b).n.name;
-      lines.set(id,{body,core,tag,l});
+      lines.set(id,{body,core,sleeve,ends,tag,l});
     }
+    environment();
+  }
+  function cableShape(item){
+    const {l,core,sleeve,ends}=item;
+    const a=models.get(l.a),b=models.get(l.b);
+    const start=a.body.position.clone(),end=b.body.position.clone();
+    start.y=a.unit.position.y+.24;end.y=b.unit.position.y+.24;
+    const stamp=start.toArray().join(',')+'-'+end.toArray().join(',');
+    if(item.stamp===stamp)return;
+    item.stamp=stamp;
+    const axis=end.clone().sub(start);
+    const bend=V(axis.z,0,-axis.x).normalize().multiplyScalar(Math.min(.58,axis.length()*.1));
+    const point=f=>{
+      const v=start.clone().lerp(end,f).add(bend);
+      v.y=.13;return v;
+    };
+    const path=new T.CatmullRomCurve3([start,point(.4),point(.65),end]);
+    item.curve=path;
+    for(const m of [core,sleeve]){
+      if(m.geometry!==block)m.geometry.dispose();
+      m.geometry=new T.TubeGeometry(path,28,m===core?.036:.094,8);
+    }
+    core.position.y=.089;
+    const gap=Math.min(.32,1.09/path.getLength());
+    ends.forEach((m,i)=>{
+      const f=i?1-gap:gap;
+      m.position.copy(path.getPointAt(f));m.lookAt(path.getPointAt(f+(i?-.03:.03)));
+    });
   }
   function project(v){
     const a=v.clone().project(camera);
@@ -198,10 +300,12 @@ function makeStudioView(canvas, onPick, onMove) {
     const bounds=arr=>arr.length?[Math.min(...arr),Math.max(...arr)]:[-4,4];
     const [left,right]=bounds(xs),[back,front]=bounds(zs);
     center.set((left+right)/2,.6,(back+front)/2);
-    const focal=follow?packets.get(follow).body.position:center;
+    if(shell&&!top)center.y=1.55;
+    const focal=inside?V(0,.06,0):follow?packets.get(follow).body.position:center;
     const portrait=w<h*.85&&right-left>front-back;
     const turn=portrait?-Math.PI/2:0;
-    const angle=turn+(top?0:yaw), elevation=top?1.5707:pitch;
+    const angle=inside?-.27:turn+(top?0:yaw), elevation=inside?.91:top?1.5707:pitch;
+    if(shell)shell.userData.wall.visible=Math.cos(angle)>.1&&!top;
     for(const m of models.values())m.body.rotation.y=turn;
     const cos=Math.cos(angle),sin=Math.sin(angle);
     const offset=V(sin*Math.cos(elevation),Math.sin(elevation),cos*Math.cos(elevation));
@@ -214,12 +318,9 @@ function makeStudioView(canvas, onPick, onMove) {
       dz=Math.max(dz,Math.abs(x*sin+z*cos)*Math.sin(elevation)+1.8);
     }
     const extent=Math.max(dx/aspect,dz);
-    half=(follow?Math.max(4,4/aspect):extent*1.13)/zoom;
+    half=inside?Math.max(1.55,1.55/aspect):(follow?Math.max(4,4/aspect):extent*(shell?1.32:1.13))/zoom;
     Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
-  }
-  function cablePoint(a,b,f){
-    return models.get(a).body.position.clone().lerp(models.get(b).body.position,f);
   }
   function draw(){
     if(!state||!root.clientWidth||!root.clientHeight)return;
@@ -229,23 +330,39 @@ function makeStudioView(canvas, onPick, onMove) {
         renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);
       }else{canvas.width=w;canvas.height=h}
     }
-    for(const item of packets.values()){item.body.visible=false;item.tag.hidden=true}
+    const tick=state.time||0;
+    for(const item of packets.values()){item.body.visible=false;item.tag.hidden=true;item.tail.visible=false}
+    for(const item of lines.values())cableShape(item);
+    circuit.visible=!!inside;
+    grid.visible=!inside&&!shell;
+    if(shell)shell.visible=!inside;
+    for(const [id,{body,n,rotor,lamp}] of models){
+      body.visible=!inside;
+      if(rotor)rotor.rotation.z=tick*.48;
+      lamp.visible=[...state.flights.values()].some(f=>f.to===id||f.from===id)&&Math.floor(tick*3)%2===0;
+    }
     for(const {id,from,to,f,phase} of state.flights.values()){
       if(!packets.has(id)){
         const body=new T.Mesh(block,gold);
         body.scale.set(.32,.32,.38);scene.add(body);
         const tag=label(id,'packet',id);
         tag.title='Track packet '+id;
-        packets.set(id,{body,tag});
+        const tail=new T.Mesh(block,trail);body.add(tail);
+        tail.scale.set(.3,.3,1.35);tail.position.z=-1.1;
+        packets.set(id,{body,tag,tail});
       }
       const {body,tag}=packets.get(id);
-      const [message,reverse]=Engine.protocols[p.protocol][phase];
+      const [message,reverse]=Engine.protocols[Engine.streamFor(p,id).protocol][phase];
       body.material=reverse?reply:gold;
       tag.classList.toggle('reply',reverse);
       tag.title=message+' #'+id+' · '+models.get(from).n.ip+' → '+models.get(to).n.ip;
-      const gap=Math.min(.36,1.15/models.get(from).body.position.distanceTo(models.get(to).body.position));
-      body.position.copy(cablePoint(from,to,gap+(1-gap*2)*f));body.position.y=.42;
-      body.visible=mode==='select';tag.hidden=!body.visible;
+      const {curve,l}=lines.get(Engine.key(from,to));
+      const gap=Math.min(.35,1.13/curve.getLength()),dir=l.a===from?1:-1;
+      const progress=gap+(1-2*gap)*(dir===1?f:1-f);
+      body.position.copy(curve.getPointAt(progress));body.position.y+=.29;
+      body.lookAt(body.position.clone().addScaledVector(curve.getTangentAt(progress),dir));
+      packets.get(id).tail.visible=true;
+      body.visible=!inside&&mode==='select';tag.hidden=!body.visible;
     }
     if(!state.flights.has(follow))follow=null;
     frame();
@@ -257,17 +374,13 @@ function makeStudioView(canvas, onPick, onMove) {
       const a=models.get(l.a).body.position,b=models.get(l.b).body.position;
       const down=state.failed.has(id),chosen=selected===id;
       const live=[...state.flights.values()].some(f=>f.link===id);
-      const color=down?0xff635d:chosen?0xffffff:live?0x62ffca:0x6899bb;
-      body.position.copy(cablePoint(l.a,l.b,.5));body.position.y=.125;
-      body.scale.y=a.distanceTo(b);
-      const direction=b.clone().sub(a).normalize();
-      body.quaternion.setFromUnitVectors(up,direction);
-      core.position.copy(up).applyQuaternion(body.quaternion.clone().invert()).multiplyScalar(.098);
+      const color=down?0xff635d:chosen?0xffffff:live?0x62ffca:l.medium==='Fiber'?0xffba5b:0x77c2fb;
+      body.visible=!inside;
       core.material.color.setHex(color);
       tag.classList.toggle('down',down);
       tag.textContent=down?'Down':l.ms+' ms';
-      tag.hidden=!down&&!chosen&&mode!=='connect';
-      place(tag,body.position,15);
+      tag.hidden=!!inside||(!down&&!chosen&&mode!=='connect');
+      place(tag,item.curve.getPointAt(.5),15);
       if(fallback){
         const s=project(a),e=project(b);
         fallback.beginPath();fallback.moveTo(s.x,s.y);fallback.lineTo(e.x,e.y);
@@ -276,6 +389,7 @@ function makeStudioView(canvas, onPick, onMove) {
     }
     for(const [id,{body,tag,n}] of models){
       const chosen=id===selected;
+      if(inside){tag.hidden=true;continue}
       if(chosen){ring.visible=true;ring.position.copy(body.position);ring.position.y=.032}
       tag.setAttribute('aria-pressed',chosen);
       deviceTag(tag,body.position);
@@ -293,22 +407,38 @@ function makeStudioView(canvas, onPick, onMove) {
       place(item.tag,item.body.position,dy);
       reserved.push({left:x,cy:y+dy,width:22});
     }
+    if(inside){
+      const links=[...lines].filter(([,item])=>[item.l.a,item.l.b].includes(inside));
+      const online=links.filter(([id])=>!state.failed.has(id)).length;
+      const queued=links.reduce((n,[id])=>n+(state.queues[id]||0),0);
+      const forwarding=[...state.flights.values()].filter(f=>f.from===inside).map(f=>'#'+f.id);
+      fan.rotation.z=tick*.7;
+      boardParts.forEach(({btn,pos},i)=>{place(btn,pos,i===1?-30:16);btn.setAttribute('aria-pressed',part===i)});
+      title.textContent=models.get(inside).n.name+' · '+boardParts[part].btn.textContent;
+      readout.textContent=[
+        online+' of '+links.length+' attached links are up. Each cable shares one queue in both directions.',
+        'Packets leaving this router: '+(forwarding.join(', ')||'none')+'. Paths are chosen at injection.',
+        queued+' packets waiting across '+links.reduce((sum,[,item])=>sum+item.l.limit,0)+' shared slots.'
+      ][part];
+    }
     if(renderer)renderer.render(scene,camera);
   }
   function hit(x,y){
-    const pos=ground(x,y), radius=Math.max(1.12,half*27/h);
+    const radius=Math.max(1.12,half*27/h);
     let best=Infinity,target;
     for(const [id,{body,n}] of models){
-      const topPoint=body.position.clone();topPoint.y=heights[n.type];
+      const topPoint=body.position.clone();topPoint.y=heights[n.type]+models.get(id).unit.position.y;
       const a=project(body.position),b=project(topPoint);
       const d=Math.hypot(x-a.x,y-Math.max(b.y,Math.min(y,a.y)));
       if(d<radius*h/(2*half)&&d<best){best=d;target=id}
     }
     if(target)return target;
-    for(const [id,{l}] of lines){
-      const a=models.get(l.a).body.position,b=models.get(l.b).body.position;
-      const nearest=new T.Line3(a,b).closestPointToPoint(pos,true,new T.Vector3());
-      const d=nearest.distanceTo(pos);
+    for(const [id,{curve}] of lines){
+      let d=Infinity;
+      for(let i=0;i<=28;i++){
+        const v=project(curve.getPoint(i/28));
+        d=Math.min(d,Math.hypot(x-v.x,y-v.y)*2*half/h);
+      }
       if(d<Math.max(.32,half*20/h)&&d<best){best=d;target=id}
     }
     return target;
@@ -324,7 +454,8 @@ function makeStudioView(canvas, onPick, onMove) {
     draw();
   }
   canvas.onpointerdown=e=>{
-    if(drag||e.button!==0)return;
+    if(drag||inside||e.button!==0)return;
+    if(touring)tour();
     const id=hit(e.offsetX,e.offsetY);
     drag={id,x:e.offsetX,y:e.offsetY,start:ground(e.offsetX,e.offsetY),yaw,pitch,ptr:e.pointerId};
     canvas.setPointerCapture(e.pointerId);
@@ -357,6 +488,10 @@ function makeStudioView(canvas, onPick, onMove) {
       onPick(!id?'ground':typeof id==='number'?'device':'link',id,position(e.clientX,e.clientY));
     }
   }
+  canvas.ondblclick=e=>{
+    const id=hit(e.offsetX,e.offsetY);
+    if(!inside&&renderer&&models.get(id)?.n.type==='Router')interior(id);
+  };
   canvas.onpointerup=e=>release(e,false);
   canvas.onlostpointercapture=e=>release(e,true);
   function scale(f){zoom=T.MathUtils.clamp(zoom*f,.5,3);draw()}
@@ -366,10 +501,10 @@ function makeStudioView(canvas, onPick, onMove) {
     if(keys[e.key]){e.preventDefault();orbit(...keys[e.key])}
   };
   new ResizeObserver(draw).observe(root);
-  return {build,position,thumbnail,scale,available:!!renderer,
+  return {environment,tour,interior,build,position,thumbnail,scale,available:!!renderer,
     update(s,id,tool){state=s;selected=id;mode=tool;draw()},
-    follow(id){follow=id===follow?null:id;draw()},
-    reset(){fitNodes=p.nodes.map(({x,z})=>({x,z}));zoom=1;follow=null;yaw=-.27;pitch=.79;draw()},
-    toggle(){top=!top;draw();return top}
+    follow(id){if(inside)interior(null);if(touring)tour();follow=id===follow?null:id;draw()},
+    reset(){interior(null);fitNodes=p.nodes.map(({x,z})=>({x,z}));zoom=1;follow=null;yaw=-.27;pitch=.79;draw()},
+    toggle(){if(touring)tour();interior(null);top=!top;draw();return top}
   };
 }
