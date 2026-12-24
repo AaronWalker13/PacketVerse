@@ -163,7 +163,9 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
   motion.onchange=()=>{if(motion.matches)pause()};
   remember();
-  if(location.hash==='#soc')openOperations();
-  else if(location.hash==='#security')openSecurity();
+  const [section,lesson]=location.hash.split('/');
+  const topic=Object.hasOwn(IncidentLibrary.titles,lesson)?lesson:undefined;
+  if(section==='#soc')openOperations(lesson==='fiber'?'fiber':topic);
+  else if(section==='#security')openSecurity(topic);
   else if(!$('rememberSkip').checked&&!['#studio','#sandbox'].includes(location.hash))open();
 })();

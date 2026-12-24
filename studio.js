@@ -607,7 +607,8 @@ $('title').onchange=e=>{
 $('examples').onchange=e=>{
   const value=e.target.value;
   if(value==='soc')openOperations();
-  else if(value==='ddos'||value==='relay')openSecurity(value);
+  else if(value==='security')openSecurity();
+  else if(Object.hasOwn(IncidentLibrary.titles,value))openSecurity(value);
   else if(value)load(Engine.example(value));
   e.target.value='';
 };

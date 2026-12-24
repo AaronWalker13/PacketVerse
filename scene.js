@@ -11,14 +11,24 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   scene.add(new T.HemisphereLight(0xd7efff,0x869fb2,1.75),light);
   const block=new T.BoxGeometry(), alloy=new T.MeshStandardMaterial({metalness:.28,roughness:.5});
   const glow=new T.MeshBasicMaterial();
-  function hardware(type){
+  function hardware(type,wireless=false,laptop=false){
     // Batch all the ports and slots into two draw calls per device.
     const root=new T.Group(), parts=[[],[]];
     function box(color,x,y,z,w,h,d,lit=false){
       parts[+lit].push([color,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)]);
     }
     const dark=0x152437, steel=0x7b97b2, black=0x050f1c, mint=0x62ffcc, blue=0x69caff;
-    if(type==='Computer'){
+    if(laptop){
+      box(steel,0,.1,.12,2.08,.13,1.43);
+      box(dark,0,.79,-.55,2.08,1.42,.11);
+      box(0x206698,0,.8,-.49,1.94,1.23,.02,true);
+      box(blue,-.28,1.23,-.464,1.08,.06,.02,true);
+      for(let i=0;i<7;i++)box(i%2?mint:blue,-.75+i*.245,.51+i%3*.075,-.46,.16,.35+i%3*.15,.02,true);
+      for(let row=0;row<4;row++)for(let col=0;col<12;col++)
+        box(dark,-.85+col*.154,.18,-.32+row*.15,.13,.025,.115);
+      box(0x556d84,0,.174,.53,.68,.02,.36);
+      box(mint,.82,.1,.85,.14,.03,.02,true);
+    }else if(type==='Computer'){
       box(steel,0,.08,0,.82,.12,.48);
       box(dark,0,.48,0,.18,.86,.17);
       box(dark,0,1.1,0,1.75,1.1,.17);
@@ -66,6 +76,13 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         }
       }
       if(router){
+        if(wireless){
+          for(const x of [-.85,.85]){
+            box(steel,x,.88,-.55,.2,.34,.2);
+            box(dark,x,1.56,-.55,.12,1.25,.12);
+            box(mint,x,2.14,-.55,.126,.08,.126,true);
+          }
+        }
         for(const side of [-1,1]){
           for(let i=0;i<6;i++)box(dark,side*.65,.727,-.41+i*.16,.22,.012,.06);
           box(steel,side*.94,.24,.755,.08,.33,.055);
@@ -212,7 +229,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     follow=null;
     scene.add(grid,ring);
     for(const n of p.nodes){
-      const body=new T.Group(),unit=hardware(n.type), base=new T.Mesh(foot,shadow);
+      const body=new T.Group(),unit=hardware(n.type,previewOnly&&n.wireless,previewOnly&&n.laptop), base=new T.Mesh(foot,shadow);
       base.rotation.x=-Math.PI/2;base.position.set(.06,.015,.05);
       body.add(base,unit);
       const lamp=new T.Mesh(block,lights);
@@ -257,6 +274,22 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const stamp=p.environment+start.toArray().join(',')+'-'+end.toArray().join(',');
     if(item.stamp===stamp)return;
     item.stamp=stamp;
+    // A dotted arc denotes a radio path or passive visibility, without plugs.
+    if(previewOnly&&(l.radio||l.observation)){
+      start.y+=.65;end.y+=.65;
+      const mid=start.clone().lerp(end,.5);
+      mid.y+=1.25;
+      item.curve=new T.QuadraticBezierCurve3(start,mid,end);
+      core.visible=sleeve.visible=false;
+      ends.forEach(m=>m.visible=false);
+      const dots=new T.InstancedMesh(block,core.material,18);
+      for(let i=0;i<18;i++){
+        const point=item.curve.getPointAt(.14+i*.042);
+        dots.setMatrixAt(i,new T.Matrix4().makeScale(.079,.079,.079).setPosition(point));
+      }
+      item.body.add(dots);
+      return;
+    }
     const axis=end.clone().sub(start);
     const bend=V(axis.z,0,-axis.x).normalize().multiplyScalar(Math.min(.58,axis.length()*.1));
     const point=f=>{
@@ -375,7 +408,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
       const {body,tag}=packets.get(id);
       const [message,reverse]=Engine.protocols[Engine.streamFor(p,id).protocol][phase];
-      const excess=id>state.visitorCount;
+      const excess=state.flagged?.has(id)??(id>state.visitorCount);
       tag.classList.toggle('excess',excess);
       body.material=excess?alertPacket:reverse?reply:gold;
       body.scale.setScalar(state.guide?(previewOnly?.59:.45):.32);

@@ -118,3 +118,34 @@
  #quickStart .icon{width:15px}
  #socClose{font-size:0;gap:0;padding:7px}
 }
+
+/* Keep the lesson navigator and the case queue usable on narrow screens. */
+.topicPicker{display:flex;flex:1;align-items:center;gap:6px;min-width:0}
+#labTopics{align-items:center}
+#labTopics .topicPicker button{padding:6px}
+#labTopic{width:min(244px,100%);font-weight:600}
+#labPosition{font-size:12px;color:var(--dim);white-space:nowrap;margin-left:4px}
+#labReadout{white-space:normal;text-align:center;min-height:2.8em}
+#labResults{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+#labResults dd{overflow-wrap:anywhere}
+#labLegend{white-space:normal;flex-wrap:wrap;row-gap:5px}
+#socCases{position:relative;max-height:clamp(230px,43dvh,400px);overflow:auto;overscroll-behavior:contain;padding-right:4px}
+#socGroup{width:100%;margin-bottom:10px;font-size:13px}
+#soc .medium{color:#99cdff}
+#socStats div{gap:8px}
+#socStats b{max-width:56%;overflow-wrap:anywhere}
+.socQueue{min-width:0}
+@media(max-width:860px){
+ #socCases{grid-template-columns:repeat(2,minmax(0,1fr));max-height:135px}
+ #socCases button{font-size:12px}
+ #socCases button span{font-size:11px}
+ #socGroup{font-size:14px}
+}
+@media(max-width:720px){
+ .topicPicker{flex-basis:100%}
+ #labTopic{flex:1;width:0}
+ #labPosition{margin:0}
+ #labTopics{padding-block:6px}
+ #labMovie{height:clamp(170px,30dvh,290px)}
+ #labLegend{font-size:11px;gap:12px}
+}

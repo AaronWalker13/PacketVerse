@@ -19,19 +19,37 @@ Open the [Security lab](https://aaronwalker13.github.io/router-packet-transfer/#
 - **DDoS overload** shows how two groups compete with a visitor for three waiting slots. In this fixed exercise, 1 of 8 visitor packets arrives under load. An idealized upstream filter removes 54 of the 60 group packets before they enter the model. All 8 visitor packets then arrive.
 - **Man-in-the-middle** compares the expected identity with the one presented by an unexpected relay. Ignoring the mismatch lets three data packets pass through it. Requiring a match stops the session before any application data leaves the visitor.
 
-The lessons use local simulation events and fictional identities. They generate no network traffic and perform no actual authentication or interception.
+The lesson picker groups 15 topics. Use the arrows to move between them. The 13 additional scenarios below are scripted visual explanations. A numbered marker can summarize a group of events. Red marks the observation under investigation, including events the defense rejects. Dotted paths show wireless communication or passive visibility. Times and results are illustrative.
+
+![Two Wi-Fi access points and a laptop in the Evil twin lesson](wireless.png)
+
+| Area | Open a lesson | What to compare |
+| --- | --- | --- |
+| Availability | [SYN flood](https://aaronwalker13.github.io/router-packet-transfer/#security/syn), [Smurf attack](https://aaronwalker13.github.io/router-packet-transfer/#security/smurf), [Ping of Death](https://aaronwalker13.github.io/router-packet-transfer/#security/ping) | Pending connections, unexpected replies and a legacy host failure |
+| Routing and identity | [IP spoofing](https://aaronwalker13.github.io/router-packet-transfer/#security/ip), [BGP hijacking](https://aaronwalker13.github.io/router-packet-transfer/#security/bgp), [ARP spoofing](https://aaronwalker13.github.io/router-packet-transfer/#security/arp), [DNS spoofing](https://aaronwalker13.github.io/router-packet-transfer/#security/dns) | The arrival link, route origin, local address record and name lookup |
+| Access and privacy | [VLAN hopping](https://aaronwalker13.github.io/router-packet-transfer/#security/vlan), [packet sniffing](https://aaronwalker13.github.io/router-packet-transfer/#security/sniff), [port scanning](https://aaronwalker13.github.io/router-packet-transfer/#security/scan), [session hijacking](https://aaronwalker13.github.io/router-packet-transfer/#security/session) | Guest isolation, message privacy, service logs and account access |
+| Wireless | [Evil twin](https://aaronwalker13.github.io/router-packet-transfer/#security/twin), [Wi-Fi deauthentication](https://aaronwalker13.github.io/router-packet-transfer/#security/deauth) | Enterprise Wi-Fi identity and disconnect notices |
+
+All replays use fictional identities and local events. They send no network traffic, capture no data and perform no real authentication, scans or attacks.
+
+### Background reading
+
+- The routing and identity exercises draw on [source validation](https://www.rfc-editor.org/info/rfc2827/), [BGP origin validation](https://www.rfc-editor.org/info/rfc6811/), [ARP inspection](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/software/release/26-x/configuration_guide/sec/b_26x_sec_9400_cg/configuring_dynamic_arp_inspection.pdf) and [DNSSEC](https://www.icann.org/resources/pages/dnssec-what-is-it-why-important-2019-03-05-en).
+- For service availability, see [TCP connection pressure](https://www.rfc-editor.org/info/rfc4987/), [directed broadcasts](https://www.rfc-editor.org/info/rfc2644/) and [Cloudflare’s DDoS glossary](https://developers.cloudflare.com/ddos-protection/frequently-asked-questions/).
+- For access and privacy, see [switch access controls](https://www.cisco.com/c/en/us/td/docs/solutions/Verticals/Oil_and_Gas/Pipeline/SecurityReference/Security-IRD.pdf#page=107), [TLS](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html), [service discovery](https://attack.mitre.org/techniques/T1046/) and [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+- The wireless cases illustrate [enterprise authentication](https://learn.microsoft.com/en-us/windows-server/networking/technologies/extensible-authentication-protocol/network-access) and [protected management frames](https://www.cisco.com/c/en/us/td/docs/wireless/controller/ewc/17-14/config-guide/ewc_cg_17_14/802_11w.html).
 
 ## Security Operations Center
 
-Open the [Operations center](https://aaronwalker13.github.io/router-packet-transfer/#soc) from the introduction, **Examples**, or the device library. You can also jump from either Security lab lesson to its matching investigation.
+Open the [Operations center](https://aaronwalker13.github.io/router-packet-transfer/#soc) from the introduction, **Examples**, or the device library. You can also jump from any Security lab lesson to its matching investigation.
 
-Choose **Gateway overload**, **Identity mismatch**, or **Campus link down**. Select a timestamp under **Packet evidence** to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
+Filter the 16 cases by topic, or open [BGP hijacking](https://aaronwalker13.github.io/router-packet-transfer/#soc/bgp) directly. Select a timestamp under the chart to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
 
 ![Reviewing the restored campus fiber and comparing packet deliveries](operations.png)
 
 To investigate your own simulation, start **Live** on the campus network and cut the cable from the IT router to the core switch. Select the alert count on the grid. Studio pauses while you review the events. Return to the paused run to restore the cable. After ending Live, select an alert and choose **Inspect in Studio** to open the inspector at the selected time.
 
-Studio groups queue overflows, cable failures and missing routes observed through the current playhead. Rewinding updates that list. These observations can have several causes. The three training cases use separate offline simulations and leave the current project untouched.
+Studio groups queue overflows, cable failures and missing routes observed through the current playhead. Rewinding updates that list. These observations can have several causes. The training cases use separate offline simulations and leave the current project untouched.
 
 ## From the second floor to the data center
 

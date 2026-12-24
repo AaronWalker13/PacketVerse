@@ -1,5 +1,8 @@
 // Offline teaching fixtures. The lab owns its projects and never edits Studio's.
+const catalog=typeof module!=='undefined'?require('./incidents.js'):IncidentLibrary;
 function securityScenario(E,topic,mode){
+  if(Object.hasOwn(catalog.cases,topic))return catalog.replay(E,topic,mode);
+  if(topic!=='ddos'&&topic!=='relay')throw Error('Unknown security lesson');
   const normal=mode==='normal',defense=mode==='defense';
   const model=E.example('blank');
   function device(type,name,x,z){
@@ -57,7 +60,14 @@ function securityScenario(E,topic,mode){
 if(typeof module!=='undefined')module.exports=securityScenario;
 else {
   const modal=$('security'),motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const topics=document.querySelectorAll('[data-topic]'),modes=document.querySelectorAll('[data-mode]');
+  const picker=$('labTopic'),modes=document.querySelectorAll('[data-mode]');
+  for(const [label,keys] of Object.entries(catalog.groups)){
+    const group=document.createElement('optgroup');
+    group.label=label;
+    for(const key of keys)group.append(new Option(catalog.titles[key],key));
+    picker.append(group);
+    $('examples').append(group.cloneNode(true));
+  }
   const lessons={
     ddos:{
       normal:['Room in the queue','The visitor sends eight packets through the gateway. The web server has time to receive each one before the next arrives.','Watch the three waiting slots on the last link. What happens when two more groups share it?','Show overload'],
@@ -70,12 +80,24 @@ else {
       defense:['Stopped before sharing data','The visitor checks the identity again and rejects the mismatch. The relay stays on the path, but the visitor sends no application data.','The first marker represents an identity check. This simplified lesson uses fictional identities and skips the details of a real handshake.','Compare with normal']
     }
   };
+  for(const [key,c] of Object.entries(catalog.cases)){
+    lessons[key]={
+      normal:['Expected behavior',c.normal,c.question,'Show incident'],
+      incident:[c.question,c.brief,c.advice,c.actions[c.answer]],
+      defense:['After the response',c.result,c.actions[c.answer]+'.','Compare with normal']
+    };
+  }
+  const defaultFoot=$('labFoot').textContent;
   let viewer,topic,mode,scenario,clock,duration,animation,previous;
   function render(t){
-    clock=Math.min(t,duration);
+    clock=Math.max(0,Math.min(t,duration));
     const s=Engine.snapshot(scenario.trace,clock);
     s.time=clock;s.showLabels=true;
-    if(topic==='ddos'){
+    if(scenario.flagged){
+      s.flagged=scenario.flagged;
+      const step=scenario.evidence.findLastIndex(e=>e.t<=clock);
+      $('labReadout').textContent=(step+1)+' / '+scenario.evidence.length+'   ·   '+scenario.evidence[step].label;
+    }else if(topic==='ddos'){
       s.visitorCount=scenario.model.count;
       const waiting=s.queues['4-5']||0;
       Array.from($('labSlots').children).forEach((slot,i)=>slot.classList.toggle('filled',i<waiting));
@@ -110,10 +132,13 @@ else {
   }
   function select(nextTopic,nextMode){
     pause();topic=nextTopic;mode=nextMode;
-    for(const b of topics)pressed(b,b.dataset.topic===topic);
+    picker.value=topic;
+    $('labPosition').textContent=(picker.selectedIndex+1)+' / '+picker.options.length;
     for(const b of modes)pressed(b,b.dataset.mode===mode);
     scenario=securityScenario(Engine,topic,mode);
     const overload=topic==='ddos';
+    const lesson=catalog.cases[topic];
+    $('labFoot').textContent=lesson?'Scripted illustration · Markers summarize events. Links show logical paths. No real traffic is sent.':defaultFoot;
     $('labSlots').hidden=!overload;
     viewer.build(scenario.model);
     duration=scenario.trace.at(-1).t;
@@ -123,9 +148,10 @@ else {
     $('labCopy').textContent=copy;
     $('labInsight').textContent=insight;
     $('labAction').textContent=action;
-    $('labLegend').firstChild.textContent=overload?'Visitor':'Identity check';
-    $('labLegend').lastChild.textContent=overload?'Group traffic':'Application data';
-    const rows=overload?[
+    const legend=lesson?.legend||(overload?['Visitor','Group traffic']:['Identity check','Application data']);
+    $('labLegend').firstChild.textContent=legend[0];
+    $('labLegend').lastChild.textContent=legend[1];
+    const rows=lesson?Object.entries(scenario.metrics):overload?[
       ['Visitor packets delivered',scenario.received+' / '+scenario.model.count],
       ['Total queue drops',scenario.drops],['Filtered upstream',scenario.filtered]
     ]:[
@@ -148,7 +174,13 @@ else {
     select(name,'incident');
     modal.scrollTop=0;
   };
-  for(const button of topics)button.onclick=()=>select(button.dataset.topic,'incident');
+  picker.onchange=()=>select(picker.value,'incident');
+  function cycle(delta){
+    const n=picker.options.length;
+    select(picker.options[(picker.selectedIndex+delta+n)%n].value,'incident');
+  }
+  $('labPrev').onclick=()=>cycle(-1);
+  $('labNext').onclick=()=>cycle(1);
   for(const button of modes)button.onclick=()=>select(topic,button.dataset.mode);
   $('labAction').onclick=()=>{
     select(topic,{normal:'incident',incident:'defense',defense:'normal'}[mode]);

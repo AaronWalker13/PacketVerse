@@ -35,6 +35,7 @@ function buildTrainingReplay(E,lab,topic,responded){
     session.advance(Infinity);
     result={model,trace:session.events};
   }else result=lab(E,topic,responded?'defense':'incident');
+  if(result.flagged)return result;
   const {trace,model}=result;
   const total=E.snapshot(trace,Infinity),evidence=[];
   function mark(event,label){
@@ -98,8 +99,15 @@ else {
       hint:'More waiting room cannot reconnect the buildings. Look at the link between the IT router and the core switch.',
       result:'The simulated repair at 14 ms restores the path. Six packets arrive. The six already lost stay lost, even after service returns.',
       legend:['Packet','Failed link']
-    }
+    },
+    ...IncidentLibrary.cases
   };
+  const groups={'All cases':Object.keys(cases),...IncidentLibrary.groups,'Infrastructure':['fiber']};
+  const groupPicker=$('socGroup');
+  for(const [label,keys] of Object.entries(groups)){
+    groupPicker.add(new Option(label+' ('+keys.length+')',label));
+  }
+  groupPicker.onchange=()=>{queue();$('socCases').scrollTop=0};
   const progress=new Map(),monitor=createAlertMonitor();
   const modal=$('soc'),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let alerts,viewer,active,replay,clock=0,duration=0,animation,previous;
@@ -141,9 +149,15 @@ else {
       const state=append(b,'span',status);state.className=color;
       append(b,'b',title);append(b,'small',label);
     }
-    for(const [key,c] of Object.entries(cases)){
+    for(const key of groups[groupPicker.value]){
+      const c=cases[key];
       const stage=progress.get(key);
       entry(training,key,c.title,c.asset,stage==='closed'?'Closed':stage?'In review':c.priority,stage?'handled':c.priority.toLowerCase());
+    }
+    const current=training.querySelector('[aria-pressed=true]');
+    if(current){
+      const top=current.offsetTop,bottom=top+current.offsetHeight;
+      if(top<training.scrollTop||bottom>training.scrollTop+training.clientHeight)training.scrollTop=top;
     }
     $('socSource').textContent=project.name+' · through '+ms(time);
     if(!alerts.size)append(studio,'p','No alerts yet. Run a network in Studio or cut a cable during Live to see alerts here.');
@@ -157,9 +171,12 @@ else {
     const state=Engine.snapshot(replay.trace,clock);
     state.time=clock;
     state.showLabels=replay.model.environment!=='Campus';
+    state.flagged=replay.flagged;
     if(active==='ddos'||active==='relay')state.visitorCount=replay.model.count;
     viewer.update(state);
-    $('socMetrics').textContent=active==='relay'?
+    $('socMetrics').textContent=replay.flagged?
+      'Step '+(1+marks.findLastIndex(m=>m.t<=clock))+' / '+marks.length+'   ·   '+state.flights.size+' moving':
+      active==='relay'?
       (clock<replay.checkTime?'Checking identity':replay.blocked?'Session stopped':'Mismatch ignored')+
         '   ·   '+Math.max(0,state.delivered-1)+' data packets delivered':
       state.flights.size+' moving   ·   '+state.delivered+' delivered   ·   '+state.lost+' lost';
@@ -253,9 +270,10 @@ else {
     $('socBrief').textContent=response?c.result:c.brief;
     $('socAdvice').textContent=response?'Switch between Incident and Response to compare the replays.':c.advice;
     if(stage==='closed'){
-      const next=Object.keys(cases).find(k=>progress.get(k)!=='closed');
+      const next=groups[groupPicker.value].find(k=>progress.get(k)!=='closed')||
+        Object.keys(cases).find(k=>progress.get(k)!=='closed');
       if(next)action('Next open case',()=>select(next));
-      else $('socFeedback').textContent='All three training cases closed.';
+      else $('socFeedback').textContent='All '+Object.keys(cases).length+' training cases closed.';
       button(actions,'Retry this case',()=>{progress.delete(topic);select(topic)});
     }else if(response){
       action('Close case',()=>{progress.set(topic,'closed');queue();details(topic,true)});
@@ -275,6 +293,9 @@ else {
     pause();active=topic;
     const c=cases[topic];
     replay=c?buildTrainingReplay(Engine,securityScenario,topic,response):studioReplay(alerts.get(topic));
+    if(c&&!groups[groupPicker.value].includes(topic))groupPicker.selectedIndex=0;
+    $('socMeasure').textContent=replay.flagged?'Event markers in motion':'Packets in transit';
+    $('socEvidenceTitle').textContent=replay.flagged?'Simulated observations':'Packet evidence';
     duration=c?replay.trace.at(-1).t:time;
     $('socSeek').max=duration;
     $('socSeek').disabled=$('socPlay').disabled=!duration;

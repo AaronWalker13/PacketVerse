@@ -194,3 +194,44 @@ assert.equal(observe(activeSession.events,9).get('link-3-4').down,true);
 activeSession.toggle('3-4');
 assert.equal(observe(activeSession.events,9).get('link-3-4').down,false);
 console.log('Passed Operations Center evidence, response, rewind and live alert checks.');
+
+const library=require('./incidents.js');
+const subjects=['ip','bgp','arp','syn','vlan','smurf','ping','dns','sniff','scan','session','twin','deauth'];
+assert.deepEqual(Object.keys(library.cases).sort(),[...subjects].sort());
+assert.deepEqual(Object.values(library.groups).flat().sort(),[...subjects,'relay','ddos'].sort());
+for(const topic of subjects){
+  const lesson=library.cases[topic];
+  assert(lesson.actions[lesson.answer]&&lesson.hint&&lesson.result);
+  const stages=['normal','incident','defense'].map(mode=>securityScenario(E,topic,mode));
+  const [normal,incident,defense]=stages;
+  assert.equal(normal.flagged.size,0);
+  assert(incident.flagged.size>0);
+  assert.notDeepEqual(incident.metrics,normal.metrics);
+  assert.notDeepEqual(incident.metrics,defense.metrics);
+  assert.deepEqual(incident,replayCase(topic,false));
+  assert.deepEqual(defense,replayCase(topic,true));
+  for(const {model,trace,evidence,flagged} of stages){
+    E.validate(model);
+    assert.deepEqual(model.links,incident.model.links);
+    assert(evidence.length>=2);
+    for(const {t,label} of evidence){
+      assert(label.length>0);
+      assert(E.snapshot(trace,t).flights.size>0);
+    }
+    for(const id of flagged)assert(trace.some(e=>e.id===id));
+    for(let i=0;i<trace.length;i++){
+      const event=trace[i];
+      if(i)assert(event.t>=trace[i-1].t);
+      if(event.type!=='start')continue;
+      assert(model.links.some(l=>E.key(l.a,l.b)===event.detail));
+      const f=E.snapshot(trace,event.t).flights.get(event.id);
+      assert.equal(f.f,0);
+      assert.equal(E.key(f.from,f.to),event.detail);
+    }
+    const done=E.snapshot(trace,Infinity);
+    assert.equal(done.flights.size,0);
+    assert.equal(done.delivered,model.count);
+  }
+}
+assert.throws(()=>securityScenario(E,'unknown','incident'));
+console.log('Passed 13 new security lessons, all 39 stages, evidence timestamps and case comparisons.');
