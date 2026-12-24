@@ -1,4 +1,52 @@
-# Router Packet Transfer
+﻿# PacketVerse · Network Studio
+
+Open [index.html](index.html) with the project files together. The editor works offline without a build, server, or installed packages. It starts paused at 24.50 ms in an office with two routes from the Design PC to the file server. **Run** restarts traffic from zero. The lower play button resumes the timeline.
+
+![Network Studio showing a redundant office network](studio.png)
+
+## Try a live outage
+
+1. In **Traffic**, choose **ICMP · echo** and set the gap to 3 ms. Each gold request that reaches its destination triggers a blue reply. Select **Live** to start a new simulation.
+2. In **Live cables**, cut **Access switch ↔ Router 01**. The simulator discards packets queued on or crossing that link. New requests can take Router 02. Click **Restore** to bring the link back. The simulation can be paused while you work.
+3. Select **End live** or wait for the last outcome. Scrub the captured timeline, or open **Event log** and select a packet event. Use the lower play button to replay the captured run. **Run** starts a fresh baseline using only the project's configured failures.
+
+Live controls affect this run only. The engine advances as the clock moves. You can interrupt cables during a live run, but changing the topology or addressing requires ending it. **Save** stores the network configuration, including scheduled failures. It does not save the current live trace. On phones, use the left and right toolbar buttons for live cables and the inspector.
+
+## Inspect an exchange
+
+Choose a device and edit its unique IPv4 address. Older v1 project files receive addresses automatically when opened. Select the protocol and endpoints in **Traffic**. Click a numbered packet to follow it and inspect its message, addresses, route and elapsed time. A number identifies the entire exchange, including reply messages. The timeline resolves all events at the same timestamp together.
+
+| Traffic mode | Simulation | Successful outcome |
+| --- | --- | --- |
+| Burst | Original fixed-size packet | One-way delivery |
+| UDP | One-way datagram with a service port | Datagram arrives |
+| ICMP | Echo request and reply | Reply arrives at source |
+| TCP | SYN, SYN-ACK, ACK, one data message and data ACK | Final ACK arrives at source |
+
+![TCP reply moving through the network and its message inspector](track.png)
+
+For ICMP and TCP the statistics count completed and failed exchanges. Duration includes every message, and throughput counts completions per simulated second. The other modes count individual packets.
+
+## Build your first network
+
+1. Choose **New**. Drag a **Computer**, a **Server**, and a **Router** from the device library to three different spots. On touch screens, select each type and tap the grid. The first two devices become source and destination.
+2. Choose **Network cable**, then select the computer and router. Repeat for the router and server. Either end can go first. To move a device, drag its model with the pointer tool.
+3. Open **Traffic** to change the endpoints, packet count, and time between injections. Press **Run**. Select a numbered packet to follow its flight. Reset the camera to return to the overview.
+4. Add another router and connect it to the same endpoints. Select a cable directly or from a device's connection list. Set **Fail at** to 5 ms, run again, then click an event in **Event log** to inspect what changed. The simulator chooses routes at injection. Packets already assigned to a failed route can be lost.
+5. Edit the project name in the header. **Save** downloads a JSON project and **Open** restores it. Camera and playback position are temporary. Use **Examples** to load the office, server room, or routing lab.
+
+Drag empty space to orbit, scroll to zoom, and switch between 3D and overhead views from the toolbar. On narrow screens the outer toolbar buttons open the library and inspector. Shortcuts include V for select, C for cable, Escape to cancel, Delete to remove the selection, Ctrl+Z/Y for undo/redo and Ctrl+S for save.
+
+## How Studio works
+
+- [engine.js](engine.js) uses the same discrete-event JavaScript engine for live and precomputed runs. It uses Dijkstra, one shared FIFO per bidirectional link, a single pair of endpoints and integer millisecond service times. Each message chooses its own path. Editing pauses playback and recalculates from time zero.
+- Computers and servers are endpoints. Switches and routers both forward packets using the same model. The editor supports up to 40 devices, 100 links and 100 exchanges per run. IPv4 addresses and service ports identify simulated messages. Routing uses the graph, without subnet rules, port filtering, retransmissions, TCP congestion control or real network traffic. A dropped message ends that exchange.
+- [scene.js](scene.js) uses the included Three.js library for hardware, camera, cables and packets. A simplified canvas editor works without WebGL. [studio.js](studio.js) controls editing, project files and playback.
+- Run `node engine.test.cjs` with Node.js to compare every routing lab event against the native fixtures, including both failure scenarios. The C++ program and exported data remain independent of Studio projects.
+
+The original [four-router replay](replay.html) is available from **Classic replay** in the library.
+
+## Classic replay
 
 A C++17 routing simulator with an offline browser replay. It answers a simple question: **when is a 10 ms path faster than a 5 ms path?**
 
@@ -14,7 +62,15 @@ flowchart LR
 
 ## Watch the simulation
 
-Download the repository using **Code → Download ZIP**, extract it, and open [index.html](index.html) in a browser. Keep [routes.js](routes.js) beside it. The replay needs no compiler, web server, or internet connection.
+Download the repository using **Code → Download ZIP**, extract it, and open [replay.html](replay.html) in a browser. Keep routes.js, network.js and three.min.js beside it. The replay needs no compiler, web server, or internet connection.
+
+![3D replay at 4.99 ms](lab.png)
+
+**3D** opens by default when WebGL is available. Drag to orbit, scroll or use the zoom buttons, and click a gold packet number to follow it while it travels. Click the number again to stop following or use **Reset view** to restore the original camera. With the canvas focused, use the arrow keys to orbit, + and − to zoom, and Escape to reset. Small white pulses indicate active routes. Only numbered gold blocks represent packets.
+
+The 3D renderer uses a local copy of Three.js 0.160.1 under its [MIT license](three.LICENSE.txt). Browsers without WebGL open in Isometric view.
+
+The **Isometric** view uses shaded SVG routers. Numbered gold packets travel between routers, and gold slots beside each Q count show waiting packets. Switch to **Flat** at any time to see the same instant in the original diagram.
 
 Select **A–C fails at 5 ms**, pause, and drag the timeline from **4.99 ms to 5.00 ms**. Packets 1 and 2 disappear from A–C, packet 4 leaves its queue, and packet 3 continues on A–D. Expand the timestamped log to see why each packet was dropped.
 
@@ -43,7 +99,7 @@ With g++, clang++ or Zig on PATH, run from the project directory:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 .\router.exe --test
 .\router.exe --export
-Start-Process .\index.html
+Start-Process .\replay.html
 ```
 
 ### Linux or macOS
@@ -59,3 +115,4 @@ Open or refresh the local HTML file after exporting. Run the executable without 
 ## Scope
 
 This is a four-router teaching model, not a live routing daemon. It uses fixed-size packets, whole-millisecond service times, and a single A-to-B traffic flow. It opens no sockets and sends no network traffic.
+

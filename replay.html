@@ -1,0 +1,298 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packet transfer · Router simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10171e;color:#eff6fa;font:16px system-ui}
+main{width:min(920px,92%);margin:5vh auto}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.04em;margin:0 0 6px}
+p{color:#b8c7d3;margin:0 0 20px}
+button{font:inherit;font-weight:600;background:#1a2631;color:inherit;border:1px solid #415363;border-radius:7px;padding:12px 18px;cursor:pointer}
+button:hover{border-color:white}
+button:focus-visible{outline:3px solid #ffd16c}
+#play{background:#68ebc9;color:#10282a;margin-bottom:12px}
+nav button{flex:auto;font-size:15px}
+[aria-pressed=true]{border-color:#68ebc9;color:#68ebc9;background:#153632}
+section{margin:18px 0;border:1px solid #344451;border-radius:12px;overflow:hidden;background:#14202b}
+svg{display:block;width:100%;max-height:54vh;background:radial-gradient(#354451 1px,transparent 1px) center/20px 20px}
+path:not([fill]){stroke:#617384;stroke-width:5;fill:none}
+.active{stroke:#68ebc9}
+.down{stroke:#ff8278;stroke-dasharray:9 8}
+circle{fill:#1d3040;stroke:#92a9bb;stroke-width:3}
+text{fill:#fff;text-anchor:middle;font:bold 29px system-ui}
+.label{fill:#b9ccda;font:17px monospace;letter-spacing:2px}
+.cross{fill:#ff8278;stroke:#14202b;stroke-width:7;paint-order:stroke;font-size:40px}
+footer{padding:18px 22px;border-top:1px solid #344451}
+output{font:bold 22px monospace}
+#status{color:#ffd16c}
+small{color:#b8c7d3}
+section{box-shadow:0 18px 42px #050a1038}
+.active{stroke:#68ebc9;filter:drop-shadow(0 0 5px #68ebc955)}
+circle.active{fill:#10453f}
+.delay{font:bold 20px monospace;fill:#c4d4df;paint-order:stroke;stroke:#14202b;stroke-width:8}
+.chosen,output{color:#68ebc9;fill:#68ebc9}
+.failed{fill:#ff8278;color:#ff8278}
+.packet{filter:drop-shadow(0 0 7px #ffcf52)}
+#total{font:bold 31px monospace;fill:#fff}
+.label{font-size:15px}
+@media(max-width:550px){nav button{padding:10px 6px;font-size:14px}.delay{font-size:24px}.label{font-size:18px;letter-spacing:0}main{margin:20px auto}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:14px 20px;background:#0e1922;color:#b8c7d3;font-size:14px}
+b{display:block;font:600 21px monospace;color:#eff6fa;margin-top:4px}
+.controls{display:flex;align-items:center;gap:12px;margin:14px 0}
+input{flex:1;min-width:60px;accent-color:#68ebc9}
+#clock{font:16px monospace;min-width:85px}
+#pause{min-width:94px;padding:7px}
+pre{max-height:180px;overflow:auto;color:#c7d6e2;font:14px/1.6 monospace}
+details{margin:15px 0}summary{cursor:pointer}
+@media(max-width:620px){.stats{grid-template-columns:1fr 1fr}.label{font-size:19px}}
+.views{display:flex;gap:8px;align-items:baseline;margin:18px 0 -8px;color:#b8c7d3;font-size:14px}
+.views span{margin-right:auto}
+.views button{padding:6px 12px}
+.iso{background:radial-gradient(ellipse at center,#192f40,#0b141e)}
+.iso path{stroke:none}
+.iso .wire{stroke-width:12;stroke:#07121c}
+.iso .core{stroke:#66829a;stroke-width:4}
+.iso .live{stroke:#68ebc9;filter:drop-shadow(0 0 4px #38ffbc88)}
+.iso .broken{stroke:#ff8278;stroke-dasharray:10 8}
+.iso .label,.iso .delay{paint-order:stroke;stroke:#101e2a;stroke-width:5px;stroke-linejoin:round}
+.iso .rack{filter:drop-shadow(0 10px 6px #02070b99)}
+.iso .packet{filter:drop-shadow(0 0 5px #ffcf5299)}
+@media(max-width:620px){.iso .label{letter-spacing:0}}
+[hidden]{display:none!important}
+#stage{position:relative;height:clamp(320px,56vw,510px);overflow:hidden;background:#09121d}
+#stage canvas{display:block;touch-action:none;cursor:grab;width:100%;height:100%}
+#stage canvas:active{cursor:grabbing}
+#tools{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#0e1922;flex-wrap:wrap}
+#tools button{font-size:14px;padding:5px 10px}
+#tools span{margin-right:auto;font:14px monospace;color:#68ebc9}
+.tag{position:absolute;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;font:600 13px monospace;text-align:center;text-shadow:0 2px 4px #000}
+.device{font:bold 18px system-ui;color:white;text-shadow:0 1px 5px black,0 0 8px #000}
+.cable{background:#081522df;border:1px solid #385365;border-radius:6px;padding:4px 7px;color:#b9ccda;line-height:1.45}
+.cable.lit{color:#68ebc9}.cable.off{color:#ff8278;border-color:#993b39}
+.parcel{pointer-events:auto;color:#201808;background:#ffd16c;border:1px solid #ffedac;border-radius:50%;padding:0;width:24px;height:24px;text-shadow:none;box-shadow:0 0 14px #ffad3199;z-index:2}
+@media(max-width:550px){.tag{font-size:11px}.device{font-size:15px}.cable{padding:2px}.views button{padding:6px}#tools small{width:100%}}
+</style>
+<main>
+<header><div><h1>Packet transfer</h1><p>Dijkstra’s algorithm · 12 packets · One injection per simulated ms</p></div>
+<button id="play">▶ Play all</button></header>
+<nav aria-label="Replay a scenario">
+<button>1 · Burst</button><button>2 · A–C fails at 5 ms</button><button>3 · Both paths fail</button>
+</nav>
+<div class="views" role="group" aria-label="Network view"><span>Network view</span>
+<button id="three" aria-pressed="false">3D</button><button id="iso" aria-pressed="true">Isometric</button><button id="flat" aria-pressed="false">Flat</button></div>
+<section>
+<div id="stage" hidden><canvas tabindex="0" aria-label="3D network. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom."></canvas></div>
+<div id="tools" hidden><span id="estimate"></span><small>Drag to orbit · Select a packet to follow</small>
+<button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="home">Reset view</button></div>
+<svg class="iso" viewBox="0 0 800 440" role="img" aria-label="Routing from A to B through C or D">
+<defs>
+  <pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse">
+    <path d="M0 16L32 0 64 16 32 32Z" style="stroke:#729dc326;stroke-width:1"/>
+  </pattern>
+  <linearGradient id="lid" x2="0" y2="1">
+    <stop stop-color="#68859e"/><stop offset="1" stop-color="#253c53"/>
+  </linearGradient>
+  <linearGradient id="gold" x2="0" y2="1">
+    <stop stop-color="#fff1ae"/><stop offset="1" stop-color="#ffbf41"/>
+  </linearGradient>
+</defs>
+<g id="floor"><rect width="800" height="440" fill="url(#grid)"/>
+<rect x="337" y="184" width="126" height="70" rx="12" fill="#0d1a26" stroke="#355268"/></g>
+<g id="links"></g>
+<g id="nodes"></g>
+<g id="cost" transform="translate(20 23)">
+<text class="label" x="380" y="182">LAST COST</text>
+<text id="total" x="380" y="220"></text>
+</g>
+<g id="packets"></g>
+</svg>
+<footer><output></output><span id="status"></span></footer>
+<div class="stats">
+<div>Delivered<b id="delivered"></b></div><div>Dropped<b id="dropped"></b></div>
+<div>Avg. delivery<b id="average"></b></div><div>Throughput<b id="rate"></b></div>
+</div>
+</section>
+<div class="controls"><button id="pause">Pause</button><input aria-label="Simulated milliseconds" type="range" min="0" step="0.01"><span id="clock"></span></div>
+<small>Green: active · Red: failed · Q: waiting / slots · Cost: base delay + estimated wait</small>
+<details><summary>Timestamped packet log</summary><pre></pre></details>
+</main>
+<script src="routes.js"></script>
+<script src="three.min.js"></script>
+<script src="network.js"></script>
+<script>
+const {links,runs} = simulation;
+const flatPoints = {A:[100,195], B:[660,195], D:[380,70], C:[380,320]};
+const isoPoints = {A:[90,216], B:[710,216], D:[400,74], C:[400,358]};
+let isometric=true;
+const $ = selector => document.querySelector(selector);
+const buttons = document.querySelectorAll('nav button');
+const slider = $('input');
+let index, time, end, frame, origin, playing, sequence;
+
+let network;
+function setView(iso,depth=false){
+  $('#stage').hidden=$('#tools').hidden=!depth;
+  $('svg').toggleAttribute('hidden',depth);
+  $('#three').setAttribute('aria-pressed',depth);
+  isometric=iso;
+  $('svg').classList.toggle('iso',iso);
+  $('svg').setAttribute('viewBox',iso?'0 0 800 440':'0 0 760 390');
+  $('#floor').style.display=iso?'':'none';
+  $('#cost').setAttribute('transform',iso?'translate(20 23)':'translate(0 0)');
+  $('#iso').setAttribute('aria-pressed',iso);
+  $('#flat').setAttribute('aria-pressed',!iso&&!depth);
+  render(time);
+}
+$('#iso').onclick=()=>setView(true);
+$('#flat').onclick=()=>setView(false);
+$('#three').onclick=()=>setView(false,true);
+
+function router(name,x,y,active){
+  const light=active?'#68ebc9':'#8197ac';
+  return `<g class="rack" transform="translate(${x} ${y})">
+    <path fill="#0a121d" d="M-59 0v30l59 29 59-29V0Z"/>
+    <path fill="${light}" d="M-59 21L0 50 59 21v4L0 54-59 25Z"/>
+    <path fill="#324e66" d="M-59 0v20L0 49V29Z"/>
+    <path fill="#172b40" d="M59 0v20L0 49V29Z"/>
+    <path fill="url(#lid)" style="stroke:${light};stroke-width:2" d="M-59 0L0-29 59 0 0 29Z"/>
+    <g transform="translate(-51 10) skewY(26)">
+      ${[0,12,24,36].map(dx=>`<rect x="${dx}" width="9" height="9" rx="1" fill="#081624"/><rect x="${dx+2}" y="1" width="5" height="2" fill="${light}"/>`).join('')}
+    </g>
+    <path style="stroke:#07121e;stroke-width:3" d="M20 24v9m6-12v9m6-12v9m6-12v9m6-12v9"/>
+    <text y="9">${name}</text>
+  </g>`;
+}
+
+// Rebuild from the event prefix so seeking backwards cannot leave stale packets.
+function render(t) {
+  const flights = new Map(), paths = new Map(), failed = {}, queues = {};
+  let delivered=0, dropped=0, latency=0, path='', cost=0, status='';
+  const lines=[];
+  for (const e of runs[index]) {
+    if (e.t>t) break;
+    const {id,type,detail:key,value} = e;
+    const suffix = type==='route'||type==='deliver' ? ' · '+value+' ms' :
+      type==='queue'||type==='dequeue' ? ' · Q '+value : '';
+    lines.push(e.t+' ms  '+(id?'#'+id+' ':'')+type+' '+key+suffix);
+    switch(type) {
+      case 'route': paths.set(id,key); path=key; cost=value; status='#'+id+' selected '+key; break;
+      case 'start': flights.set(id,e); break;
+      case 'queue': case 'dequeue': queues[key]=value; flights.delete(id); break;
+      case 'fail': failed[key]=e.t; queues[key]=0; break;
+      case 'deliver': delivered++; latency+=value; status='#'+id+' delivered in '+value+' ms'; break;
+      case 'drop': dropped++; status='#'+id+' dropped · '+key; if(key==='No route') path=''; break;
+    }
+    if(type==='drop'||type==='deliver'){flights.delete(id);paths.delete(id)}
+  }
+  const active = [...paths.values()];
+  if(!$('#stage').hidden){
+    network.update({t,flights,active,failed,queues});
+    $('#estimate').textContent='Cost '+(path?cost+' ms':'—');
+  }else{
+  const points=isometric?isoPoints:flatPoints;
+  $('#links').innerHTML = Object.entries(links).map(([key,l])=>{
+    const [x,y]=points[key[0]], [u,v]=points[key[1]];
+    const mid=(x+u)/2, h=(y+v)/2, top=h<195;
+    const down=key in failed, on=active.some(p=>p.includes(key));
+    const size=down ? 40+24*Math.max(0,1-(t-failed[key])/2) : 0;
+    if(isometric){
+      const q=queues[key]||0, labelY=h+(top?-65:64);
+      const slots=Array.from({length:l.limit},(_,i)=>
+        `<rect x="${mid+26+i*18}" y="${labelY+12}" width="14" height="10" rx="2"
+          fill="${i<q?'#ffd16c':'#0b1621'}" stroke="${i<q?'#ffe097':'#7993a7'}"/>`).join('');
+      return `<path class="wire" d="M${x} ${y}L${u} ${v}"/>
+        <path class="core ${down?'broken':on?'live':''}" d="M${x} ${y}L${u} ${v}"/>
+        <text class="delay ${down?'failed':on?'chosen':''}" x="${mid}" y="${labelY}">${l.ms} ms · ${l.rate}/s</text>
+        <text class="label ${down?'failed':''}" x="${mid-(down?0:19)}" y="${labelY+23}">${down?'DOWN':'Q '+q+'/'+l.limit}</text>
+        ${down?`<text class="cross" style="font-size:${size}px" x="${mid}" y="${h+13}">×</text>`:slots}`;
+    }
+    return `<path class="${down?'down':on?'active':''}" d="M${x} ${y}L${u} ${v}"/>
+      <text class="delay ${down?'failed':on?'chosen':''}" x="${mid}" y="${h+(top?-52:43)}">${l.ms} ms · ${l.rate}/s</text>
+      <text class="label" x="${mid}" y="${h+(top?-29:66)}">${down?'DOWN':'Q '+(queues[key]||0)+'/'+l.limit}</text>
+      ${down?`<text class="cross" style="font-size:${size}px" x="${mid}" y="${h+13}">×</text>`:''}`;
+  }).join('');
+  $('#nodes').innerHTML=isometric ?
+    Object.entries(points).map(([n,[x,y]])=>router(n,x,y,active.some(p=>p.includes(n)))).join('')+
+    '<text class="label" x="90" y="302">SOURCE</text><text class="label" x="710" y="302">DESTINATION</text>' :
+    Object.entries(points).map(([n,[x,y]])=>
+    `<circle class="${active.some(p=>p.includes(n))?'active':''}" cx="${x}" cy="${y}" r="36"/><text x="${x}" y="${y+10}">${n}</text>`).join('')+
+    '<text class="label" x="82" y="261">SOURCE</text><text class="label" x="670" y="261">DESTINATION</text>';
+  $('#packets').innerHTML=[...flights.values()].map(e=>{
+    const [x,y]=points[e.detail[0]], [u,v]=points[e.detail[1]];
+    const f=(t-e.t)/(e.value-e.t);
+    if(isometric){
+      // Keep the router letters clear as packets enter and leave each port.
+      const progress=.15+.7*f;
+      return `<g transform="translate(${x+(u-x)*progress} ${y+(v-y)*progress})">
+        <ellipse cy="8" rx="17" ry="7" fill="#060b12" opacity=".7"/>
+        <rect y="-18" x="-15" width="30" height="25" rx="6" fill="#ad641a"/>
+        <rect class="packet" y="-23" x="-15" width="30" height="25" rx="6" fill="url(#gold)"/>
+        <text y="-4" style="font:bold 17px monospace;fill:#30200e">${e.id}</text></g>`;
+    }
+    return `<g transform="translate(${x+(u-x)*f} ${y+(v-y)*f})"><rect class="packet" x="-13" y="-10" width="26" height="20" rx="5" fill="#ffd16c"/><text y="5" style="font: bold 15px monospace;fill:#10171e">${e.id}</text></g>`;
+  }).join('');
+  }
+  $('#total').textContent=path?cost+' ms':'—';
+  $('output').textContent=path?path.split('').join(' → '):'No route';
+  $('output').className=path?'':'failed';
+  $('#status').textContent=status;
+  $('#delivered').textContent=delivered;
+  $('#dropped').textContent=dropped;
+  $('#average').textContent=delivered?(latency/delivered).toFixed(1)+' ms':'—';
+  $('#rate').textContent=(t?1000*delivered/t:0).toFixed(1)+' pkt/s';
+  $('#clock').textContent=t.toFixed(2)+' ms';
+  slider.value=t;
+  const log=$('pre'), content=lines.reverse().join('\n');
+  if(log.textContent!==content) log.textContent=content;
+}
+function stop(){
+  cancelAnimationFrame(frame);
+  playing=false;
+  $('#pause').textContent=time>=end?'Replay':'Resume';
+}
+function resume(){
+  playing=true;
+  $('#pause').textContent='Pause';
+  origin=performance.now()-time*300;
+  function advance(now){
+    const elapsed=Math.max(0,(now-origin)/300);
+    time=Math.min(end,elapsed);
+    render(time);
+    if(time<end || (sequence && index+1<runs.length && elapsed<end+5))
+      frame=requestAnimationFrame(advance);
+    else if(sequence && index+1<runs.length) select(index+1,true);
+    else stop();
+  }
+  frame=requestAnimationFrame(advance);
+}
+function select(i,all=false){
+  cancelAnimationFrame(frame);
+  network?.unfollow();
+  index=i; sequence=all; time=0; end=runs[i].at(-1).t;
+  slider.max=end;
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  render(0); resume();
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i));
+$('#play').onclick=()=>select(0,true);
+$('#pause').onclick=()=>{
+  if(playing) stop();
+  else {if(time>=end) time=0; resume()}
+};
+slider.oninput=()=>{time=+slider.value;sequence=false;stop();render(time)};
+try{
+  network=createNetwork($('#stage'),links);
+}catch(error){
+  console.warn(error);
+  $('#three').disabled=true;
+  $('#three').textContent='3D unavailable';
+}
+select(0,true);
+if(network) setView(false,true);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches) stop();
+</script>
+</html>

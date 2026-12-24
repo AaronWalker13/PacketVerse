@@ -1,176 +1,95 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Packet transfer · Router simulator</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#10171e;color:#eff6fa;font:16px system-ui}
-main{width:min(920px,92%);margin:5vh auto}
-header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.04em;margin:0 0 6px}
-p{color:#b8c7d3;margin:0 0 20px}
-button{font:inherit;font-weight:600;background:#1a2631;color:inherit;border:1px solid #415363;border-radius:7px;padding:12px 18px;cursor:pointer}
-button:hover{border-color:white}
-button:focus-visible{outline:3px solid #ffd16c}
-#play{background:#68ebc9;color:#10282a;margin-bottom:12px}
-nav button{flex:auto;font-size:15px}
-[aria-pressed=true]{border-color:#68ebc9;color:#68ebc9;background:#153632}
-section{margin:18px 0;border:1px solid #344451;border-radius:12px;overflow:hidden;background:#14202b}
-svg{display:block;width:100%;max-height:54vh;background:radial-gradient(#354451 1px,transparent 1px) center/20px 20px}
-path{stroke:#617384;stroke-width:5;fill:none}
-.active{stroke:#68ebc9}
-.down{stroke:#ff8278;stroke-dasharray:9 8}
-circle{fill:#1d3040;stroke:#92a9bb;stroke-width:3}
-text{fill:#fff;text-anchor:middle;font:bold 29px system-ui}
-.label{fill:#b9ccda;font:17px monospace;letter-spacing:2px}
-.cross{fill:#ff8278;stroke:#14202b;stroke-width:7;paint-order:stroke;font-size:40px}
-footer{padding:18px 22px;border-top:1px solid #344451}
-output{font:bold 22px monospace}
-#status{color:#ffd16c}
-small{color:#b8c7d3}
-section{box-shadow:0 18px 42px #050a1038}
-.active{stroke:#68ebc9;filter:drop-shadow(0 0 5px #68ebc955)}
-circle.active{fill:#10453f}
-.delay{font:bold 20px monospace;fill:#c4d4df;paint-order:stroke;stroke:#14202b;stroke-width:8}
-.chosen,output{color:#68ebc9;fill:#68ebc9}
-.failed{fill:#ff8278;color:#ff8278}
-.packet{filter:drop-shadow(0 0 7px #ffcf52)}
-#total{font:bold 31px monospace;fill:#fff}
-.label{font-size:15px}
-@media(max-width:550px){nav button{padding:10px 6px;font-size:14px}.delay{font-size:24px}.label{font-size:18px;letter-spacing:0}main{margin:20px auto}}
-
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:14px 20px;background:#0e1922;color:#b8c7d3;font-size:14px}
-b{display:block;font:600 21px monospace;color:#eff6fa;margin-top:4px}
-.controls{display:flex;align-items:center;gap:12px;margin:14px 0}
-input{flex:1;min-width:60px;accent-color:#68ebc9}
-#clock{font:16px monospace;min-width:85px}
-#pause{min-width:94px;padding:7px}
-pre{max-height:180px;overflow:auto;color:#c7d6e2;font:14px/1.6 monospace}
-details{margin:15px 0}summary{cursor:pointer}
-@media(max-width:620px){.stats{grid-template-columns:1fr 1fr}.label{font-size:19px}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PacketVerse · Network Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 11 18 4l12 7v14l-12 7-12-7zM6 11l12 7 12-7M18 18v14"/><circle cx="18" cy="18" r="4" fill="currentColor"/></svg>PacketVerse</div>
+  <div class="project">
+    <input id="title" aria-label="Project name" maxlength="32" spellcheck="false">
+    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="office">Office network</option><option value="room">Server room</option><option value="lab">Routing lab</option></select>
+  </div>
+  <div class="files">
+    <button id="new" data-icon="plus">New</button>
+    <button id="open" data-icon="folder">Open</button>
+    <input id="file" type="file" accept=".json" hidden>
+    <button id="save" data-icon="save">Save</button>
+    <button id="live" data-icon="signal" title="Start a live simulation">Live</button>
+    <button id="run" class="primary" data-icon="play">Run</button>
+  </div>
+</header>
 <main>
-<header><div><h1>Packet transfer</h1><p>Dijkstra’s algorithm · 12 packets · One injection per simulated ms</p></div>
-<button id="play">▶ Play all</button></header>
-<nav aria-label="Replay a scenario">
-<button>1 · Burst</button><button>2 · A–C fails at 5 ms</button><button>3 · Both paths fail</button>
-</nav>
-<section>
-<svg viewBox="0 0 760 390" role="img" aria-label="Routing from A to B through C or D">
-<g id="links"></g>
-<g id="nodes"></g>
-<text class="label" x="380" y="182">LAST COST</text>
-<text id="total" x="380" y="220"></text>
-<g id="packets"></g>
-</svg>
-<footer><output></output><span id="status"></span></footer>
-<div class="stats">
-<div>Delivered<b id="delivered"></b></div><div>Dropped<b id="dropped"></b></div>
-<div>Avg. delivery<b id="average"></b></div><div>Throughput<b id="rate"></b></div>
-</div>
-</section>
-<div class="controls"><button id="pause">Pause</button><input aria-label="Simulated milliseconds" type="range" min="0" step="0.01"><span id="clock"></span></div>
-<small>Green: active · Red: failed · Q: waiting / slots · Cost: base delay + estimated wait</small>
-<details><summary>Timestamped packet log</summary><pre></pre></details>
+  <aside id="library">
+    <div id="liveControls" hidden>
+      <div class="heading"><h2>Live cables</h2><button id="hideLive" data-icon="left" title="Collapse live controls"></button></div>
+      <p>Cut or restore a cable during this run. Changes appear in the event log.</p>
+      <div id="switches"></div>
+    </div>
+    <div class="heading"><h2>Device library</h2><button data-icon="left" id="closeLib" title="Collapse library"></button></div>
+    <p>Drag onto the grid or select a device to place it.</p>
+    <div id="devices"></div>
+    <h3>Connections</h3>
+    <button id="wire" data-icon="wire">Network cable</button>
+    <div class="bottom">
+      <button id="log" data-icon="log">Event log</button>
+      <a href="replay.html" data-icon="external">Classic replay</a>
+    </div>
+  </aside>
+  <section id="workspace" aria-label="Network editor">
+    <div id="scene"><canvas id="world" tabindex="0" aria-label="Network. Drag hardware to move it, drag the grid to orbit. Use arrow keys to rotate."></canvas></div>
+    <div id="bar">
+      <button id="showLib" data-icon="library" title="Device library"></button>
+      <button id="pointer" data-icon="pointer" title="Select and move (V)"></button>
+      <button id="connect" data-icon="wire" title="Connect devices (C)"></button>
+      <i></i>
+      <button id="undo" data-icon="undo" title="Undo (Ctrl Z)"></button>
+      <button id="redo" data-icon="redo" title="Redo (Ctrl Y)"></button>
+      <i></i>
+      <button id="view" data-icon="cube" title="Switch to overhead view">3D</button>
+      <button id="showPanel" data-icon="settings" title="Inspector"></button>
+    </div>
+    <div id="camera">
+      <button id="zoomIn" data-icon="plus" title="Zoom in"></button>
+      <button id="zoomOut" data-icon="minus" title="Zoom out"></button>
+      <button id="fit" data-icon="fit" title="Reset camera"></button>
+    </div>
+    <div id="hint" role="status"></div>
+    <div class="legend"><span>Active</span><span id="outgoing">Packet</span><span>Down</span><span id="reply" hidden>Reply</span></div>
+    <span id="counts"></span>
+  </section>
+  <aside id="panel">
+    <div class="heading"><h2>Inspector</h2><button id="closePanel" data-icon="right" title="Collapse inspector"></button></div>
+    <div class="tabs"><button id="properties">Properties</button><button id="traffic">Traffic</button></div>
+    <div id="fields"></div>
+  </aside>
 </main>
-<script src="routes.js"></script>
-<script>
-const {links,runs} = simulation;
-const points = {A:[100,195], B:[660,195], D:[380,70], C:[380,320]};
-const $ = selector => document.querySelector(selector);
-const buttons = document.querySelectorAll('nav button');
-const slider = $('input');
-let index, time, end, frame, origin, playing, sequence;
-
-// Rebuild from the event prefix so seeking backwards cannot leave stale packets.
-function render(t) {
-  const flights = new Map(), paths = new Map(), failed = {}, queues = {};
-  let delivered=0, dropped=0, latency=0, path='', cost=0, status='';
-  const lines=[];
-  for (const e of runs[index]) {
-    if (e.t>t) break;
-    const {id,type,detail:key,value} = e;
-    const suffix = type==='route'||type==='deliver' ? ' · '+value+' ms' :
-      type==='queue'||type==='dequeue' ? ' · Q '+value : '';
-    lines.push(e.t+' ms  '+(id?'#'+id+' ':'')+type+' '+key+suffix);
-    switch(type) {
-      case 'route': paths.set(id,key); path=key; cost=value; status='#'+id+' selected '+key; break;
-      case 'start': flights.set(id,e); break;
-      case 'queue': case 'dequeue': queues[key]=value; flights.delete(id); break;
-      case 'fail': failed[key]=e.t; queues[key]=0; break;
-      case 'deliver': delivered++; latency+=value; status='#'+id+' delivered in '+value+' ms'; break;
-      case 'drop': dropped++; status='#'+id+' dropped · '+key; if(key==='No route') path=''; break;
-    }
-    if(type==='drop'||type==='deliver'){flights.delete(id);paths.delete(id)}
-  }
-  const active = [...paths.values()];
-  $('#links').innerHTML = Object.entries(links).map(([key,l])=>{
-    const [x,y]=points[key[0]], [u,v]=points[key[1]];
-    const mid=(x+u)/2, h=(y+v)/2, top=h<195;
-    const down=key in failed, on=active.some(p=>p.includes(key));
-    const size=down ? 40+24*Math.max(0,1-(t-failed[key])/2) : 0;
-    return `<path class="${down?'down':on?'active':''}" d="M${x} ${y}L${u} ${v}"/>
-      <text class="delay ${down?'failed':on?'chosen':''}" x="${mid}" y="${h+(top?-52:43)}">${l.ms} ms · ${l.rate}/s</text>
-      <text class="label" x="${mid}" y="${h+(top?-29:66)}">${down?'DOWN':'Q '+(queues[key]||0)+'/'+l.limit}</text>
-      ${down?`<text class="cross" style="font-size:${size}px" x="${mid}" y="${h+13}">×</text>`:''}`;
-  }).join('');
-  $('#nodes').innerHTML=Object.entries(points).map(([n,[x,y]])=>
-    `<circle class="${active.some(p=>p.includes(n))?'active':''}" cx="${x}" cy="${y}" r="36"/><text x="${x}" y="${y+10}">${n}</text>`).join('')+
-    '<text class="label" x="82" y="261">SOURCE</text><text class="label" x="670" y="261">DESTINATION</text>';
-  $('#packets').innerHTML=[...flights.values()].map(e=>{
-    const [x,y]=points[e.detail[0]], [u,v]=points[e.detail[1]];
-    const f=(t-e.t)/(e.value-e.t);
-    return `<g transform="translate(${x+(u-x)*f} ${y+(v-y)*f})"><rect class="packet" x="-13" y="-10" width="26" height="20" rx="5" fill="#ffd16c"/><text y="5" style="font: bold 15px monospace;fill:#10171e">${e.id}</text></g>`;
-  }).join('');
-  $('#total').textContent=path?cost+' ms':'—';
-  $('output').textContent=path?path.split('').join(' → '):'No route';
-  $('output').className=path?'':'failed';
-  $('#status').textContent=status;
-  $('#delivered').textContent=delivered;
-  $('#dropped').textContent=dropped;
-  $('#average').textContent=delivered?(latency/delivered).toFixed(1)+' ms':'—';
-  $('#rate').textContent=(t?1000*delivered/t:0).toFixed(1)+' pkt/s';
-  $('#clock').textContent=t.toFixed(2)+' ms';
-  slider.value=t;
-  const log=$('pre'), content=lines.reverse().join('\n');
-  if(log.textContent!==content) log.textContent=content;
-}
-function stop(){
-  cancelAnimationFrame(frame);
-  playing=false;
-  $('#pause').textContent=time>=end?'Replay':'Resume';
-}
-function resume(){
-  playing=true;
-  $('#pause').textContent='Pause';
-  origin=performance.now()-time*300;
-  function advance(now){
-    const elapsed=Math.max(0,(now-origin)/300);
-    time=Math.min(end,elapsed);
-    render(time);
-    if(time<end || (sequence && index+1<runs.length && elapsed<end+5))
-      frame=requestAnimationFrame(advance);
-    else if(sequence && index+1<runs.length) select(index+1,true);
-    else stop();
-  }
-  frame=requestAnimationFrame(advance);
-}
-function select(i,all=false){
-  cancelAnimationFrame(frame);
-  index=i; sequence=all; time=0; end=runs[i].at(-1).t;
-  slider.max=end;
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
-  render(0); resume();
-}
-buttons.forEach((b,i)=>b.onclick=()=>select(i));
-$('#play').onclick=()=>select(0,true);
-$('#pause').onclick=()=>{
-  if(playing) stop();
-  else {if(time>=end) time=0; resume()}
-};
-slider.oninput=()=>{time=+slider.value;sequence=false;stop();render(time)};
-select(0,true);
-if(matchMedia('(prefers-reduced-motion: reduce)').matches) stop();
-</script>
+<footer>
+  <section id="metrics" aria-label="Simulation statistics">
+    <div><span id="deliveredTitle">Delivered</span><strong id="delivered"></strong></div>
+    <div><span id="lossTitle">Packet loss</span><strong id="loss"></strong></div>
+    <div><span id="latencyTitle">Avg. delivery</span><strong id="latency"></strong></div>
+    <div>Throughput<strong id="rate"></strong></div>
+    <div id="graph">In transit<svg viewBox="0 0 240 36" preserveAspectRatio="none" role="img" aria-label="Packets in transit over time"><path id="trace"/><line id="head" y1="0" y2="36"/></svg></div>
+  </section>
+  <div id="transport">
+    <button id="restart" data-icon="restart" title="Rewind"></button>
+    <button id="play" class="primary" title="Play or pause (Space)"></button>
+    <output id="clock"></output>
+    <input id="seek" type="range" min="0" step=".01" aria-label="Simulated time in milliseconds">
+    <div id="liveStatus" role="status" hidden></div>
+    <span id="end"></span>
+    <select id="speed" aria-label="Replay speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select>
+  </div>
+</footer>
+<dialog id="history"><div class="heading"><h2>Packet events</h2><button id="closeLog" data-icon="close" title="Close"></button></div><p>Select an event to inspect that moment.</p><div id="rows"></div></dialog>
+<noscript>Enable JavaScript to run Network Studio.</noscript>
+<script src="three.min.js"></script>
+<script src="engine.js"></script>
+<script src="scene.js"></script>
+<script src="studio.js"></script>
+</body>
 </html>
