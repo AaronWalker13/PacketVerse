@@ -32,6 +32,10 @@ Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cj
 
 Answer both assessment questions correctly to earn a printable PacketVerse certificate of completion. Open the level indicator to edit your character name, view your certificates and print or save them as PDFs. These are in-game learning credentials. Progress stays in this browser when local storage is available.
 
+New certificates use the local date when you first pass the course. Retakes keep that date. Enter a name for this copy or leave the field blank to use your character name. Choose **Skip for now** to keep your certificate and XP without entering any details. You can return through **Personalize or email**.
+
+Enter your email address and choose **Open email draft**, then press **Send** in your mail app. The draft includes the certificate details and a printable link. Anyone with the link can see the name, course and completion date. PacketVerse leaves the email address out of the link and does not save either field. If you have no mail app configured, use **Copy certificate link**. Opening the shared link requires internet access. You can also save a PDF offline and attach it yourself.
+
 Each first-time certificate earns **150 XP** and each unique help desk repair earns **100 XP**. Every 250 XP adds a level. Completing all 15 courses and five tickets reaches level 12 with 2,750 XP. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
 
 ## Career mode · IT Operations

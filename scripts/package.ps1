@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if ([IO.Path]::GetExtension($target) -ne '.zip') { throw 'Choose a .zip destination.' }
-$files = @('index.html','replay.html','README.md','build.ps1','scripts/package.ps1')
+$files = @('index.html','replay.html','certificate.html','README.md','build.ps1','scripts/package.ps1')
 foreach ($folder in 'assets/images','css','js','src','tests','vendor') {
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root $folder) -File) {
         if ($file.Name -in 'mobile3d.png','preview.png') { continue }

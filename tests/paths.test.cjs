@@ -15,9 +15,9 @@ function check(file, ref) {
   assert(fs.statSync(dir).isFile(), file + ' expected a file: ' + ref);
   count++;
 }
-for (const file of ['index.html', 'replay.html', 'README.md']) {
+for (const file of ['index.html', 'replay.html', 'certificate.html', 'README.md']) {
   const text = fs.readFileSync(path.join(root, file), 'utf8');
   const pattern = file.endsWith('.md') ? /\]\(([^)]+)\)/g : /\b(?:src|href)=["']([^"']+)["']/g;
   for (const [, ref] of text.matchAll(pattern)) check(file, ref);
 }
-console.log('Verified ' + count + ' local links across Studio, Classic replay and the README.');
+console.log('Verified ' + count + ' local links across Studio, certificates, Classic replay and the README.');

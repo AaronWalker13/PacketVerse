@@ -104,6 +104,10 @@ const Courses=(()=>{
     return {title:library.titles[id],source:t[7],text:t.slice(0,3),captions:[c.normal,c.brief,c.result],
       questions:[{prompt:t[3],choices:t.slice(4,7),answer:0},{prompt:c.advice,choices:c.actions,answer:c.answer}]};
   }
+  // Certificates are dated on the learner's calendar. Never re-date a retake.
+  function localDay(now=new Date()){
+    return [now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  }
   function student(saved,prior=[]){
     const data={name:'Campus learner',tickets:[],read:{},awards:{}};
     if(typeof saved?.name==='string'&&saved.name.trim())data.name=saved.name.trim().slice(0,40);
@@ -129,11 +133,11 @@ const Courses=(()=>{
     function grade(library,id,answers){
       if(data.read[id]!==7)return false;
       if(!lesson(library,id).questions.every((q,i)=>answers[i]===q.answer))return false;
-      data.awards[id]??=new Date().toISOString().slice(0,10);
+      data.awards[id]??=localDay();
       return true;
     }
     return {data,credit,score,grade};
   }
-  return {topics,lesson,student};
+  return {topics,lesson,student,localDay};
 })();
 if(typeof module!=='undefined')module.exports=Courses;

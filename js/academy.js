@@ -131,6 +131,7 @@ const Academy=(()=>{
   }
   function select(id){
     topic=id;lesson=Courses.lesson(library,id);
+    $('student').replaceChildren();
     lesson.evidence=library.cases[id]?.stats;
     if(!lesson.evidence){
       const runs=phases.map(phase=>securityScenario(Engine,id,phase));
@@ -182,6 +183,68 @@ const Academy=(()=>{
       profile(topic,repeat?'Already certified · No additional XP':'+150 XP'+(leveled?' · Level up! '+score():' · Both answers correct'));
     };
   }
+  function certificateOptions(pane,id,expanded){
+    const day=data.awards[id];
+    const form=el(pane,'form');form.id='delivery';form.hidden=!expanded;
+    const header=el(form,'div','','classLine');
+    el(header,'b','Personalize or email a copy');
+    button(header,'Skip for now',()=>toggle(false));
+    const fields=el(form,'div','','deliveryFields');
+    function field(label,id,type,placeholder){
+      const wrap=el(fields,'label',label),input=el(wrap,'input');
+      input.type=type;input.id=id;input.placeholder=placeholder;
+      input.autocomplete=type==='email'?'email':'name';
+      return input;
+    }
+    const recipient=field('Name on certificate','certificateName','text',data.name);
+    recipient.maxLength=80;
+    const email=field('Email address','certificateEmail','email','you@example.com');
+    email.required=true;email.maxLength=254;
+    const note=el(form,'p','Optional. Your mail app opens a draft for you to send. The printable link includes the certificate name, course and date. PacketVerse doesn’t save these fields.');
+    note.id='deliveryNote';email.setAttribute('aria-describedby',note.id);
+    const controls=el(form,'div','','deliveryControls');
+    const draft=el(controls,'button','Open email draft','primary');draft.type='submit';
+    draft.insertAdjacentHTML('afterbegin',icon('mail'));
+    button(controls,'Copy certificate link',async()=>{
+      const link=Certificate.link(record());
+      try{
+        await navigator.clipboard.writeText(link);
+        status.textContent='Certificate link copied. Paste it into your message.';
+      }catch{
+        fallback.value=link;fallback.hidden=false;fallback.select();
+        status.textContent='Copy the selected link and paste it into your message.';
+      }
+    });
+    const status=el(form,'div');status.setAttribute('role','status');
+    const fallback=el(form,'input');fallback.readOnly=true;fallback.hidden=true;
+    fallback.setAttribute('aria-label','Printable certificate link');
+    const record=()=>Certificate.details(id,day,recipient.value.trim()||data.name);
+    Certificate.render(pane,record());
+    const actions=el(pane,'div','','classLine certActions');
+    button(actions,'Print / Save PDF',()=>window.print());
+    const reopen=button(actions,'Personalize or email',()=>toggle(true));
+    reopen.hidden=expanded;
+    function refreshName(){
+      recipient.placeholder=data.name;
+      $('certName').textContent=record().name;
+      status.textContent='';fallback.value='';fallback.hidden=true;
+    }
+    function toggle(show){
+      form.hidden=!show;reopen.hidden=show;
+      if(!show){form.reset();refreshName();reopen.focus()}
+      else{recipient.focus();form.scrollIntoView({block:'nearest'})}
+    }
+    form.oninput=refreshName;
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const url=Certificate.draft(record(),email.value.trim());
+      status.textContent='Choose Send in your mail app. If the draft didn’t open, copy the certificate link instead.';
+      location.href=url;
+    };
+    const next=titles.find(key=>!data.awards[key]);
+    if(next)button(actions,'Next · '+library.titles[next],()=>select(next),'primary');
+    return refreshName;
+  }
   function profile(id,message){
     pause();$('schoolGrid').hidden=true;
     const pane=$('student');pane.replaceChildren();pane.hidden=false;pane.scrollTop=0;
@@ -196,23 +259,12 @@ const Academy=(()=>{
     meter.setAttribute('aria-label','Experience toward next level');
     el(pane,'p',xp+' XP · '+(level===12?'Maximum level':(250-xp%250)+' XP to the next level')+' · '+count+'/15 certificates · '+data.tickets.length+'/5 unique IT tickets');
     if(message)el(pane,'p',message,'awardNotice');
+    const refreshName=id&&data.awards[id]?certificateOptions(pane,id,!!message):null;
+    el(pane,'h3','Character profile');
     const line=el(pane,'div','','nameLine');
     const label=el(line,'label','Character name');label.htmlFor='playerName';
     const name=el(line,'input');name.id='playerName';name.value=data.name;name.maxLength=40;
-    name.oninput=()=>{data.name=name.value.trim()||'Campus learner';save();if($('certName'))$('certName').textContent=data.name};
-    if(id&&data.awards[id]){
-      const cert=el(pane,'article');cert.id='certificate';
-      el(cert,'b','PacketVerse   /   Security Academy');
-      el(cert,'h2','Certificate of completion');
-      el(cert,'div',data.name).id='certName';
-      el(cert,'p','Completed the visual course and passed the assessment in');
-      el(cert,'h2',library.titles[id]);
-      el(cert,'small',data.awards[id]+'  ·  PacketVerse simulation credential');
-      const actions=el(pane,'div','','classLine');
-      button(actions,'Print / Save PDF',()=>window.print());
-      const next=titles.find(key=>!data.awards[key]);
-      if(next)button(actions,'Next · '+library.titles[next],()=>select(next),'primary');
-    }
+    name.oninput=()=>{data.name=name.value.trim()||'Campus learner';save();refreshName?.()};
     el(pane,'h3','My certificates');
     if(!count)el(pane,'p','Earn 150 XP for each new certificate and 100 XP per unique help desk ticket. Every 250 XP advances your character one level.');
     for(const key of titles)if(data.awards[key])button(pane,library.titles[key],()=>profile(key),'credential');
@@ -238,7 +290,7 @@ const Academy=(()=>{
   $('learner').onclick=()=>profile(data.awards[topic]?topic:Object.keys(data.awards).at(-1));
   $('awardLink').onclick=()=>profile(topic);
   $('leaveAcademy').onclick=()=>dialog.close();
-  dialog.onclose=pause;
+  dialog.onclose=()=>{pause();$('student').replaceChildren()};
   picker.onchange=()=>select(picker.value);
   chapters.forEach((b,i)=>b.onclick=()=>show(i));
   $('filmToggle').onclick=()=>animation?pause():play();

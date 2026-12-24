@@ -70,6 +70,20 @@
 #student #certificate p{color:#406172}
 #certificate small{display:block;margin-top:24px}
 #student .credential{margin:0 8px 8px 0}
+#delivery{background:#0d1b29;border:1px solid #35526a;padding:12px 18px 16px;border-radius:9px}
+#delivery .classLine>b{font-size:16px}
+.deliveryFields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.deliveryFields label{display:grid;gap:5px;font-size:13px;color:#ccdfef}
+#delivery input{width:100%;background:#152a3b;color:var(--text);border-color:#48647c;min-height:39px}
+#delivery input::placeholder{color:#acc2d4}
+#student #deliveryNote,#delivery [role=status]{font-size:13px;line-height:1.45;color:#b4cadd}
+#delivery [role=status]:not(:empty){margin-top:10px;color:var(--mint)}
+.deliveryControls,.certActions{display:flex;gap:8px;flex-wrap:wrap}
+#delivery input[readonly]{margin-top:8px}
+#sharedCertificate{height:auto;min-height:100dvh;display:block;background:#122231}
+#sharedCertificate #student{display:block;height:auto;text-align:center}
+#sharedCertificate #certificate h2{font:500 clamp(23px,3vw,32px) Georgia,serif}
+#sharedCertificate #certificate small{display:block;margin-top:24px}
 #saveWarning{padding:8px 16px;color:var(--gold)}
 @media(max-width:900px){
  #schoolGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -78,6 +92,13 @@
  #shiftBar button{padding-inline:6px}
 }
 @media(max-width:700px){
+ .deliveryFields{grid-template-columns:1fr}
+ #delivery{padding:10px 12px 14px}
+ #delivery .classLine{gap:6px}
+ #delivery .classLine>b{font-size:14px}
+ #delivery button,.certActions button{font-size:13px;padding-inline:7px}
+ #delivery .classLine button{flex:none}
+ #certName{font-size:29px;max-width:100%}
  .profileLink{display:none}
  #academy{width:100vw;height:100dvh;border-radius:0;border:0}
  .schoolHead{padding:8px 12px;gap:6px;flex-wrap:wrap}
@@ -97,7 +118,9 @@
 }
 @media print{
  body:has(#certificate){display:block;height:auto;background:white;min-height:0}
- body:has(#certificate)>:not(#academy),#academy .schoolHead,#student>:not(#certificate),#saveWarning{display:none!important}
+ body:has(#certificate)>:not(#academy,#student),#academy .schoolHead,#student>:not(#certificate),#saveWarning{display:none!important}
+ #sharedCertificate:has(#certificate){min-height:0;background:white}
+ #sharedCertificate #student{max-width:none;width:100%;padding:0;overflow:visible}
  #academy:has(#certificate),#academy #student{display:block;position:static;width:100%;height:auto;overflow:visible;background:white;border:0;padding:0;margin:0}
  #academy::backdrop{background:white}
  #certificate{break-inside:avoid;margin:0;padding:12mm 8mm}
