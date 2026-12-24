@@ -1,5 +1,6 @@
 ﻿const $=id=>document.getElementById(id);
 const icons={
+ adjust:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3h4v6H7zM13 15h4v6h-4z',
  radar:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l8-8M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
  shield:'M12 2 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM8 12l3 3 5-6',
  book:'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14',
@@ -59,6 +60,7 @@ for(const [id,button] of [['library','Lib'],['panel','Panel']]){
 function pressed(el,on){el.setAttribute('aria-pressed',on)}
 function mode(next='select',from=null,keepPanel=false){
   if(live&&next!=='select')return;
+  if(next!=='select'&&$('displayMode').value==='Immersive')view.setDisplay('Simulation');
   endGuide();
   tool=next;first=from;
   $('buildStart').hidden=!!project.nodes.length||next!=='select';
@@ -301,6 +303,7 @@ function load(p,initial=false){
   Engine.upgrade(p);
   Engine.validate(p);
   if(!initial&&dirty()&&!confirm('Discard unsaved edits and replace this project?'))return;
+  if(!initial&&$('displayMode').value==='Immersive')view.setDisplay('Simulation');
   project=p;streamIndex=0;
   clean=current();undo=[];redo=[];
   selected=p.nodes.find(n=>n.type==='Router')?.id||p.nodes[0]?.id;
@@ -381,6 +384,7 @@ for(const type of Engine.types){
 $('scene').ondragover=e=>e.preventDefault();
 $('scene').ondrop=e=>{
   e.preventDefault();
+  if($('displayMode').value==='Immersive')return notice('Exit Immersive to drop a device.');
   const type=e.dataTransfer.getData('text/plain');
   if(Engine.types.includes(type))add(type,view.position(e.clientX,e.clientY));
 };
@@ -574,10 +578,40 @@ $('traffic').onclick=()=>{endGuide();tab='traffic';view.follow(null);inspect();d
 $('properties').onclick=()=>{endGuide();tab='properties';view.follow(null);inspect();draw()};
 $('view').onclick=()=>{
   const top=view.toggle();
-  $('view').innerHTML=icon('cube')+(top?'Top':'3D');
+  pressed($('view'),top);
   $('view').title=top?'Switch to 3D view':'Switch to overhead view';
   $('view').setAttribute('aria-label',$('view').title);
 };
+$('displayMode').onchange=e=>{
+  const next=e.target.value;
+  if(tool!=='select')mode();
+  closeDrawers();graphicsPanel(false);view.setDisplay(next);
+  $(next==='Blueprint'?'blueprint':'world').focus({preventScroll:true});
+};
+$('leaveWalk').onclick=()=>view.setDisplay('Simulation');
+function graphicsPanel(open){
+  $('graphics').hidden=!open;
+  $('graphicsButton').setAttribute('aria-expanded',open);
+}
+$('graphicsButton').onclick=()=>graphicsPanel($('graphics').hidden);
+$('closeGraphics').onclick=()=>graphicsPanel(false);
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#graphics,#graphicsButton'))graphicsPanel(false);
+});
+function qualityNote(){
+  $('qualityNote').textContent={
+    Low:'Reduced resolution and simple lighting.',
+    Medium:'Room lighting and illuminated details.',
+    High:'Soft shadows and detailed equipment.',
+    Ultra:'Sharper shadows and higher rendering resolution.'
+  }[view.config.quality];
+}
+for(const [id,key] of [['quality','quality'],['lighting','light'],['showLabels','labels'],['showGlow','glow']]){
+  const el=$(id),prop=el.type==='checkbox'?'checked':'value';
+  el[prop]=view.config[key];
+  el.onchange=()=>{view.config[key]=el[prop];qualityNote();view.configure(key)};
+}
+qualityNote();
 $('zoomIn').onclick=()=>view.scale(1.2);
 $('zoomOut').onclick=()=>view.scale(1/1.2);
 $('fit').onclick=()=>view.reset();
@@ -663,7 +697,10 @@ $('log').onclick=()=>{
 $('closeLog').onclick=()=>$('history').close();
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.target.matches('input,select')||e.altKey)return;
+  if(document.querySelector('dialog[open]')||e.altKey)return;
+  if(e.key==='Escape'&&!$('graphics').hidden){graphicsPanel(false);return}
+  if(e.key==='Escape'&&$('displayMode').value==='Immersive')return view.setDisplay('Simulation');
+  if(e.target.matches('input,select'))return;
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
     if(e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click()}
@@ -685,7 +722,14 @@ $('metricsButton').onclick=()=>{renderDashboard();$('dashboard').showModal()};
 $('closeData').onclick=()=>$('dashboard').close();
 $('dashboardPlay').onclick=()=>{setPlay(!playing);renderDashboard()};
 load(Engine.example(location.hash==='#sandbox'?'sandbox':'campus'),true);
-if(!view.available)notice('WebGL unavailable. Using the simplified editor.');
+if(location.hash==='#walk')view.setDisplay('Immersive');
+if(location.hash==='#blueprint')view.setDisplay('Blueprint');
+if(!view.available){
+  view.setDisplay('Blueprint');
+  for(const option of $('displayMode').options)option.disabled=option.value!=='Blueprint';
+  $('tour').disabled=true;
+  notice('WebGL unavailable. Using Blueprint.');
+}
 
 
 function renderDashboard(){

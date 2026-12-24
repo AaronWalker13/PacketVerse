@@ -5,10 +5,13 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   try {renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}
   catch {renderer=null}
   const fallback=renderer?null:canvas.getContext('2d');
-  const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,500);
+  const scene=new T.Scene(), overhead=new T.OrthographicCamera(-1,1,1,-1,.1,500);
+  let camera=overhead,display='Simulation';
   const light=new T.DirectionalLight(0xfff8e8,2);
   light.position.set(3,9,5);
   scene.add(new T.HemisphereLight(0xd7efff,0x869fb2,1.75),light);
+  const lighting=makeLighting(T,renderer,scene,light,previewOnly);
+  const monitor=previewOnly?null:makeMonitor(T);
   const block=new T.BoxGeometry(), alloy=new T.MeshStandardMaterial({metalness:.28,roughness:.5});
   const glow=new T.MeshBasicMaterial();
   function hardware(type,wireless=false,laptop=false){
@@ -35,7 +38,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       box(0x206698,0,1.11,.09,1.58,.9,.02,true);
       for(let i=0;i<6;i++)box(i%2?mint:blue,-.52+i*.2,.85+i%3*.07,.11,.12,.21+i%3*.14,.02,true);
       box(steel,0,.07,.66,1.25,.1,.38);
-      for(let i=0;i<3;i++)box(dark,0,.13,.54+i*.105,1.16,.02,.065);
+      for(let i=0;i<3;i++)for(let j=0;j<12;j++)box(dark,-.53+j*.096,.13,.54+i*.105,.083,.028,.073);
       box(steel,.83,.09,.69,.19,.15,.28);
       // Desktop tower with a front grille and a lit power key.
       box(dark,1.12,.58,-.15,.41,1.16,.92);
@@ -149,6 +152,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   heading.className='row';exit.textContent='Back to network';exit.onclick=()=>interior(null);
   heading.append(title,exit);detail.append(heading,readout);
   function interior(id){
+    if(id&&display!=='Simulation')setDisplay('Simulation');
     inside=id;part=0;follow=null;
     if(touring)tour();
     detail.hidden=!id;
@@ -158,6 +162,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   function dispose(group){
     if(!group)return;
     group.removeFromParent();
+    group.userData.cleanup?.();
     group.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry?.type==='TubeGeometry')m.geometry.dispose()});
   }
   const signs=kits.areas.map(text=>{
@@ -166,10 +171,13 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     canvas.parentNode.append(el);
     return el;
   });
-  function environment(){
+  function environment(keepCamera=false){
     dispose(shell);shell=null;
     grid.visible=!renderer||p.environment==='Grid';
-    if(!grid.visible){shell=kits.room(p);scene.add(shell)}
+    if(!grid.visible){
+      shell=kits.room(p);scene.add(shell);
+      if(lighting.level()>0||!previewOnly)decorateRooms(T,kits,shell,p,lighting);
+    }
     for(const {body,n,unit} of models.values()){
       const raised=['Office','Campus'].includes(p.environment)&&n.type==='Computer';
       body.position.y=p.environment==='Campus'?Campus.level(n):0;
@@ -180,13 +188,16 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
       if(body.userData.desk)body.userData.desk.visible=raised;
     }
+    lighting.setup(p);
+    if(display==='Immersive'&&!keepCamera)walk.start(p);
   }
   function tour(){
+    if(display!=='Simulation')setDisplay('Simulation');
     if(inside)interior(null);
     touring=!touring;
     top=false;follow=null;
     document.getElementById('tour').setAttribute('aria-pressed',touring);
-    document.getElementById('view').lastChild.textContent='3D';
+    document.getElementById('view').setAttribute('aria-pressed','false');
     if(touring){
       lastFrame=performance.now();
       animation=requestAnimationFrame(orbitFrame);
@@ -203,6 +214,26 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   let yaw=-.27,pitch=.79,zoom=1,w,h,half;
   const center=V(0,0,0), up=V(0,1,0), plane=new T.Plane(up,0), ray=new T.Raycaster();
   const root=canvas.parentNode;
+  const blueprint=previewOnly?null:makeBlueprint(root,onPick,onMove);
+  const walk=previewOnly?null:makeWalkthrough(T,canvas,draw);
+  function setDisplay(next){
+    if(previewOnly)return;
+    if(!renderer)next='Blueprint';
+    if(touring)tour();
+    drag=preview=follow=null;top=false;
+    if(inside)interior(null);
+    walk.exit();
+    display=next;root.dataset.mode=display;
+    const immersive=display==='Immersive';
+    camera=immersive?walk.camera:overhead;
+    $('displayMode').value=display;
+    $('walk').hidden=!immersive;
+    $('view').setAttribute('aria-pressed','false');
+    $('view').title='Switch to overhead view';
+    $('view').setAttribute('aria-label',$('view').title);
+    if(immersive)walk.start(p);
+    else draw();
+  }
   function label(text,kind,id){
     const el=document.createElement('button');
     el.className='tag '+kind;
@@ -230,6 +261,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     scene.add(grid,ring);
     for(const n of p.nodes){
       const body=new T.Group(),unit=hardware(n.type,previewOnly&&n.wireless,previewOnly&&n.laptop), base=new T.Mesh(foot,shadow);
+      if(monitor&&n.type==='Computer')unit.add(monitor.screen());
       base.rotation.x=-Math.PI/2;base.position.set(.06,.015,.05);
       body.add(base,unit);
       const lamp=new T.Mesh(block,lights);
@@ -271,6 +303,11 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const a=models.get(l.a),b=models.get(l.b);
     const start=a.body.position.clone(),end=b.body.position.clone();
     start.y+=a.unit.position.y+.24;end.y+=b.unit.position.y+.24;
+    for(const [endpoint,point] of [[a,start],[b,end]]){
+      if(endpoint.body.userData.desk?.visible){
+        point.x+=1.12;point.z-=.48;point.y+=.12;
+      }
+    }
     const stamp=p.environment+start.toArray().join(',')+'-'+end.toArray().join(',');
     if(item.stamp===stamp)return;
     item.stamp=stamp;
@@ -306,7 +343,8 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     core.position.y=.089;
     const gap=Math.min(.32,1.09/path.getLength());
     ends.forEach((m,i)=>{
-      const f=i?1-gap:gap;
+      const spacing=(i?b:a).body.userData.desk?.visible ? .04 : gap;
+      const f=i?1-spacing:spacing;
       m.position.copy(path.getPointAt(f));m.lookAt(path.getPointAt(f+(i?-.03:.03)));
     });
   }
@@ -338,6 +376,11 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     tag.style.left=left+'px';tag.style.top=cy+'px';
   }
   function frame(){
+    if(display==='Immersive'){
+      if(shell)shell.userData.wall.visible=true;
+      for(const m of models.values())m.body.rotation.y=0;
+      walk.aim(w,h);return;
+    }
     const xs=fitNodes.map(n=>n.x),zs=fitNodes.map(n=>n.z);
     const bounds=arr=>arr.length?[Math.min(...arr),Math.max(...arr)]:[-4,4];
     const [left,right]=bounds(xs),[back,front]=bounds(zs);
@@ -352,7 +395,11 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const sweep=previewOnly?Math.sin((state.progress||0)*Math.PI*2)*.115:0;
     const angle=inside?-.27:campus&&!top?yaw+.09+sweep:turn+(top?0:yaw+(office?(portrait?.21:.05):0));
     const elevation=inside?.91:top?1.5707:campus?Math.max(.13,pitch-.43):pitch;
-    if(shell)shell.userData.wall.visible=Math.cos(angle)>.1&&!top;
+    if(shell){
+      const showWall=Math.cos(angle)>.1&&!top;
+      if(shell.userData.wall.visible!==showWall)renderer.shadowMap.needsUpdate=true;
+      shell.userData.wall.visible=showWall;
+    }
     for(const m of models.values())m.body.rotation.y=turn;
     const cos=Math.cos(angle),sin=Math.sin(angle);
     const offset=V(sin*Math.cos(elevation),Math.sin(elevation),cos*Math.cos(elevation));
@@ -367,6 +414,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const extent=Math.max(dx/aspect,dz);
     const roomFit=office?(portrait?1.54:aspect>1.45?1.43:1.32):1.32;
     half=inside?Math.max(1.55,1.55/aspect):(follow?Math.max(4,4/aspect):extent*(shell?roomFit:1.13))/zoom;
+    if(shell&&!campus&&!inside&&!follow){
+      // Leave headroom for the rear cabinets when both side panels are closed.
+      const x=Math.max(9,...xs.map(Math.abs).map(n=>n+2))+Math.abs(center.x);
+      const z=Math.max(6,...zs.map(Math.abs).map(n=>n+2))+Math.abs(center.z);
+      const high=(x*Math.abs(sin)+z*Math.abs(cos))*Math.sin(elevation)+
+        (shell.userData.wall.visible?4.1-center.y:1.6)*Math.cos(elevation);
+      half=Math.max(half,high*1.1/zoom);
+    }
     if(campus&&!inside&&!follow){
       const mobile=w<560&&!previewOnly;
       const extentX=12.63*Math.abs(cos)+5.1*Math.abs(sin);
@@ -381,15 +436,28 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(w!==root.clientWidth||h!==root.clientHeight){
       w=root.clientWidth;h=root.clientHeight;
       if(renderer){
-        renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);
+        renderer.setPixelRatio(lighting.ratio());renderer.setSize(w,h,false);
       }else{canvas.width=w;canvas.height=h}
     }
     const tick=state.time||0;
+    if(display==='Blueprint'){
+      blueprint.draw(p,state,selected,mode,lighting.config.labels,draw);
+      return;
+    }
+    const immersive=display==='Immersive';
+    monitor?.paint(state,lighting.level());
+    root.classList.toggle('sunlit',lighting.config.light==='Daylight');
     for(const item of packets.values()){item.body.visible=false;item.tag.hidden=true;item.tail.visible=false}
     for(const item of lines.values())cableShape(item);
     circuit.visible=!!inside;
     grid.visible=!inside&&!shell;
-    if(shell)shell.visible=!inside;
+    if(shell){
+      shell.visible=!inside;
+      if(shell.userData.interior&&shell.userData.interior.visible!==immersive){
+        shell.userData.interior.visible=immersive;
+        renderer.shadowMap.needsUpdate=true;
+      }
+    }
     for(const [id,{body,n,rotor,lamp}] of models){
       body.visible=!inside;
       if(rotor)rotor.rotation.z=tick*.48;
@@ -404,11 +472,15 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         tag.title='Track packet '+id;
         const tail=new T.Mesh(block,trail);body.add(tail);
         tail.scale.set(.3,.3,1.35);tail.position.z=-1.1;
-        packets.set(id,{body,tag,tail});
+        const aura=lighting.halo(0xffb438,5.8,.82);
+        body.add(aura);
+        packets.set(id,{body,tag,tail,aura});
       }
       const {body,tag}=packets.get(id);
       const [message,reverse]=Engine.protocols[Engine.streamFor(p,id).protocol][phase];
       const excess=state.flagged?.has(id)??(id>state.visitorCount);
+      const aura=packets.get(id).aura;
+      aura.visible=lighting.config.glow&&lighting.level()>0&&!excess&&!reverse;
       tag.classList.toggle('excess',excess);
       body.material=excess?alertPacket:reverse?reply:gold;
       body.scale.setScalar(state.guide?(previewOnly?.59:.45):.32);
@@ -442,7 +514,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const campus=p.environment==='Campus';
     const office=(p.environment==='Office'||campus)&&!inside;
     signs.forEach((tag,i)=>{
-      tag.hidden=!office||!!follow||previewOnly;
+      tag.hidden=!office||!!follow||previewOnly||immersive;
       const roomText=(campus?Campus.areas:kits.areas)[i];
       if(tag.textContent!==roomText)tag.textContent=roomText;
       if(tag.hidden)return;
@@ -465,12 +537,12 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       const a=models.get(l.a).body.position,b=models.get(l.b).body.position;
       const down=state.failed.has(id),chosen=selected===id;
       const live=state.guide?tracked?.link===id:[...state.flights.values()].some(f=>f.link===id);
-      const color=down?0xff635d:chosen?0xffffff:live?0x62ffca:l.medium==='Fiber'?0xffba5b:0x77c2fb;
+      const color=down?0xff635d:chosen?0xffffff:live?(state.guide?0xffdd66:0x62ffca):l.medium==='Fiber'?0xffba5b:0x77c2fb;
       body.visible=!inside;
       core.material.color.setHex(color);
       tag.classList.toggle('down',down);
       tag.textContent=down?'Down':l.ms+' ms';
-      tag.hidden=!!inside||(!down&&!chosen&&mode!=='connect');
+      tag.hidden=!!inside||immersive||(!down&&!chosen&&mode!=='connect');
       place(tag,item.curve.getPointAt(.5),15);
       if(fallback){
         fallback.beginPath();
@@ -482,7 +554,16 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }
     for(const [id,{body,tag,n}] of models){
       const chosen=state.guide?(tracked?.to??(state.records.get(1)?.event.type==='deliver'?route?.at(-1):null))===id:id===selected;
-      if(inside||(previewOnly&&renderer&&!state.showLabels)){tag.hidden=true;continue}
+      if(inside||(previewOnly&&renderer&&!state.showLabels)||(!previewOnly&&!lighting.config.labels&&mode==='select')){tag.hidden=true;continue}
+      if(immersive){
+        const pos=body.position.clone();
+        pos.y+=heights[n.type]+models.get(id).unit.position.y+.28;
+        const v=pos.clone().project(camera);
+        tag.hidden=!walk.sameFloor(n)||Math.abs(v.x)>.86||Math.abs(v.y)>.78||Math.abs(v.z)>1||camera.position.distanceTo(pos)>8.3;
+        tag.setAttribute('aria-pressed',chosen);
+        if(!tag.hidden)place(tag,pos,0);
+        continue;
+      }
       if(chosen){ring.visible=true;ring.position.copy(body.position);ring.position.y+=.032}
       tag.setAttribute('aria-pressed',chosen);
 
@@ -494,6 +575,11 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
     }
     for(const [id,item] of packets)if(item.body.visible){
+      if(immersive){
+        const v=item.body.position.clone().project(camera);
+        item.tag.hidden=Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1||!walk.sameFloor(models.get(state.flights.get(id).from).n);
+        if(item.tag.hidden)continue;
+      }
       item.tag.setAttribute('aria-pressed',follow===id);
       const {x,y}=project(item.body.position);
       const offsets=w<510?[0,-17,17]:[-15,-30,10];
@@ -539,6 +625,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   }
   const snap=v=>Math.min(50,Math.max(-50,Math.round(v*4)/4));
   function position(x,y){
+    if(display==='Blueprint')return blueprint.position(x,y);
     const box=canvas.getBoundingClientRect(),v=ground(x-box.left,y-box.top);
     return {x:snap(v.x),z:snap(v.z)};
   }
@@ -552,6 +639,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     return {build,update(s){state=s;mode='select';draw()},available:!!renderer};
   }
   canvas.onpointerdown=e=>{
+    if(display==='Immersive'){walk.down(e);return}
     if(drag||inside||e.button!==0)return;
     if(touring)tour();
     const id=hit(e.offsetX,e.offsetY);
@@ -559,6 +647,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove=e=>{
+    if(display==='Immersive'){walk.move(e);return}
     if(!drag){canvas.style.cursor=mode!=='select'?'crosshair':hit(e.offsetX,e.offsetY)?'pointer':'grab';return}
     if(drag.ptr!==e.pointerId)return;
     const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;
@@ -570,10 +659,12 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       const delta=ground(e.offsetX,e.offsetY).sub(drag.start);
       preview={x:snap(m.n.x+delta.x),z:snap(m.n.z+delta.z)};
       m.body.position.set(preview.x,p.environment==='Campus'?Campus.level({...m.n,...preview}):0,preview.z);
+      if(renderer)renderer.shadowMap.needsUpdate=true;
       draw();
     }else if(!top){yaw=drag.yaw;pitch=drag.pitch;orbit(-dx*.008,dy*.008)}
   };
   function release(e,cancel){
+    if(display==='Immersive'){walk.up();return}
     if(!drag||drag.ptr!==e.pointerId)return;
     const {id,moved}=drag, point=preview;
     drag=preview=null;
@@ -587,24 +678,40 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }
   }
   canvas.ondblclick=e=>{
+    if(display==='Immersive')return;
     const id=hit(e.offsetX,e.offsetY);
     if(!inside&&renderer&&models.get(id)?.n.type==='Router')interior(id);
   };
   canvas.onpointerup=e=>release(e,false);
   canvas.onlostpointercapture=e=>release(e,true);
-  function scale(f){zoom=T.MathUtils.clamp(zoom*f,.5,3);draw()}
+  function scale(f){
+    if(display==='Blueprint')return blueprint.scaleBy(f);
+    if(display==='Immersive')return;
+    zoom=T.MathUtils.clamp(zoom*f,.5,3);draw();
+  }
   canvas.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.9:1.1)};
   canvas.onkeydown=e=>{
+    if(display==='Immersive')return;
     const keys={ArrowUp:[0,.1],ArrowDown:[0,-.1],ArrowLeft:[-.1,0],ArrowRight:[.1,0]};
     if(keys[e.key]){e.preventDefault();orbit(...keys[e.key])}
   };
   new ResizeObserver(draw).observe(root);
-  return {environment,tour,interior,build,position,
+  return {environment,tour,interior,build,position,setDisplay,
+    config:lighting.config,
+    configure(key){
+      lighting.save();
+      if(key==='quality'||key==='light'){w=0;environment(true)}
+      draw();
+    },
     area(id){return p.environment==='Campus'?Campus.areas[Campus.zone(models.get(id).n)]:kits.areas[kits.zone(models.get(id).body.position.x)]},
     thumbnail,scale,available:!!renderer,
     update(s,id,tool){state=s;selected=id;mode=tool;draw()},
-    follow(id){if(inside)interior(null);if(touring)tour();follow=id===follow?null:id;draw()},
-    reset(){interior(null);fitNodes=p.nodes.map(({x,z})=>({x,z}));zoom=1;follow=null;yaw=-.27;pitch=.79;draw()},
+    follow(id){if(inside)interior(null);if(touring)tour();follow=display==='Simulation'&&id!==follow?id:null;draw()},
+    reset(){
+      if(display==='Immersive')return walk.jump();
+      if(display==='Blueprint')return blueprint.scaleBy(0);
+      interior(null);fitNodes=p.nodes.map(({x,z})=>({x,z}));zoom=1;follow=null;yaw=-.27;pitch=.79;draw()
+    },
     toggle(){if(touring)tour();interior(null);top=!top;draw();return top}
   };
 }

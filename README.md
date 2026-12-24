@@ -8,6 +8,20 @@
 
 The 14-second preview animates a single exchange from the simulation engine. Pause or scrub to see the path. **Learn packet tracing** opens five brief lessons with practice questions and a fiber failure experiment. **Skip intro**, **Open simulator**, or Escape enters the editor immediately. Check **Open the simulator directly next time** to remember your choice in this browser. Use **Learn networking** in the library to return. The preview starts paused if your device requests reduced motion.
 
+## Explore the network in three views
+
+The viewing mode selector above the workspace keeps the same project and timeline as you switch.
+
+- [Simulation](https://aaronwalker13.github.io/router-packet-transfer/#studio) opens the 3D cutaway. Choose **Examples → Office network** to see the furnished design studio, IT department and server room. Select **Trace packet 1** to follow the route through the building.
+- [Blueprint](https://aaronwalker13.github.io/router-packet-transfer/#blueprint) opens the editable diagram. Place and move devices, connect them and watch the packets cross the links. Campus floors are separated on the diagram. On smaller screens the diagram rotates to fit. Blueprint works without WebGL.
+- [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) starts upstairs on campus. Drag to look around. Walk with **W A S D** or the on-screen arrows. The keyboard arrow keys turn the camera. Use the location menu to change floors, visit the data center or jump to equipment. **Exit** or **Escape** returns to Simulation. The walkthrough has basic movement boundaries and uses location jumps between buildings and floors.
+
+![The upstairs workstation shows current simulation totals on its monitor](walkthrough.jpg)
+
+Open **Graphics settings** with the sliders icon at the right edge of the workspace. Low reduces rendering resolution. Medium adds room lights and textured flooring. High adds shadows and rack wiring. Ultra increases shadow and display resolution. Try a lower setting if motion is choppy. Daylight, Twilight, device names and packet glow are adjustable. The browser remembers the settings locally when storage is available. They are separate from project files.
+
+![Office network diagram with device addresses](wiring.png)
+
 ## Build your own network
 
 Open [Sandbox](https://aaronwalker13.github.io/router-packet-transfer/#sandbox) from the introduction or **Examples → Sandbox**. Place a computer and a server, choose **Network cable**, then select the two devices. Open **Traffic** to choose endpoints and press **Run**. On a phone, use the library button at the left of the toolbar to add devices. **Use a starter network** adds a connected computer, gateway and web server in one undoable step. **Save** downloads your project as JSON.
@@ -59,7 +73,7 @@ The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows
 
 For the original floor plan, choose **Examples → Office network**.
 
-![Network Studio showing a redundant office network](studio.png)
+![Network Studio showing a redundant office network](office-view.jpg)
 
 ## Follow a packet across the office
 
@@ -117,7 +131,7 @@ Drag empty space to orbit, scroll to zoom, and switch between 3D and overhead vi
 
 - [engine.js](engine.js) uses the same discrete-event JavaScript engine for live and precomputed runs. It uses Dijkstra, one shared FIFO per bidirectional link, up to six simultaneous source and destination pairs and integer millisecond service times. Each message chooses its own path. Editing pauses playback and recalculates from time zero.
 - Computers and servers are endpoints. Switches and routers both forward packets using the same model. The editor supports up to 40 devices, 100 links and 100 exchanges per stream. IPv4 addresses and service ports identify simulated messages. Routing uses the graph, without subnet rules, port filtering, retransmissions, TCP congestion control or real network traffic. A dropped message ends that exchange.
-- [scene.js](scene.js) uses the included Three.js library for hardware, camera, cables and packets. A simplified canvas editor works without WebGL. [studio.js](studio.js) controls editing, project files and playback.
+- [scene.js](scene.js) uses the included Three.js library for hardware, cables and packets. [graphics.js](graphics.js) provides lighting, materials and the walkthrough camera. [blueprint.js](blueprint.js) draws the 2D editor. [studio.js](studio.js) controls editing, project files and playback.
 - Run `node engine.test.cjs` with Node.js to compare every routing lab event against the native fixtures, including both failure scenarios. The C++ program and exported data remain independent of Studio projects.
 
 The original [four-router replay](replay.html) is available from **Classic replay** in the library.

@@ -200,9 +200,16 @@ function studioHardware(T,block,alloy,glow){
       box(steel,side*1.24,.32,0,.12,.66,1.58);
       box(black,side*1.24,.04,0,.19,.08,1.75);
     }
-    box(0x234963,0,.39,1.06,.8,.16,.76);
-    box(dark,0,.73,1.4,.86,.86,.16);
-    box(steel,0,.2,1.06,.14,.35,.14);
+    box(0x234963,0,.44,1.12,.84,.15,.79);
+    box(dark,0,.85,1.49,.88,.9,.14);
+    for(let i=0;i<7;i++)box(0x375e73,0,.65+i*.085,1.57,.71,.052,.018);
+    box(steel,0,.25,1.12,.14,.35,.14);
+    for(const s of [-1,1]){
+      box(dark,s*.46,.59,1.12,.07,.37,.09);
+      box(steel,s*.46,.8,1.12,.09,.07,.49);
+      box(dark,0,.085,1.12,.91,.052,.07,false,s*.78);
+      for(const k of [-1,1])box(dark,s*.31,.06,1.12+k*.31,.116,.108,.074);
+    }
     return finish();
   }
   function rotor(){
@@ -240,5 +247,5 @@ function studioHardware(T,block,alloy,glow){
     }
     return finish();
   }
-  return {room,desk,rotor,circuitry,areas,zone,raceway};
+  return {room,desk,rotor,circuitry,areas,zone,raceway,kit};
 }

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="welcome.css">
 <link rel="stylesheet" href="labs.css">
 <link rel="stylesheet" href="operations.css">
+<link rel="stylesheet" href="graphics.css">
 </head>
 <body>
 <header>
@@ -61,7 +62,9 @@
       <button id="undo" data-icon="undo" title="Undo (Ctrl Z)"></button>
       <button id="redo" data-icon="redo" title="Redo (Ctrl Y)"></button>
       <i></i>
-      <button id="view" data-icon="cube" title="Switch to overhead view">3D</button>
+      <select id="displayMode" aria-label="Viewing mode">
+        <option>Simulation</option><option>Blueprint</option><option>Immersive</option>
+      </select>
       <button id="showPanel" data-icon="settings" title="Inspector"></button>
     </div>
     <div id="sceneTools">
@@ -70,9 +73,31 @@
       <button id="metricsButton" data-icon="chart" title="Performance dashboard">Dashboard</button>
     </div>
     <div id="camera">
+      <button id="graphicsButton" data-icon="adjust" title="Graphics settings" aria-expanded="false" aria-controls="graphics"></button>
+      <button id="view" data-icon="cube" title="Switch to overhead view"></button>
       <button id="zoomIn" data-icon="plus" title="Zoom in"></button>
       <button id="zoomOut" data-icon="minus" title="Zoom out"></button>
       <button id="fit" data-icon="fit" title="Reset camera"></button>
+    </div>
+    <section id="graphics" hidden aria-label="Graphics settings">
+      <div class="heading"><h2>Graphics</h2><button id="closeGraphics" title="Close settings" data-icon="close"></button></div>
+      <label>Quality<select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label>
+      <p id="qualityNote"></p>
+      <label>Lighting<select id="lighting"><option>Daylight</option><option selected>Twilight</option></select></label>
+      <label><input type="checkbox" id="showLabels" checked> Show device names</label>
+      <label><input type="checkbox" id="showGlow" checked> Packet glow</label>
+    </section>
+    <div id="walk" hidden>
+      <div id="walkPlaces"><select id="places" aria-label="Walkthrough location"></select>
+        <button id="leaveWalk" data-icon="close" title="Return to Simulation">Exit</button>
+      </div>
+      <div id="walkHint">Drag to look · WASD to walk · Esc to exit</div>
+      <div id="walkPad" aria-label="Walk controls">
+        <button data-walk="w" title="Walk forward" data-icon="right"></button>
+        <button data-walk="a" title="Step left" data-icon="left"></button>
+        <button data-walk="s" title="Walk backward" data-icon="right"></button>
+        <button data-walk="d" title="Step right" data-icon="right"></button>
+      </div>
     </div>
     <div id="journey" hidden>
       <button id="traceFirst" data-icon="play">Trace packet 1</button>
@@ -261,6 +286,8 @@
 <script src="engine.js"></script>
 <script src="campus.js"></script>
 <script src="rooms.js"></script>
+<script src="graphics.js"></script>
+<script src="blueprint.js"></script>
 <script src="scene.js"></script>
 <script src="studio.js"></script>
 <script src="incidents.js"></script>

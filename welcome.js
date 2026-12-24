@@ -167,5 +167,5 @@
   const topic=Object.hasOwn(IncidentLibrary.titles,lesson)?lesson:undefined;
   if(section==='#soc')openOperations(lesson==='fiber'?'fiber':topic);
   else if(section==='#security')openSecurity(topic);
-  else if(!$('rememberSkip').checked&&!['#studio','#sandbox'].includes(location.hash))open();
+  else if(!$('rememberSkip').checked&&!['#studio','#sandbox','#walk','#blueprint'].includes(location.hash))open();
 })();

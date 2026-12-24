@@ -1,0 +1,57 @@
+﻿#scene{background:radial-gradient(ellipse at 50% 42%,#193850,#0b1622 78%)}
+#scene.sunlit{background:radial-gradient(ellipse at 50% 42%,#43657a,#142330 88%)}
+#scene[data-mode=Immersive]{background:linear-gradient(#08142b,#304f76 45%,#17283c 60%,#081523)}
+#scene[data-mode=Immersive].sunlit{background:linear-gradient(#639adc,#c5eaff 48%,#65778f 60%,#152537)}
+#blueprint{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#scene[data-mode=Blueprint]>*{display:none!important}
+#scene[data-mode=Blueprint] #blueprint{display:block!important}
+#displayMode{width:119px;background:#173943;border-color:#396771;color:#8cf1d6;font-size:13px;font-weight:600}
+#camera #view{font-size:0;gap:0}
+#graphics{position:absolute;right:68px;top:72px;z-index:5;width:min(272px,calc(100% - 84px));background:#122231fa;box-shadow:0 12px 42px #050b1388;border:1px solid #426078;border-radius:10px;padding:13px 16px}
+#graphics label{display:flex;align-items:center;gap:8px;margin:10px 0}
+#graphics label select{margin-left:auto;width:60%}
+#graphics input{margin:0;width:16px;height:16px}
+#graphics p{margin:6px 0 12px;font-size:12px}
+#workspace:has(#scene[data-mode=Blueprint]) :is(#tour,#view),#workspace:has(#scene[data-mode=Immersive]) :is(#tour,#view,#zoomIn,#zoomOut,#journey,#buildStart,#counts,.legend){display:none!important}
+#walkPlaces,#walkPad,#walkHint{position:absolute;z-index:3;border:1px solid #3c5a6e;background:#102031ed;border-radius:9px;display:flex;gap:4px;align-items:center;padding:5px;font-size:13px}
+#walkPlaces{top:74px;left:16px;max-width:calc(100% - 88px)}
+#places{max-width:210px}
+#walkHint{bottom:18px;left:16px;padding:9px 12px;color:var(--dim)}
+#walkPad{right:16px;bottom:48px;display:grid;grid-template-columns:repeat(3,36px);background:transparent;border:none}
+#walkPad button{touch-action:none;background:#182f45ee;border:1px solid #456478;user-select:none}
+#walkPad button:active{background:#2c6a66}
+[data-walk=w]{grid-column:2}
+[data-walk=a]{grid-column:1}
+[data-walk=w] svg{transform:rotate(-90deg)}
+[data-walk=s] svg{transform:rotate(90deg)}
+#bar,#camera,#sceneTools{z-index:3}
+#workspace:has(#scene[data-mode=Immersive]) #hint{bottom:125px}
+@media(max-width:1320px){
+ #sceneTools button{font-size:0;gap:0;padding:6px}
+ #bar{left:7px}#sceneTools{right:7px}
+}
+@media(max-width:1100px){
+ #sceneTools{top:auto;bottom:38px;right:7px}
+ #journey{bottom:88px}
+ #camera{top:69px;right:7px}
+ #walkPad{bottom:88px;right:6px}
+ #walkPlaces{left:7px;top:65px}
+ #walkHint{bottom:8px;left:7px;font-size:11px}
+}
+@media(max-width:600px){
+ #camera{top:63px;display:grid}
+ #displayMode{width:105px;font-size:12px;padding:5px}
+ #bar{max-width:calc(100% - 14px)}
+ #bar button{min-width:26px}
+ #bar i{display:none}
+ #journey{top:61px;bottom:auto}
+ #sceneTools{bottom:33px}
+ #graphics{right:55px;top:62px;width:min(260px,calc(100% - 64px))}
+ #walkPlaces{font-size:12px;max-width:calc(100% - 64px)}
+ #walkPlaces button{padding-inline:6px}
+ #walkPad{bottom:83px}
+ #walkHint{max-width:calc(100% - 110px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:690px){#graphics{top:52px;max-height:calc(100% - 58px);overflow:auto}}
+@media(pointer:coarse){#walkHint{display:none}}
+
