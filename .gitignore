@@ -5,3 +5,7 @@
 *.o
 /router
 /.zig-cache/
+/build/
+/PacketVerse.zip
+/assets/images/mobile3d.png
+/assets/images/preview.png

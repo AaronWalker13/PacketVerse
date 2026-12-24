@@ -1,6 +1,6 @@
 ﻿const assert=require('node:assert/strict');
-const E=require('./engine.js');
-const source=require('node:fs').readFileSync(__dirname+'/routes.js','utf8');
+const E=require('../js/engine.js');
+const source=require('node:fs').readFileSync(__dirname+'/../js/routes.js','utf8');
 const native=Function(source+';return simulation')();
 for(let i=0;i<3;i++){
   const p=E.example('lab');
@@ -134,7 +134,7 @@ campus.nodes[0].floor=3;
 assert.throws(()=>E.validate(campus));
 console.log('Passed campus timing, floor validation and fiber exercise checks.');
 
-const securityScenario=require('./security.js');
+const securityScenario=require('../js/security.js');
 const sandbox=E.example('sandbox');
 assert.deepEqual(E.run(sandbox),[]);
 const starter=E.example('starter');
@@ -160,7 +160,7 @@ for(const [mode,received,drops,filtered] of [['normal',8,0,0],['incident',1,50,0
 }
 console.log('Passed Sandbox, overload, filtering, relay and identity check scenarios.');
 
-const {createAlertMonitor,buildTrainingReplay}=require('./operations.js');
+const {createAlertMonitor,buildTrainingReplay}=require('../js/operations.js');
 const replayCase=(topic,responded)=>buildTrainingReplay(E,securityScenario,topic,responded);
 for(const topic of ['ddos','relay','fiber']){
   for(const responded of [false,true]){
@@ -195,7 +195,7 @@ activeSession.toggle('3-4');
 assert.equal(observe(activeSession.events,9).get('link-3-4').down,false);
 console.log('Passed Operations Center evidence, response, rewind and live alert checks.');
 
-const library=require('./incidents.js');
+const library=require('../js/incidents.js');
 const subjects=['ip','bgp','arp','syn','vlan','smurf','ping','dns','sniff','scan','session','twin','deauth'];
 assert.deepEqual(Object.keys(library.cases).sort(),[...subjects].sort());
 assert.deepEqual(Object.values(library.groups).flat().sort(),[...subjects,'relay','ddos'].sort());

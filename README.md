@@ -2,7 +2,23 @@
 
 [Watch the introduction](https://aaronwalker13.github.io/router-packet-transfer/) or [go straight to the simulator](https://aaronwalker13.github.io/router-packet-transfer/#studio). For offline use, extract the full project and open [index.html](index.html). No build, web server or installed packages are needed.
 
-![Understanding Network Engineering opening screen](intro.png)
+![Understanding Network Engineering opening screen](assets/images/intro.png)
+
+## Project layout
+
+Keep the extracted folders together. Open `index.html` for Studio or `replay.html` for the classic simulation. Both pages load local files directly.
+
+| Folder | Contents |
+| --- | --- |
+| `assets/images/` | Documentation screenshots |
+| `assets/models/`, `assets/textures/` | Reserved for future 3D assets |
+| `css/`, `js/` | Stylesheets, browser code and the classic replay data |
+| `vendor/` | Three.js and its license |
+| `src/`, `tests/` | C++ source and Node.js tests |
+| `build/` | Local compiler output |
+| `scripts/` | Offline packaging script |
+
+Run `node tests/paths.test.cjs` to check local links and `node tests/engine.test.cjs` to check the simulations. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
 
 ## Understanding Network Engineering
 
@@ -16,11 +32,11 @@ The viewing mode selector above the workspace keeps the same project and timelin
 - [Blueprint](https://aaronwalker13.github.io/router-packet-transfer/#blueprint) opens the editable diagram. Place and move devices, connect them and watch the packets cross the links. Campus floors are separated on the diagram. On smaller screens the diagram rotates to fit. Blueprint works without WebGL.
 - [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) starts upstairs on campus. Drag to look around. Walk with **W A S D** or the on-screen arrows. The keyboard arrow keys turn the camera. Use the location menu to change floors, visit the data center or jump to equipment. **Exit** or **Escape** returns to Simulation. The walkthrough has basic movement boundaries and uses location jumps between buildings and floors.
 
-![The upstairs workstation shows current simulation totals on its monitor](walkthrough.jpg)
+![The upstairs workstation shows current simulation totals on its monitor](assets/images/walkthrough.jpg)
 
 Open **Graphics settings** with the sliders icon at the right edge of the workspace. Low reduces rendering resolution. Medium adds room lights and textured flooring. High adds shadows and rack wiring. Ultra increases shadow and display resolution. Try a lower setting if motion is choppy. Daylight, Twilight, device names and packet glow are adjustable. The browser remembers the settings locally when storage is available. They are separate from project files.
 
-![Office network diagram with device addresses](wiring.png)
+![Office network diagram with device addresses](assets/images/wiring.png)
 
 ## Build your own network
 
@@ -35,7 +51,7 @@ Open the [Security lab](https://aaronwalker13.github.io/router-packet-transfer/#
 
 The lesson picker groups 15 topics. Use the arrows to move between them. The 13 additional scenarios below are scripted visual explanations. A numbered marker can summarize a group of events. Red marks the observation under investigation, including events the defense rejects. Dotted paths show wireless communication or passive visibility. Times and results are illustrative.
 
-![Two Wi-Fi access points and a laptop in the Evil twin lesson](wireless.png)
+![Two Wi-Fi access points and a laptop in the Evil twin lesson](assets/images/wireless.png)
 
 | Area | Open a lesson | What to compare |
 | --- | --- | --- |
@@ -59,7 +75,7 @@ Open the [Operations center](https://aaronwalker13.github.io/router-packet-trans
 
 Filter the 16 cases by topic, or open [BGP hijacking](https://aaronwalker13.github.io/router-packet-transfer/#soc/bgp) directly. Select a timestamp under the chart to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
 
-![Reviewing the restored campus fiber and comparing packet deliveries](operations.png)
+![Reviewing the restored campus fiber and comparing packet deliveries](assets/images/operations.png)
 
 To investigate your own simulation, start **Live** on the campus network and cut the cable from the IT router to the core switch. Select the alert count on the grid. Studio pauses while you review the events. Return to the paused run to restore the cable. After ending Live, select an alert and choose **Inspect in Studio** to open the inspector at the selected time.
 
@@ -69,17 +85,17 @@ Studio groups queue overflows, cable failures and missing routes observed throug
 
 The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.
 
-![Campus cutaway with the packet crossing the street](campus.png)
+![Campus cutaway with the packet crossing the street](assets/images/campus.png)
 
 For the original floor plan, choose **Examples → Office network**.
 
-![Network Studio showing a redundant office network](office-view.jpg)
+![Network Studio showing a redundant office network](assets/images/office-view.jpg)
 
 ## Follow a packet across the office
 
 Select **Trace packet 1** at the bottom of the Office scene. The room signs light up as the packet moves through the design studio, the IT department and the web server room. The inspector lists each hop. Select a step to pause there, or use the timeline. **Show all packets** restores the full network view. On small screens open the inspector from the right end of the toolbar.
 
-![Packet crossing the IT department on its way to the web server](journey.png)
+![Packet crossing the IT department on its way to the web server](assets/images/journey.png)
 
 The first packet in the standard Office reaches the web server at 16 ms. The trace uses the first exchange in your current simulation and hides other markers while they still compete for queue space. Try setting the Access switch to Router 01 cable to fail at 0 ms and trace again. The alternate route goes through Router 02. Room geometry and wall channels affect the cable drawing, while timing follows the configured links.
 
@@ -90,9 +106,9 @@ The first packet in the standard Office reaches the web server at 16 ms. The tra
 - Open **Dashboard** during live simulation or replay. Compare outcomes by stream, check the highest queue depth on each link and select a connection to inspect it. Utilization is transmitter busy time divided by elapsed time, excluding propagation. An interrupted transmission counts only until the cut.
 - Select a cable to change its medium. Blue jackets represent copper Ethernet and orange jackets represent fiber. Capacity and propagation delay are independent controls. Port numbers follow connection order. Hardware, ports and room furniture are visual models, without physical connector limits or simulated electrical behavior.
 
-![Router interior showing shared buffers](interior.png)
+![Router interior showing shared buffers](assets/images/interior.png)
 
-![Per-stream results and cable utilization at 19 ms](dashboard.png)
+![Per-stream results and cable utilization at 19 ms](assets/images/dashboard.png)
 
 ## Try a live outage
 
@@ -113,7 +129,7 @@ Choose a device and edit its unique IPv4 address. Older v1 projects receive addr
 | ICMP | Echo request and reply | Reply arrives at source |
 | TCP | SYN, SYN-ACK, ACK, one data message and data ACK | Final ACK arrives at source |
 
-![TCP reply moving through the network and its message inspector](track.png)
+![TCP reply moving through the network and its message inspector](assets/images/track.png)
 
 For ICMP and TCP the statistics count completed and failed exchanges. Duration includes every message, and throughput counts completions per simulated second. The other modes count individual packets.
 
@@ -129,10 +145,10 @@ Drag empty space to orbit, scroll to zoom, and switch between 3D and overhead vi
 
 ## How Studio works
 
-- [engine.js](engine.js) uses the same discrete-event JavaScript engine for live and precomputed runs. It uses Dijkstra, one shared FIFO per bidirectional link, up to six simultaneous source and destination pairs and integer millisecond service times. Each message chooses its own path. Editing pauses playback and recalculates from time zero.
+- [engine.js](js/engine.js) uses the same discrete-event JavaScript engine for live and precomputed runs. It uses Dijkstra, one shared FIFO per bidirectional link, up to six simultaneous source and destination pairs and integer millisecond service times. Each message chooses its own path. Editing pauses playback and recalculates from time zero.
 - Computers and servers are endpoints. Switches and routers both forward packets using the same model. The editor supports up to 40 devices, 100 links and 100 exchanges per stream. IPv4 addresses and service ports identify simulated messages. Routing uses the graph, without subnet rules, port filtering, retransmissions, TCP congestion control or real network traffic. A dropped message ends that exchange.
-- [scene.js](scene.js) uses the included Three.js library for hardware, cables and packets. [graphics.js](graphics.js) provides lighting, materials and the walkthrough camera. [blueprint.js](blueprint.js) draws the 2D editor. [studio.js](studio.js) controls editing, project files and playback.
-- Run `node engine.test.cjs` with Node.js to compare every routing lab event against the native fixtures, including both failure scenarios. The C++ program and exported data remain independent of Studio projects.
+- [scene.js](js/scene.js) uses the included Three.js library for hardware, cables and packets. [graphics.js](js/graphics.js) provides lighting, materials and the walkthrough camera. [blueprint.js](js/blueprint.js) draws the 2D editor. [studio.js](js/studio.js) controls editing, project files and playback.
+- Run `node tests/engine.test.cjs` with Node.js to compare every routing lab event against the native fixtures, including both failure scenarios. The C++ program and exported data remain independent of Studio projects.
 
 The original [four-router replay](replay.html) is available from **Classic replay** in the library.
 
@@ -152,13 +168,13 @@ flowchart LR
 
 ## Watch the simulation
 
-Download the repository using **Code → Download ZIP**, extract it, and open [replay.html](replay.html) in a browser. Keep routes.js, network.js and three.min.js beside it. The replay needs no compiler, web server, or internet connection.
+Download the repository using **Code → Download ZIP**, extract it, and open [replay.html](replay.html) in a browser. Keep the extracted `js/` and `vendor/` directories alongside the page. The replay needs no compiler, web server, or internet connection.
 
-![3D replay at 4.99 ms](lab.png)
+![3D replay at 4.99 ms](assets/images/lab.png)
 
 **3D** opens by default when WebGL is available. Drag to orbit, scroll or use the zoom buttons, and click a gold packet number to follow it while it travels. Click the number again to stop following or use **Reset view** to restore the original camera. With the canvas focused, use the arrow keys to orbit, + and − to zoom, and Escape to reset. Small white pulses indicate active routes. Only numbered gold blocks represent packets.
 
-The 3D renderer uses a local copy of Three.js 0.160.1 under its [MIT license](three.LICENSE.txt). Browsers without WebGL open in Isometric view.
+The 3D renderer uses a local copy of Three.js 0.160.1 under its [MIT license](vendor/three.LICENSE.txt). Browsers without WebGL open in Isometric view.
 
 The **Isometric** view uses shaded SVG routers. Numbered gold packets travel between routers, and gold slots beside each Q count show waiting packets. Switch to **Flat** at any time to see the same instant in the original diagram.
 
@@ -166,7 +182,7 @@ Select **A–C fails at 5 ms**, pause, and drag the timeline from **4.99 ms to 5
 
 ## How it works
 
-- **Routing:** [router.cpp](router.cpp) runs Dijkstra at injection using base delay plus remaining transmitter time and FIFO wait. It skips full first hops when another route can accept the packet. Once assigned, a packet keeps its path.
+- **Routing:** [router.cpp](src/router.cpp) runs Dijkstra at injection using base delay plus remaining transmitter time and FIFO wait. It skips full first hops when another route can accept the packet. Once assigned, a packet keeps its path.
 - **Link model:** Each link has two waiting slots. Transmission takes 1,000 / capacity milliseconds, followed by propagation at the base delay. A transmitter can start another packet while the previous one propagates. The routing estimate excludes the new packet’s own transmission time; measured delivery includes it.
 - **Clock:** Each run injects 12 packets, one per millisecond. Within a tick, failures precede FIFO service, arrivals, and new injections. A failed link drops its waiting and in-flight packets. Packets already beyond that link continue.
 - **Replay:** C++ exports events. JavaScript reconstructs the network up to the selected timestamp and interpolates packet positions between events. Seeking backward does not rerun routing or change the outcome.
@@ -186,18 +202,20 @@ Mean delivery includes only successful packets. Throughput divides deliveries by
 With g++, clang++ or Zig on PATH, run from the project directory:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-.\router.exe --test
-.\router.exe --export
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Export
+.\build\router.exe --test
 Start-Process .\replay.html
 ```
+
+If you already have a local build, run `.\build.ps1 -ExportOnly` to refresh `js/routes.js`. The executable writes to its working directory, so the script runs the export from `js/`.
 
 ### Linux or macOS
 
 ```sh
-c++ -std=c++17 -Wall -Wextra router.cpp -o router
-./router --test
-./router --export
+mkdir -p build
+c++ -std=c++17 -Wall -Wextra src/router.cpp -o build/router
+./build/router --test
+(cd js && ../build/router --export)
 ```
 
 Open or refresh the local HTML file after exporting. Run the executable without arguments for a terminal-only trace. The five deterministic tests cover quiet routing, congestion and FIFO order, overflow, timed failure, and loss of both routes.
