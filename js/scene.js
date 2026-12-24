@@ -378,6 +378,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   function frame(){
     if(display==='Immersive'){
       if(shell)shell.userData.wall.visible=true;
+      shell?.userData.slideDoors?.(camera.position);
       for(const m of models.values())m.body.rotation.y=0;
       walk.aim(w,h);return;
     }

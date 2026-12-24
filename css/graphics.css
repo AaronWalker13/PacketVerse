@@ -53,5 +53,5 @@
  #walkHint{max-width:calc(100% - 110px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-height:690px){#graphics{top:52px;max-height:calc(100% - 58px);overflow:auto}}
-@media(pointer:coarse){#walkHint{display:none}}
+@media(pointer:coarse){#walkHint:not(.campusHint){display:none}}
 

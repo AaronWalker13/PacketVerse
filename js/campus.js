@@ -3,6 +3,32 @@ const Campus=(()=>{
   const height=5.35,areas=['Design studio · 2F','IT department · 1F','Data center'];
   function zone(n){return n.x>=4?2:n.floor===2?0:1}
   function level(n){return zone(n)===0?height:0}
+  // The gallery is outside the front cutaway. Its two landings are the only
+  // places where a walker can pass between the overlapping office floors.
+  const stairs={top:-10.1,bottom:-3.6,left:-11.85,right:-1.68,front:4.34,back:6.65};
+  const crossing={office:-.08,server:4.31,lo:2.19,hi:4.16};
+  function walkHeight(x,z,floor){
+    const s=stairs,c=crossing;
+    if(z>s.front-.33){
+      if(x<s.left+.62||x>s.right-.7||z>s.back-.27)return null;
+      if(z<s.front+.31){
+        if(floor===height&&x<=s.top-.22)return height;
+        if(floor===0&&x>=s.bottom+.22)return 0;
+        return null;
+      }
+      if(x<=s.top)return height;
+      if(x>=s.bottom)return 0;
+      return height*(s.bottom-x)/(s.bottom-s.top);
+    }
+    if(z< -1.79||(x< -10.54&&z<2.94)||x<s.left+.62||x>11.85)return null;
+    if(floor>0&&x>-.45)return null;
+    if(Math.abs(x+3.98)<.32&&(z<.18||z>2.49))return null;
+    if((Math.abs(x-c.office)<.3||Math.abs(x-c.server)<.3)&&(z<c.lo+.24||z>c.hi-.24))return null;
+    if(Math.abs(x-.46)<.64&&z>0&&z<2.57)return null;
+    if(Math.abs(x-3.68)<.4&&Math.abs(z-.2)<.47)return null;
+    if(Math.abs(x+.45)<.55&&z>3.85)return null;
+    return floor;
+  }
   function building(T,kit){
     const {box:b,group,finish}=kit();
     const rear=kit(),r=rear.box;
@@ -42,10 +68,10 @@ const Campus=(()=>{
     for(const x of [-11.9,-5.95,.05,4.2,8.1,12])b(steel,x,-1.12,4.73,.1,1.45,.05);
     for(const x of [.3,3.85])b(0x73838b,x,-.035,0,.73,.21,9.38);
     b(0x263342,2,-.085,0,2.91,.14,9.4);
-    for(let i=-4;i<5;i++)b(0xd5dbcd,2,.004,i,.074,.013,.49);
-    for(let i=0;i<6;i++)b(0xb3c0c3,.91+i*.43,.007,2.9,.23,.02,.95);
+    for(let i=-4;i<3;i++)b(0xd5dbcd,2,.004,i,.074,.013,.49);
+    for(let i=0;i<6;i++)b(0xe1e8df,.91+i*.43,.007,3.19,.23,.02,1.55);
     for(const x of [.38,3.72]){
-      for(const z of [-3.6,.3,3.94]){
+      for(const z of [-3.6,.3,4.22]){
         b(ink,x,.46,z,.16,.91,.16);
         b(warm,x,.82,z,.18,.14,.18,true);
       }
@@ -118,7 +144,7 @@ const Campus=(()=>{
       b(steel,-.09,floor+4.94,0,.20,.20,8.42);
       for(let i=0;i<4;i++){
         b(steel,-11.87,floor+2.46,-2.48+i*1.68,.091,4.98,.079);
-        b(steel,-.07,floor+2.46,-2.48+i*1.68,.091,4.98,.079);
+        if(high||i<3)b(steel,-.07,floor+2.46,-2.48+i*1.68,.091,4.98,.079);
       }
       for(const x of [-11.9,-.08]){
         for(const z of [-4.16,4.2]){
@@ -151,8 +177,9 @@ const Campus=(()=>{
     for(let i=0;i<3;i++)r([mint,warm,cyan][i],8.25,4.13+i*.13,-1.8,7.87,.056,.076,true);
     for(const x of [4.31,12.15]){
       r(0x324e61,x,2.63,-2,.24,5.31,4.52);
-      b(steel,x,.43,2.27,.17,.84,4.24);
-      b(cyan,x,.88,2.27,.14,.055,4.25,true);
+      const end=x===crossing.server?crossing.lo:4.39;
+      b(steel,x,.43,(end+.15)/2,.17,.84,end-.15);
+      b(cyan,x,.88,(end+.15)/2,.14,.055,end-.15,true);
     }
     b(ink,8.22,.036,4.23,7.95,.09,.21);
     b(cyan,8.22,.09,4.23,7.85,.058,.064,true);
@@ -200,5 +227,5 @@ const Campus=(()=>{
     points.push(b);
     return new T.CatmullRomCurve3(points,false,'catmullrom',.27);
   }
-  return {building,level,areas,zone,channel};
+  return {building,level,areas,zone,channel,height,stairs,crossing,walkHeight};
 })();

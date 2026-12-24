@@ -18,7 +18,7 @@ Keep the extracted folders together. Open `index.html` for Studio or `replay.htm
 | `build/` | Local compiler output |
 | `scripts/` | Offline packaging script |
 
-Run `node tests/paths.test.cjs` to check local links and `node tests/engine.test.cjs` to check the simulations. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
+Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations and `node tests/walk.test.cjs` to test the campus round trip. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
 
 ## Understanding Network Engineering
 
@@ -30,7 +30,13 @@ The viewing mode selector above the workspace keeps the same project and timelin
 
 - [Simulation](https://aaronwalker13.github.io/router-packet-transfer/#studio) opens the 3D cutaway. Choose **Examples → Office network** to see the furnished design studio, IT department and server room. Select **Trace packet 1** to follow the route through the building.
 - [Blueprint](https://aaronwalker13.github.io/router-packet-transfer/#blueprint) opens the editable diagram. Place and move devices, connect them and watch the packets cross the links. Campus floors are separated on the diagram. On smaller screens the diagram rotates to fit. Blueprint works without WebGL.
-- [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) starts upstairs on campus. Drag to look around. Walk with **W A S D** or the on-screen arrows. The keyboard arrow keys turn the camera. Use the location menu to change floors, visit the data center or jump to equipment. **Exit** or **Escape** returns to Simulation. The walkthrough has basic movement boundaries and uses location jumps between buildings and floors.
+- [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) opens on the second-floor landing. Drag to look around or turn with the keyboard arrow keys. Walk with **W A S D** or the on-screen arrows. The location menu offers shortcuts to both landings, rooms and equipment. **Exit** or **Escape** returns to Simulation.
+
+### Walk from the studio to the data center
+
+From the starting view, hold **W** to descend the stairs. At the green **IT / EXIT** sign, step left with **A** until you face the street. Walk forward with **W** through the automatic glass door, across the striped crossing and through the blue entrance. Turn left to see the server racks. To return, follow the crossing back to IT and look for the amber **STAIRS** sign.
+
+![Illuminated stairs from the second-floor studio to the IT department](assets/images/stairs.jpg)
 
 ![The upstairs workstation shows current simulation totals on its monitor](assets/images/walkthrough.jpg)
 
