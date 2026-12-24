@@ -227,3 +227,37 @@ input:disabled,select:disabled{opacity:.75}
 }
 @media(max-width:390px){#camera{top:60px;display:grid}}
 
+
+.roomName{position:absolute;pointer-events:none;transform:translate(-50%,-50%);text-align:center;background:#142435f5;padding:4px 9px;font-size:12px;font-weight:650;color:#f1f8ff;white-space:nowrap;border-radius:4px;box-shadow:0 3px 7px #03091166}
+.roomName.lit{color:#281c00;background:var(--gold)}
+#journey{position:absolute;left:50%;transform:translateX(-50%);bottom:42px;display:flex;gap:8px;align-items:center;max-width:96%;width:max-content;font-size:13px;background:#0b1725f5;border:1px solid #486476;padding:4px;border-radius:9px}
+#traceFirst{color:var(--gold);white-space:nowrap;flex:none}
+#leg{padding-right:8px;color:var(--dim);text-align:center}
+#steps{display:grid;gap:5px}
+#steps button{display:block;text-align:left;overflow-wrap:anywhere}
+#steps small{display:block;color:var(--dim)}
+#steps button.past{color:var(--mint)}
+#steps button.current{border-color:var(--gold);color:var(--gold);background:#372f21}
+#workspace:has(#cutaway:not([hidden])) :is(#journey,.roomName){display:none!important}
+#workspace:has(#journey:not([hidden])) #hint{bottom:100px}
+@media(max-width:970px){
+ #journey{bottom:88px;font-size:12px}
+ .roomName{font-size:10px;padding:3px 5px}
+ #workspace:has(#journey:not([hidden])) #hint{bottom:158px}
+}
+@media(max-width:600px){
+ #journey{bottom:82px;gap:0;font-size:11px}
+ #journey button{padding:4px}
+ #leg{padding-inline:4px}
+ .roomName{font-size:10px}
+}
+
+
+#leg{overflow-wrap:anywhere}
+#journey{max-width:calc(100% - 20px)}
+@media(max-width:600px){
+ #journey{top:60px;bottom:auto;max-width:calc(100% - 66px);left:7px;transform:none}
+ #journey #leg{max-height:48px;overflow:auto}
+ #scene .roomName{font-size:10px}
+}
+

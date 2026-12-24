@@ -20,6 +20,121 @@ function studioHardware(T,block,alloy,glow){
     return {box,group,finish};
   }
   const dark=0x142438,black=0x06121e,steel=0x536d82,mint=0x55eaca,ice=0x7bd5ff;
+  // One floor plan drives both the partitions and the cable raceways.
+  const partition=3.24, crossing=1.65;
+  const areas=['Design studio','IT department','Web server room'];
+  const zone=x=>x < -partition?0:x > partition?2:1;
+  function raceway(start,end){
+    if(zone(start.x)===zone(end.x))return null;
+    const sign=Math.sign(end.x-start.x);
+    const lane=(start.z+end.z<0?-1:1)*crossing;
+    const walls=[-partition,partition].filter(x=>(x-start.x)*(x-end.x)<0);
+    if(sign<0)walls.reverse();
+    const points=[start];
+    for(const x of walls){
+      const before=Math.min(.6,Math.abs(start.x-x)*.45);
+      const after=Math.min(.6,Math.abs(end.x-x)*.45);
+      points.push(new T.Vector3(x-sign*before,.14,lane),new T.Vector3(x,.14,lane),
+        new T.Vector3(x+sign*after,.14,lane));
+    }
+    points.push(end);
+    return new T.CatmullRomCurve3(points);
+  }
+  function officePlan(box,b,x,z){
+    // Wood in the studio, carpet in IT and raised steel tiles in the equipment room.
+    const width=x-partition,mid=partition+width/2;
+    const warm=0xffbf72,slate=0x334755;
+    for(let j=0;j<2*z/.41;j++){
+      const zz=-z+.20+j*.41;
+      box([0x895e48,0x976e52,0xa17b5d,0x8f6951][j%4],-mid,.005,zz,width,.018,.39);
+      for(let k=0;k<width-1;k+=2.36)box(0x352c29,-x+k+.4+(j%3)*.5,.016,zz,.018,.008,.39);
+    }
+    for(let j=0;j<2*z/1.12;j++){
+      const zz=-z+.55+j*1.12;
+      if(zz>z-.4)break;
+      for(let i=0;i<6;i++)box((i+j)%2?0x324b51:0x2f464b,-partition+(i+.5)*partition/3,.004,zz,partition/3-.015,.018,1.1);
+      for(let i=0;i<5;i++)box((i+j)%2?0x283f55:0x2b445a,partition+(i+.5)*width/5,.004,zz,width/5-.025,.018,1.09);
+    }
+    for(const side of [-1,1]){
+      const xx=side*partition,accent=side<0?warm:ice;
+      // Three wall sections leave two open passages. Recessed channels carry cables.
+      for(const [lo,hi] of [[-z,-crossing-.68],[-crossing+.68,crossing-.68],[crossing+.68,z]]){
+        const c=(lo+hi)/2,len=hi-lo;
+        const h=c<0?2.65:c===0?1.55:1.1;
+        box(0xa6bac7,xx,h/2,c,.18,h,len);
+        box(steel,xx,.1,c,.24,.19,len);
+        box(0xd5e8eb,xx,h,c,.24,.09,len);
+        for(const edge of [lo,hi]){
+          box(dark,xx,h*.5,edge,.25,h+.07,.105);
+          box(accent,xx,h-.18,edge,.26,.1,.115,true);
+        }
+        if(c<0){
+          for(const face of [-1,1]){
+            box(0x25506a,xx+face*.10,1.67,c,.04,1.24,len-.33);
+            box(0x72bcd7,xx+face*.126,2.13,c,.012,.045,len-.38,true);
+            box(steel,xx+face*.12,1.65,c,.05,1.29,.06);
+          }
+        }
+      }
+      for(const zz of [-crossing,crossing]){
+        box(black,xx,.03,zz,1.45,.055,.54);
+        for(const i of [-1,1])box(accent,xx,.075,zz+i*.25,1.44,.035,.04,true);
+      }
+      box(slate,side*x,.49,0,.2,.98,2*z);
+      box(steel,side*x,1,0,.25,.08,2*z);
+      for(let j=-z;j<z;j+=2)box(black,side*x,.54,j,.23,1.1,.09);
+    }
+    // A low cutaway edge keeps front-row equipment visible.
+    for(const [cx,w,color] of [[-mid,width,warm],[0,partition*2,mint],[mid,width,ice]]){
+      box(0x40566d,cx,.22,z,w,.44,.16);
+      box(color,cx,.46,z,w-.08,.065,.175,true);
+    }
+    // Storage and potted foliage at the studio window.
+    b(0xb78c64,-mid,.52,-z+.42,width-1.8,1,.88);
+    for(let j=0;j<4;j++){
+      const xx=-mid-1.32+j*.88;
+      b(0x785344,xx,.53,-z+.88,.83,.88,.04);
+      b(steel,xx,.75,-z+.92,.24,.06,.05);
+    }
+    for(const xx of [-x+.57,-partition-.56]){
+      b(0xd6c7b4,xx,.4,-z+.72,.68,.8,.66);
+      for(let j=0;j<13;j++)b(j%2?0x49b786:0x176448,xx,1.3,-z+.72,.19,1.35,.28,false,j*1.3,(j%5-2)*.34);
+    }
+    // IT bench, two monitoring displays and a wall-mounted patch panel.
+    b(0x847362,0,.94,-z+.72,5.5,.16,1.32);
+    for(const side of [-1,1]){
+      b(steel,side*2.53,.46,-z+.72,.16,.92,1.23);
+      const xx=side*1.12;
+      b(black,xx,1.33,-z+.62,.14,.66,.1);
+      b(dark,xx,1.85,-z+.6,2.03,1.23,.15);
+      b(0x092638,xx,1.85,-z+.69,1.9,1.08,.04,true);
+      for(let i=0;i<10;i++){
+        const h=.17+(i*(side+4)%9)*.074;
+        b(side<0?mint:ice,xx-.78+i*.17,1.43+h/2,-z+.73,.11,h,.02,true);
+      }
+      b(black,xx,1.045,-z+1.15,1.21,.055,.35);
+    }
+    b(dark,0,2.99,-z+.02,5.48,.62,.22);
+    for(let i=0;i<28;i++){
+      b(steel,-2.48+i*.184,3,-z+.15,.143,.31,.065);
+      b(i%3?mint:ice,-2.48+i*.184,3.09,-z+.19,.081,.05,.03,true);
+    }
+    // Dedicated equipment cabinets, plenum vents and overhead fiber ladder.
+    for(let i=0;i<4;i++){
+      const xx=partition+.76+i*1.35;
+      b(black,xx,1.54,-z+.42,1.26,3.08,1.09);
+      for(let j=0;j<8;j++){
+        const y=.28+.35*j;
+        b(0x435c72,xx,y,-z+1,.99,.29,.06);
+        b(dark,xx-.08,y,-z+1.04,.71,.18,.03);
+        b(j%3?ice:mint,xx+.36,y,-z+1.04,.1,.055,.04,true);
+      }
+      b(ice,xx,2.99,-z+1,1,.046,.04,true);
+    }
+    for(let i=0;i<3;i++)b([ice,warm,mint][i],mid,3.32+i*.1,-z+.8,width,.064,.065,true);
+    for(let i=0;i<10;i++)b(steel,partition+.34+i*.55,3.4,-z+.89,.055,.41,.08);
+    for(let i=-z+1.4;i<z-.28;i+=.16)box(black,x-.48,.023,i,.43,.024,.072);
+  }
   function room(p){
     const {box,group,finish}=kit();
     const office=p.environment==='Office';
@@ -49,18 +164,9 @@ function studioHardware(T,block,alloy,glow){
       }
       for(let i=-x;i<=x;i+=2.25)b(dark,i,2.1,-z-.09,.11,3,.15);
       for(const y of [.85,2.7,3.48])b(steel,0,y,-z-.08,2*x,.09,.17);
-      for(const side of [-1,1]){
-        const xx=side*(x-1);
-        b(0xc7d1ce,xx,.39,-z+.8,.75,.8,.75);
-        for(let j=0;j<17;j++)b(j%2?0x3fba87:0x197b66,xx,1.26,-z+.8,.16,1.4,.26,false,j*1.3,(j%5-2)*.35);
-      }
-      for(const xx of [-3.8,0,3.8]){
-        b(0x875943,xx,.79,-z+.46,3.45,.15,1);
-        for(const side of [-1,1])b(black,xx+side*1.53,.38,-z+.46,.09,.76,.86);
-        b(dark,xx,1.28,-z+.4,1.16,.76,.1);
-        b(0x256588,xx,1.28,-z+.46,1.06,.65,.03,true);
-        for(let j=0;j<4;j++)b(j===2?mint:ice,xx-.14,1.45-.1*j,-z+.49,.51+.12*(j%2),.036,.018,true);
-      }
+      b(0x263946,(x-partition)/2,1.85,-z+.005,x+partition,3.75,.06);
+      officePlan(box,b,x,z);
+      group.userData.anchors=[-(x+partition)/2,0,(x+partition)/2].map(xx=>new T.Vector3(xx,3.63,-z+.14));
     }else{
       for(let i=-x+.96;i<x-.54;i+=1.75){
         b(black,i,1.65,-z+.21,1.62,3.30,1.1);
@@ -133,5 +239,5 @@ function studioHardware(T,block,alloy,glow){
     }
     return finish();
   }
-  return {room,desk,rotor,circuitry};
+  return {room,desk,rotor,circuitry,areas,zone,raceway};
 }

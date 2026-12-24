@@ -109,3 +109,14 @@ assert(overlap.some(e=>e.id===2&&e.type==='start'&&e.t===4));
 shared.links[0].limit=0;
 assert(E.run(shared).some(e=>e.id===2&&e.type==='drop'));
 console.log('Passed v2 migration, concurrent stream accounting and shared queue checks.');
+
+const office=E.example('office');
+const firstPacket=()=>E.run(office).filter(e=>e.id===1);
+assert.equal(office.nodes.find(n=>n.id===office.dst).name,'Web server');
+assert.deepEqual(firstPacket().find(e=>e.type==='route').detail,[1,2,3,5,8]);
+assert.equal(firstPacket().at(-1).t,16);
+office.links[1].fail=0;
+assert.deepEqual(firstPacket().find(e=>e.type==='route').detail,[1,2,4,5,8]);
+office.links[3].fail=0;
+assert.equal(firstPacket().at(-1).detail,'No route');
+console.log('Passed office web server walkthrough and alternate route checks.');

@@ -1,8 +1,16 @@
 ﻿# PacketVerse · Network Studio
 
-Open [index.html](index.html) with the project files together. The editor works offline without a build, server, or installed packages. It starts paused at 24.50 ms in an office with two routes from the Design PC to the file server. **Run** restarts traffic from zero. The lower play button resumes the timeline.
+Open [index.html](index.html) with the project files together. The editor works offline without a build, server, or installed packages. It starts paused at 24.50 ms in an office with two routes from the Design PC to the web server. **Run** restarts traffic from zero. The lower play button resumes the timeline.
 
 ![Network Studio showing a redundant office network](studio.png)
+
+## Follow a packet across the office
+
+Select **Trace packet 1** at the bottom of the Office scene. The room signs light up as the packet moves through the design studio, the IT department and the web server room. The inspector lists each hop. Select a step to pause there, or use the timeline. **Show all packets** restores the full network view. On small screens open the inspector from the right end of the toolbar.
+
+![Packet crossing the IT department on its way to the web server](journey.png)
+
+The first packet in the standard Office reaches the web server at 16 ms. The trace uses the first exchange in your current simulation and hides other markers while they still compete for queue space. Try setting the Access switch to Router 01 cable to fail at 0 ms and trace again. The alternate route goes through Router 02. Room geometry and wall channels affect the cable drawing, while timing follows the configured links.
 
 ## Explore v3
 

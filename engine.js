@@ -46,6 +46,7 @@ const Engine = (() => {
     if(id==='busy'){
       const p=example('office');
       p.name='Office at peak load';
+      p.dst=6;
       p.streams.push({src:7,dst:8,protocol:'TCP',port:443,count:8,spacing:5},
         {src:8,dst:1,protocol:'ICMP',port:8080,count:6,spacing:8});
       return p;
@@ -54,13 +55,13 @@ const Engine = (() => {
       office: {
         name:'Office network',
         nodes:[
-          ['Computer',-7,2.6,'Design PC'],['Switch',-4.3,0,'Access switch'],
-          ['Router',0,-3.5,'Router 01'],['Router',0,3.5,'Router 02'],
-          ['Switch',4.3,0,'Core switch'],['Server',7,-2.6,'File server'],
+          ['Computer',-7,2.6,'Design PC'],['Switch',-4.65,0,'Access switch'],
+          ['Router',0,-2.7,'Router 01'],['Router',0,2.7,'Router 02'],
+          ['Switch',4.65,0,'Core switch'],['Server',7,-2.6,'File server'],
           ['Computer',-7,-2.6,'Office PC'],['Server',7,2.6,'Web server']
         ],
         links:[[1,2,1,1000],[2,3,2,250],[3,5],[2,4,3,250],[4,5,3],[5,6,1,1000],[2,7],[5,8]],
-        dest:6
+        dest:8
       },
       lab:{
         name:'Routing lab', nodes:[['Router',-6,0,'A'],['Router',6,0,'B'],['Router',0,4,'C'],['Router',0,-4,'D']],

@@ -56,6 +56,7 @@ for(const [id,button] of [['library','Lib'],['panel','Panel']]){
 function pressed(el,on){el.setAttribute('aria-pressed',on)}
 function mode(next='select',from=null,keepPanel=false){
   if(live&&next!=='select')return;
+  endGuide();
   tool=next;first=from;
   pressed($('pointer'),next==='select');
   for(const id of ['wire','connect'])pressed($(id),next==='connect');
@@ -65,6 +66,46 @@ function mode(next='select',from=null,keepPanel=false){
   notice(next==='select'?'':next==='connect'?(first?'Select a second device':'Select two devices to connect'):'Select a spot for the '+next.toLowerCase(),0);
   draw();
 }
+// Follow the first exchange in the actual trace. Other packets still affect queues.
+let guide=false,guideEnd=0,steps=[];
+function endGuide(){
+  guide=false;
+  if(tab==='guide'){tab='properties';inspect()}
+}
+function updateJourney(){
+  const available=project.environment==='Office'&&!live&&tool==='select'&&project.dst;
+  $('journey').hidden=!available||!events.length;
+  if(!available||!events.length)return;
+  $('endTrace').hidden=!guide;
+  const e=snapshot.records.get(1)?.event;
+  const f=snapshot.flights.get(1);
+  if(!guide){
+    $('leg').textContent=name(project.src)+' → '+name(project.dst);
+  }else{
+    const label=f?name(f.from)+' → '+name(f.to):
+      e?.type==='deliver'?'Delivered to '+name(e.detail.at(-1)):
+      e?.type==='drop'?'Dropped · '+describe(e.detail):
+      e?.type==='queue'?'Waiting · '+describe(e.detail):'Trace stopped';
+    $('leg').textContent=label;
+    const active=steps.findLastIndex(step=>step.t<=time);
+    [...($('steps')?.children||[])].forEach((b,i)=>{
+      b.classList.toggle('current',i===active);
+      b.classList.toggle('past',i<active);
+    });
+  }
+  const button=guide?(time>=guideEnd?'Replay':playing?'Pause':'Resume'):'Trace packet 1';
+  if($('traceFirst').textContent!==button)$('traceFirst').innerHTML=icon(button==='Pause'?'pause':'play')+button;
+}
+$('traceFirst').onclick=()=>{
+  if(guide&&time<guideEnd){setPlay(!playing);updateJourney();return}
+  mode();view.reset();selected=null;
+  steps=events.filter(e=>e.id===1&&['start','queue','deliver','drop'].includes(e.type));
+  guideEnd=steps.at(-1)?.t??0;
+  guide=true;tab='guide';time=0;
+  if(!compact.matches)$('panel').classList.remove('closed');
+  inspect();draw();setPlay(guideEnd>0);
+};
+$('endTrace').onclick=()=>{endGuide();draw()};
 function setPlay(on){
   if(on&&tool!=='select')mode();
   playing=on&&(!!live||end>0);
@@ -73,17 +114,18 @@ function setPlay(on){
   $('play').setAttribute('aria-label',playing?'Pause':'Play');
   $('run').innerHTML=icon(playing?'pause':'play')+(playing?'Pause':live?'Resume':'Run');
   $('dashboardPlay').textContent=playing?'Pause':'Play';
+  if(guide)updateJourney();
   $('run').setAttribute('aria-label',playing?'Pause simulation':'Run simulation');
   if(live)liveStatus();
   if(playing){
-    if(!live&&time>=end)time=0;
+    if(!live&&time>=(guide?guideEnd:end))time=0;
     previous=performance.now();
     frame=requestAnimationFrame(advance);
   }
 }
 function advance(now){
-  const until=time+Math.max(0,now-previous)*Number($('speed').value)/180;
-  time=live?live.advance(until):Math.min(end,until);
+  const until=time+Math.max(0,now-previous)*Number($('speed').value)/(guide?480:180);
+  time=live?live.advance(until):Math.min(guide?guideEnd:end,until);
   previous=now;
   if(live){
     end=time;
@@ -91,10 +133,10 @@ function advance(now){
     chart();
   }
   draw();
-  if(!live&&time>=end)setPlay(false);
+  if(!live&&time>=(guide?guideEnd:end))setPlay(false);
   else frame=requestAnimationFrame(advance);
 }
-function seek(t){if(!live){setPlay(false);time=Math.max(0,Math.min(t,end));draw()}}
+function seek(t){if(!live){if(guide&&t>guideEnd)endGuide();setPlay(false);time=Math.max(0,Math.min(t,end));draw()}}
 function liveUI(){
   const on=!!live;
   document.body.classList.toggle('streaming',on);
@@ -166,6 +208,8 @@ function liveStatus(){
 function draw(){
   snapshot=Engine.snapshot(events,time);
   snapshot.time=time;
+  snapshot.guide=guide;
+  updateJourney();
   view.update(snapshot,selected,tool);
   const {delivered,lost,latency,queues,failed}=snapshot;
   $('clock').value=time.toFixed(2)+' ms';
@@ -201,7 +245,8 @@ function draw(){
   if($('dashboard').open)renderDashboard();
 }
 function refresh(){
-  tracking=null;
+  guide=false;tracking=null;
+  if(tab==='guide')tab='properties';
   if(tab==='packet')tab='properties';
   setPlay(false);
   events=Engine.run(project);
@@ -279,6 +324,7 @@ function move(id,pos){
   change(()=>Object.assign(node(id),pos));
 }
 function pick(kind,id,pos){
+  endGuide();
   if(kind==='packet'){
     tracking=id;tab='packet';
     view.follow(id);inspect();draw();
@@ -399,7 +445,21 @@ function inspect(){
     };
   }
   const n=node(selected),l=link(selected);
-  if(tab==='packet'){
+  if(tab==='guide'){
+    el('h2','Packet 1');
+    el('p','Select a step to pause there. Other packets still share the cables.');
+    const list=el('div');list.id='steps';
+    for(const e of steps){
+      const flight=e.type==='start'?Engine.snapshot(events,e.t).flights.get(1):null;
+      const heading=flight?name(flight.from)+' → '+name(flight.to):
+        e.type==='deliver'?'Delivered to '+name(e.detail.at(-1)):
+        (e.type==='queue'?'Queued · ':'Dropped · ')+describe(e.detail);
+      const b=action(heading,()=>seek(e.t),list);
+      const subtitle=flight?view.area(flight.to):e.type==='deliver'?view.area(e.detail.at(-1)):'';
+      el('small',e.t+' ms'+(subtitle?' · '+subtitle:''),b);
+    }
+    action('Show all packets',()=>{endGuide();draw()});
+  }else if(tab==='packet'){
     const s=Engine.streamFor(project,tracking);
     el('h2',s.protocol+' #'+tracking);
     el('p','This transfer has not started.').id='notSent';
@@ -497,8 +557,8 @@ function inspect(){
     for(const n of project.nodes)action(n.name,()=>pick('device',n.id));
   }
 }
-$('traffic').onclick=()=>{tab='traffic';view.follow(null);inspect();draw()};
-$('properties').onclick=()=>{tab='properties';view.follow(null);inspect();draw()};
+$('traffic').onclick=()=>{endGuide();tab='traffic';view.follow(null);inspect();draw()};
+$('properties').onclick=()=>{endGuide();tab='properties';view.follow(null);inspect();draw()};
 $('view').onclick=()=>{
   const top=view.toggle();
   $('view').innerHTML=icon('cube')+(top?'Top':'3D');
@@ -513,6 +573,7 @@ $('connect').onclick=$('wire').onclick=()=>mode(tool==='connect'?'select':'conne
 $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);
 $('run').onclick=()=>{
+  endGuide();
   if(!playing&&!live){
     events=Engine.run(project);
     end=events.at(-1)?.t||0;
@@ -568,7 +629,7 @@ $('log').onclick=()=>{
     button.disabled=!!live;
     button.onclick=()=>{
       $('history').close();closeDrawers();
-      if(id){tracking=id;tab='packet';view.follow(null);inspect()}
+      endGuide();if(id){tracking=id;tab='packet';view.follow(null);inspect()}
       seek(t);
     };
     $('rows').append(button);
@@ -591,6 +652,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();$('play').click()}
 });
 $('environment').onchange=e=>{
+  endGuide();
   project.environment=e.target.value;
   view.environment();draw();
 };
