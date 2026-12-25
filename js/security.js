@@ -66,7 +66,7 @@ else {
     group.label=label;
     for(const key of keys)group.append(new Option(catalog.titles[key],key));
     picker.append(group);
-    $('examples').append(group.cloneNode(true));
+
   }
   const lessons={
     ddos:{

@@ -612,7 +612,7 @@ function qualityNote(){
     Ultra:'Sharper shadows and higher rendering resolution.'
   }[view.config.quality];
 }
-for(const [id,key] of [['quality','quality'],['lighting','light'],['showLabels','labels'],['showGlow','glow']]){
+for(const [id,key] of [['quality','quality'],['lighting','light'],['showLabels','labels'],['showGlow','glow'],['showArms','arms']]){
   const el=$(id),prop=el.type==='checkbox'?'checked':'value';
   el[prop]=view.config[key];
   el.onchange=()=>{view.config[key]=el[prop];qualityNote();view.configure(key)};
@@ -644,14 +644,12 @@ $('title').onchange=e=>{
   change(()=>project.name=value);
   e.target.value=value;
 };
-$('examples').onchange=e=>{
-  const value=e.target.value;
+function loadExample(value){
   if(value==='soc')openOperations();
   else if(value==='security')openSecurity();
   else if(Object.hasOwn(IncidentLibrary.titles,value))openSecurity(value);
   else if(value)load(Engine.example(value));
-  e.target.value='';
-};
+}
 $('chooseDevice').onclick=()=>mode('Computer');
 $('starter').onclick=()=>{
   const starter=Engine.example('starter');

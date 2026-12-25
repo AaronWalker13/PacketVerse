@@ -111,7 +111,7 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
       ctx.textAlign='center';ctx.font='bold 56px system-ui';ctx.fillStyle='white';
       ctx.fillText(index?'Incident response':'Network defense',550,235);
       ctx.fillStyle='#bde2f6';ctx.font='36px system-ui';
-      ctx.fillText(index?'Evidence   /   Response   /   Recovery':'15 lessons   /   4 tracks   /   1 campus',550,313);
+      ctx.fillText(index?'Evidence   /   Response   /   Recovery':'15 lessons   /   4 tracks',550,300);
       ctx.fillStyle=tint;ctx.fillRect(354,376,392,5);
     });
     for(let j=0;j<9;j++)for(const side of [-1,1])u(accent,x+side*.85,.084,-14.3-j,.044,.015,.53,true);

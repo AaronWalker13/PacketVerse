@@ -41,6 +41,8 @@ for(const id of ids){
   const name='Zoë & Lee #1',email='learner+test@example.test';
   const record=certificate.details(id,student.data.awards[id],name);
   const link=new URL(certificate.link(record));
+  assert.equal(link.pathname,'/PacketVerse/certificate.html');
+  assert(library.groups[record.track].includes(id)&&record.skill.length>25);
   assert.equal(link.search,'');
   assert.deepEqual(certificate.fromHash(link.hash),record);
   const draft=new URL(certificate.draft(record,email));

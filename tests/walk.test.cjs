@@ -29,7 +29,12 @@ function press(key,count){
 }
 walk.start(project);
 assert.equal(at.y,eye+campus.height);
+assert.equal(walk.stride,0);
+press('arrowleft',1);
+assert.equal(walk.stride,0);
+walk.jump();
 press('w',23);
+assert(walk.stride>0);
 assert(at.y>eye&&at.y<eye+campus.height);
 const halfway=at.y,center=at.z;
 press('a',12);

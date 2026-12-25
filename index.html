@@ -17,7 +17,11 @@
   <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 11 18 4l12 7v14l-12 7-12-7zM6 11l12 7 12-7M18 18v14"/><circle cx="18" cy="18" r="4" fill="currentColor"/></svg>PacketVerse</div>
   <div class="project">
     <input id="title" aria-label="Project name" maxlength="32" spellcheck="false">
-    <select id="examples" aria-label="Load an example"><option value="">Examples</option><option value="sandbox">Sandbox</option><optgroup label="Networks"><option value="campus">Two-story campus</option><option value="office">Office network</option><option value="busy">Office at peak load</option><option value="room">Server room</option><option value="lab">Routing lab</option></optgroup><optgroup label="Security lab"><option value="soc">Operations center</option><option value="security">All security lessons</option></optgroup></select>
+    <button id="examples" aria-expanded="false" aria-controls="exampleList">Examples <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="exampleList" hidden>
+      <button id="openTips" data-icon="book">Show button tour</button>
+      <button data-example="sandbox" data-icon="plus">Sandbox</button>
+    </div>
   </div>
   <div class="files">
     <button id="new" data-icon="plus">New</button>
@@ -90,6 +94,7 @@
       <label>Lighting<select id="lighting"><option>Daylight</option><option selected>Twilight</option></select></label>
       <label><input type="checkbox" id="showLabels" checked> Show device names</label>
       <label><input type="checkbox" id="showGlow" checked> Packet glow</label>
+      <label><input type="checkbox" id="showArms" checked> First-person arms</label>
     </section>
     <div id="walk" hidden>
       <div id="walkPlaces"><select id="places" aria-label="Walkthrough location"></select>
@@ -322,13 +327,13 @@
             <button class="primary" id="begin" data-icon="book">Learn packet tracing</button>
             <button id="enter">Open simulator</button>
           </div>
-          <div id="quickStart">
+          <details id="morePaths"><summary>More ways to explore</summary><div id="quickStart">
             <button id="startCareer" data-icon="mail">Career mode</button>
             <button id="startCampus" data-icon="cap">Training campus</button>
             <button id="startSandbox" data-icon="plus">Sandbox</button>
             <button id="startSecurity" data-icon="shield">Security lab</button>
             <button id="startSoc" data-icon="radar">Operations center</button>
-          </div>
+          </div></details>
         </div>
         <div id="lesson" hidden>
           <div id="lessonCounter"></div>
@@ -366,6 +371,7 @@
 <script src="js/graphics.js"></script>
 <script src="js/blueprint.js"></script>
 <script src="js/desk-play.js"></script>
+<script src="js/people.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/incidents.js"></script>
@@ -376,6 +382,7 @@
 <script src="js/certificate.js"></script>
 <script src="js/academy.js"></script>
 <script src="js/career.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/welcome.js"></script>
 </body>
 </html>

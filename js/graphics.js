@@ -2,7 +2,7 @@
 function makeLighting(T,renderer,scene,key,preview){
   const sky=scene.children.find(n=>n.isHemisphereLight);
   const levels=['Low','Medium','High','Ultra'];
-  let config={quality:innerWidth<=820?'Medium':'High',light:'Twilight',labels:true,glow:true};
+  let config={quality:innerWidth<=820?'Medium':'High',light:'Twilight',labels:true,glow:true,arms:true};
   try{
     const saved=JSON.parse(localStorage.getItem('pv-graphics'));
     if(levels.includes(saved?.quality))config={...config,...saved};
@@ -67,13 +67,15 @@ function makeLighting(T,renderer,scene,key,preview){
 function makeWalkthrough(T,canvas,draw){
   const camera=new T.PerspectiveCamera(68,1,.06,150);
   const held=new Set(),places=$('places');
+  const reduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  let stride=0;
   let p,spots,heading,tilt,animation,last,drag,floor=0,roomX,roomZ;
   const hint=$('walkHint'),controls=hint.textContent;
   function locationHint(){
     const {x,z}=camera.position,s=Campus.stairs;
     const forward=Math.sin(heading);
     if(x>11.85)return 'Fiber distribution · Follow blue lights back to the server room';
-    if(z< -14)return x< -5?'Operations center · Case room':'Security academy · Lecture hall';
+    if(z< -14)return x< -5?'Operations center · Case room':'Tap the professor to start training';
     if(z< -5)return 'Campus square · Academy and Operations';
     if(x>.24&&x<4&&z<2.9)return 'Follow the mint lights to the academy';
     if(z>s.front){
@@ -103,7 +105,7 @@ function makeWalkthrough(T,canvas,draw){
       enter.hidden=!door;
       if(door&&enter.dataset.hall!==door.name){
         enter.dataset.hall=door.name;
-        enter.textContent='E · '+door.action;
+        enter.textContent=door===Campus.halls[0]?'E · Learn with the professor':'E · '+door.action;
         enter.onclick=()=>door===Campus.halls[0]?Academy.open():openOperations('ddos');
       }
     }
@@ -112,6 +114,7 @@ function makeWalkthrough(T,canvas,draw){
   }
   function jump(){
     stop();
+    stride=0;
     let [,x,y,z,a,b]=spots[places.selectedIndex];
     floor=y;
     // A custom layout may occupy a preset aisle. Find the nearest free spot.
@@ -142,9 +145,10 @@ function makeWalkthrough(T,canvas,draw){
       ['Stairs · 2F',-11.18,Campus.height,5.5,-Math.PI/2,-.15],
       ['Stairs · 1F',-2.65,0,5.5,Math.PI/2,-.15],
       ['Campus square',2.96,0,-5.25,.108,.055],
-      ['Security academy',2,0,-16.2,0,.095],
+      ['Security academy',2,0,-17.3,-.08,.016],
       ['Operations center',-10,0,-16.2,0,.09],
-      ['Fiber distribution',15,0,-4.42,0,-.22]
+      ['Fiber distribution',15,0,-4.42,0,-.22],
+      ['Professor',2,0,-20.95,-.67,-.19]
     ]:office?[
       ['Design studio',-5.1,0,4.98,.52,-.2],['IT department',1.89,0,5.02,.31,-.21],
       ['Web server room',5.23,0,4.94,-.26,-.16]
@@ -201,6 +205,7 @@ function makeWalkthrough(T,canvas,draw){
     tilt=T.MathUtils.clamp(tilt+axis('arrowup','arrowdown')*dt,-1.25,1.25);
     const f=axis('w','s'),r=axis('d','a'),speed=dt*3.65/Math.max(1,Math.hypot(f,r));
     const at=camera.position;
+    const oldX=at.x,oldZ=at.z;
     const x=at.x+speed*(r*Math.cos(heading)-f*Math.sin(heading));
     const z=at.z-speed*(f*Math.cos(heading)+r*Math.sin(heading));
     if(allowed(x,at.z)){
@@ -209,6 +214,7 @@ function makeWalkthrough(T,canvas,draw){
     }
     if(allowed(at.x,z))at.z=z;
     at.y=floor+1.86;
+    if(!reduced.matches)stride+=Math.hypot(at.x-oldX,at.z-oldZ)*2.84;
     if(p.environment==='Campus'){
       const spot=at.x>11.85?10:at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
         floor>0?0:at.x<Campus.crossing.office?1:at.x<Campus.crossing.server?4:3;
@@ -244,7 +250,7 @@ function makeWalkthrough(T,canvas,draw){
     b.onclick=e=>{if(e.detail===0){hold(b.dataset.walk);held.delete(b.dataset.walk)}};
   }
   places.onchange=()=>{jump();canvas.focus({preventScroll:true})};
-  return {camera,start,aim,jump,
+  return {camera,start,aim,jump,get stride(){return reduced.matches?0:stride},
     visit(id){
       places.selectedIndex=spots.length-p.nodes.length+p.nodes.findIndex(n=>n.id===id);
       jump();
@@ -553,7 +559,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       shell.userData.anchors.push(new T.Vector3(2,5.4,-23),new T.Vector3(-10,5.4,-23));
     }
     for(const [floor,accent] of [[0,mint],[Campus.level({x:-7,floor:2}),warm]]){
-      for(const xx of [-9.38,-7.56,-5.7])chair(xx,floor,-1.48);
+      for(const xx of [-9.38,-7.56,-5.7])chair(xx,floor,-1.93);
       for(const xx of [-10.3,-5.1]){
         r(0xf2f6ed,xx,floor+.935,-2.5,.52,.02,.34,false,.1);
         r(0x4b8db0,xx,floor+.951,-2.5,.31,.022,.024,false,.1);
@@ -594,7 +600,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       plaque(-mid,3.65,-z+.04,3.18,'DESIGN STUDIO','01','#ffca79');
       for(let i=0;i<4;i++)rackFront(4+i*1.35,-z+1.085,8);
       dashboard(0,1.87,-z+.08,4.1);
-      for(const xx of [-1.12,1.12])chair(xx,0,-z+1.99);
+      for(const xx of [-1.12,1.12])chair(xx,0,-z+1.84);
       for(const xx of [-3.24,3.24]){
         glass(xx,2.01,0,1.77,.84,Math.PI/2);
         b(steel,xx,2.44,0,.137,.064,1.92);

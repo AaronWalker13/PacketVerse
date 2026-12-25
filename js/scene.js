@@ -15,6 +15,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   const monitor=previewOnly?null:makeMonitor(T);
   const block=new T.BoxGeometry(), alloy=new T.MeshStandardMaterial({metalness:.28,roughness:.5});
   const glow=new T.MeshBasicMaterial();
+  const people=previewOnly||!renderer?null:makePeople(T,block,alloy);
   function hardware(type,wireless=false,laptop=false){
     // Batch all the ports and slots into two draw calls per device.
     const root=new T.Group(), parts=[[],[]];
@@ -178,6 +179,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(!grid.visible){
       shell=kits.room(p,!!shift);scene.add(shell);
       if(lighting.level()>0||!previewOnly)decorateRooms(T,kits,shell,p,lighting,previewOnly);
+      people?.populate(shell.userData.interior,p,shift);
     }
     for(const {body,n,unit} of models.values()){
       const raised=['Office','Campus'].includes(p.environment)&&n.type==='Computer';
@@ -643,6 +645,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       ][part];
     }
     if(renderer)renderer.render(scene,camera);
+    if(immersive&&lighting.config.arms)people.paint(renderer,walk,w/h);
   }
   function hit(x,y){
     const radius=Math.max(1.12,half*27/h);
@@ -706,7 +709,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   };
   function release(e,cancel){
     if(display==='Immersive'){
-      if(walk.up(e)&&!cancel)toys.tap(e,camera);
+      if(walk.up(e)&&!cancel){
+        const professor=shell?.userData.interior?.userData.professor;
+        if(professor&&!$('campusEnter').hidden&&walk.camera.position.x> -4){
+          ray.setFromCamera({x:e.offsetX*2/w-1,y:1-e.offsetY*2/h},camera);
+          if(ray.intersectObject(professor,true).length)return $('campusEnter').click();
+        }
+        toys.tap(e,camera);
+      }
       return;
     }
     if(!drag||drag.ptr!==e.pointerId)return;

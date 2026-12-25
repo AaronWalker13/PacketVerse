@@ -21,6 +21,32 @@ header{padding:13px var(--pad);gap:22px;background:var(--panel);border-bottom:1p
 input#title{font-weight:600;width:176px;background:transparent;border-color:transparent;text-overflow:ellipsis}
 input#title:hover{border-color:var(--border)}
 #examples,.files{color:var(--dim)}
+#examples{background:var(--ground);border-color:var(--border);justify-content:space-between;min-width:116px}
+#exampleList,#buttonTour{position:fixed;z-index:30;width:min(300px,calc(100vw - 16px));padding:8px;background:#142737;border:1px solid #476478;border-radius:10px;box-shadow:0 14px 36px #02091180}
+#exampleList{overflow:auto;overscroll-behavior:contain}
+#exampleList button,#exampleList summary{width:100%;justify-content:flex-start;min-height:40px;padding:9px 12px}
+#exampleList summary,#morePaths summary{cursor:pointer;color:var(--mint);font-weight:600}
+#exampleList summary{list-style:none;display:flex;align-items:center;justify-content:space-between}
+#exampleList summary:after{content:'›';font-size:20px;line-height:1;transform:rotate(90deg)}
+#exampleList details[open] summary:after{transform:rotate(-90deg)}
+#exampleList details{border-top:1px solid #304759}
+#exampleList summary:hover,#exampleList details[open]{background:#0b1b29}
+#exampleList details button{padding-left:22px}
+#exampleList summary:focus-visible,#morePaths summary:focus-visible{outline:2px solid var(--gold)}
+#morePaths summary{margin-top:16px;width:fit-content;font-size:14px}
+#buttonTour{padding:16px;z-index:31;border-color:#69c9b2}
+#buttonTour:before{content:"";position:absolute;left:var(--tip);top:-7px;width:12px;height:12px;border:solid #69c9b2;border-width:1px 0 0 1px;transform:translateX(-50%) rotate(45deg);background:#142737}
+#buttonTour.above:before{top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+#buttonTour h2{font-size:18px;margin:6px 0}
+#buttonTour small{color:var(--mint);font-weight:600}
+#buttonTour p{color:#cee0ef;margin:0 0 16px;line-height:1.5}
+#buttonTour div:last-child{display:flex;gap:6px}
+#skipTips{margin-right:auto;padding-left:0;color:#d7e8f8}
+.tipTarget{outline:3px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ #exampleList details[open] button,#buttonTour{animation:showChoice .19s ease-out}
+ @keyframes showChoice{from{transform:translateY(-5px);clip-path:inset(0 0 40%);opacity:.4}to{transform:none;clip-path:inset(-50px);opacity:1}}
+}
 .files{margin-left:auto}
 #run{padding-inline:22px;margin-left:8px}
 main{display:flex;min-height:0;position:relative}

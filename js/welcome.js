@@ -135,6 +135,7 @@
     setPlay(false);
     if($('tour').getAttribute('aria-pressed')==='true')view.tour();
     $('startSandbox').disabled=!!live;
+    $('morePaths').open=false;
     dialog.showModal();
     if(!viewer){
       viewer=makeStudioView(document.querySelector('#movie canvas'),null,null,true);
@@ -145,8 +146,8 @@
   function enter(){
     pause();dialog.close();
   }
-  $('enter').onclick=$('skip').onclick=enter;
-  $('startSandbox').onclick=()=>{if(load(Engine.example('sandbox')))enter()};
+  $('enter').onclick=$('skip').onclick=()=>{enter();ButtonGuide.offer()};
+  $('startSandbox').onclick=()=>{if(load(Engine.example('sandbox'))){enter();ButtonGuide.offer()}};
   $('startSecurity').onclick=()=>{enter();openSecurity()};
   $('startSoc').onclick=()=>{enter();openOperations()};
   $('startCareer').onclick=()=>{enter();Career.start()};
@@ -172,5 +173,6 @@
   else if(section==='#career')Career.start();
   else if(section==='#soc')openOperations(lesson==='fiber'?'fiber':topic);
   else if(section==='#security')openSecurity(topic);
+  else if((!section&&$('rememberSkip').checked)||section==='#studio'||section==='#sandbox')ButtonGuide.offer();
   else if(!$('rememberSkip').checked&&!['#studio','#sandbox','#walk','#blueprint'].includes(location.hash))open();
 })();

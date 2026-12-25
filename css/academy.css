@@ -63,12 +63,20 @@
 #student .awardNotice{color:var(--mint);font-weight:650;font-size:18px}
 .nameLine{margin:15px 0}
 #playerName{flex:1;max-width:320px}
-#certificate{padding:38px 16px;margin:16px 0;text-align:center;color:#152e43;background:#f7f6ef;border:8px double #326361}
-#certificate b{letter-spacing:.06em;color:#1d685c}
-#certificate h2{margin-top:16px;font-family:Georgia,serif;font-weight:500}
-#certName{font:italic 36px Georgia,serif;margin:22px auto 16px;padding-bottom:10px;border-bottom:1px solid #82a79f;max-width:86%;overflow-wrap:anywhere}
-#student #certificate p{color:#406172}
-#certificate small{display:block;margin-top:24px}
+#certificate{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:30px 7% 28px;margin:18px 0;color:#15364c;background:#fffdf4;border:6px solid #123e52;outline:1px solid #be9a55;outline-offset:-13px;print-color-adjust:exact}
+#certificate .certArt{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+#certificate .certSeal{display:block;margin:auto;width:100px;height:auto}
+#certificate b,.certLabel,#certificate dt{font:700 11px/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.145em;color:#12605f}
+#certificate b{display:block;margin:5px 0 10px;font-size:13px}
+#student #certificate h2{margin:0 0 18px;font:500 clamp(29px,4.2vw,48px)/1.1 Georgia,serif;letter-spacing:-.03em;color:#113450}
+#certName{font:italic clamp(30px,4.3vw,48px)/1.12 Georgia,serif;margin:3px auto 14px;padding:0 0 12px;border-bottom:1px solid #bb9650;width:fit-content;min-width:56%;max-width:100%;overflow-wrap:anywhere;color:#125758}
+.certLead,#student #certificate p{font-size:14px;line-height:1.45;color:#395368}
+#certificate strong{color:#163750;font:600 clamp(22px,3vw,29px)/1.2 Georgia,serif;display:block;margin-top:6px}
+#student #certificate p{margin:5px auto 20px;text-wrap:balance}
+#certificate dl{margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #b39153;padding-top:16px}
+#certificate dl div+div{border-left:1px solid #cabb99}
+#certificate dd{margin:4px 0 0;font-weight:600}
+#certificate small{display:block;margin-top:20px;color:#365564;letter-spacing:.055em}
 #student .credential{margin:0 8px 8px 0}
 #delivery{background:#0d1b29;border:1px solid #35526a;padding:12px 18px 16px;border-radius:9px}
 #delivery .classLine>b{font-size:16px}
@@ -82,8 +90,6 @@
 #delivery input[readonly]{margin-top:8px}
 #sharedCertificate{height:auto;min-height:100dvh;display:block;background:#122231}
 #sharedCertificate #student{display:block;height:auto;text-align:center}
-#sharedCertificate #certificate h2{font:500 clamp(23px,3vw,32px) Georgia,serif}
-#sharedCertificate #certificate small{display:block;margin-top:24px}
 #saveWarning{padding:8px 16px;color:var(--gold)}
 @media(max-width:900px){
  #schoolGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -98,7 +104,15 @@
  #delivery .classLine>b{font-size:14px}
  #delivery button,.certActions button{font-size:13px;padding-inline:7px}
  #delivery .classLine button{flex:none}
- #certName{font-size:29px;max-width:100%}
+ #certificate{padding:26px 18px}
+ #certificate .certSeal{width:80px}
+ #certificate b{font-size:11px;letter-spacing:.07em}
+ #certificate dl{display:block;padding-top:8px}
+ #certificate dl div{display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:right}
+ #certificate dl div+div{border:0}
+ #certificate dt{font-size:10px;letter-spacing:.05em}
+ #certificate dd{font-size:12px}
+ #certificate small{font-size:10px}
  .profileLink{display:none}
  #academy{width:100vw;height:100dvh;border-radius:0;border:0}
  .schoolHead{padding:8px 12px;gap:6px;flex-wrap:wrap}
@@ -123,5 +137,9 @@
  #sharedCertificate #student{max-width:none;width:100%;padding:0;overflow:visible}
  #academy:has(#certificate),#academy #student{display:block;position:static;width:100%;height:auto;overflow:visible;background:white;border:0;padding:0;margin:0}
  #academy::backdrop{background:white}
- #certificate{break-inside:avoid;margin:0;padding:12mm 8mm}
+ @page{size:landscape;margin:9mm}
+ #certificate{break-inside:avoid;margin:0;padding:6mm 12mm}
+ #certificate .certSeal{width:22mm}
+ #student #certificate h2{font-size:30pt;margin-bottom:10px}
+ #certName{font-size:26pt;margin-bottom:8px}
 }

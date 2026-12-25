@@ -1,6 +1,8 @@
-﻿# PacketVerse · Network Studio
+﻿# PacketVerse
 
-[Watch the introduction](https://aaronwalker13.github.io/router-packet-transfer/) or [go straight to the simulator](https://aaronwalker13.github.io/router-packet-transfer/#studio). For offline use, extract the full project and open [index.html](index.html). No build, web server or installed packages are needed.
+[Watch the introduction](https://aaronwalker13.github.io/PacketVerse/) or [go straight to the simulator](https://aaronwalker13.github.io/PacketVerse/#studio). For offline use, extract the full project and open [index.html](index.html). No build, web server or installed packages are needed.
+
+On your first visit, choose **Learn packet tracing** for a guided lesson or **Open simulator** to get started. The button tour highlights one control at a time. Choose **Skip tour** to dismiss it. PacketVerse remembers this in your browser. Use **Examples → Show button tour** to replay it. Expand one group at a time to browse networks and lessons.
 
 ![Understanding Network Engineering opening screen](assets/images/intro.png)
 
@@ -22,21 +24,27 @@ Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cj
 
 ## Training campus
 
-In [Simulation](https://aaronwalker13.github.io/router-packet-transfer/#studio), press **Run** to watch three streams share the campus. The office sends 12 packets to the web server. The fiber hub in the data center sends five packets each to the Security Academy and Operations Center. Each building has its own fiber uplink, switch, Wi-Fi router and computer. Select **Dashboard** to compare deliveries. On smaller screens, zoom in to see more device names.
+In [Immersive mode](https://aaronwalker13.github.io/PacketVerse/#walk), choose **Security academy** to join the class or **Professor** to stand at the front. Click the professor or press **E** to open the lesson catalog. Staff occupy the background workstations. Your first-person arms swing as you walk. Turn off **Graphics settings → First-person arms** to hide them. The system setting for reduced motion keeps the arms still.
 
-Choose [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) and select **Desk toys** from the location menu. Tap the keyboard, pencil or bin directly, or use the three desk buttons. Tap a fallen object again to put it back. These animations run independently of network traffic. Choose **Fiber distribution** to visit the new data center wing, or walk past the web server through the east opening and turn left.
+![The professor teaching network defense in the Security Academy](assets/images/classroom.jpg)
+
+In [Simulation](https://aaronwalker13.github.io/PacketVerse/#studio), press **Run** to watch three streams share the campus. The office sends 12 packets to the web server. The fiber hub in the data center sends five packets each to the Security Academy and Operations Center. Each building has its own fiber uplink, switch, Wi-Fi router and computer. Select **Dashboard** to compare deliveries. On smaller screens, zoom in to see more device names.
+
+Choose [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk) and select **Desk toys** from the location menu. Tap the keyboard, pencil or bin directly, or use the three desk buttons. Tap a fallen object again to put it back. These animations run independently of network traffic. Choose **Fiber distribution** to visit the new data center wing, or walk past the web server through the east opening and turn left.
 
 ![Interactive keyboard, pencil and wastebasket at the studio workstation](assets/images/desk-toys.jpg)
 
-[Visit Campus Square](https://aaronwalker13.github.io/router-packet-transfer/#campus) and follow the mint lights into the academy. Press **E** in the lecture hall or tap **Start training**. The amber path leads west to the Operations Center for incident exercises. You can also visit both buildings from the location menu or walk north along the street from IT. Immersive mode spaces out the desks in both Office and Campus without changing saved network coordinates or packet delays.
+[Visit Campus Square](https://aaronwalker13.github.io/PacketVerse/#campus) and follow the mint lights into the academy. Press **E** in the lecture hall or tap **Start training**. The amber path leads west to the Operations Center for incident exercises. You can also visit both buildings from the location menu or walk north along the street from IT. Immersive mode spaces out the desks in both Office and Campus without changing saved network coordinates or packet delays.
 
 ![The security academy entrance on Campus Square](assets/images/square.jpg)
 
-[Go directly to the academy](https://aaronwalker13.github.io/router-packet-transfer/#academy) to choose from 15 courses covering availability, routing and identity, access and privacy, and wireless security. Compare normal traffic with an incident and a defensive response. Watch the captioned simulations, pause or scrub through the evidence, or read each chapter and select **Continue**. Further reading links open external references. The simulations and assessments work offline.
+[Go directly to the academy](https://aaronwalker13.github.io/PacketVerse/#academy) to choose from 15 courses covering availability, routing and identity, access and privacy, and wireless security. Compare normal traffic with an incident and a defensive response. Watch the captioned simulations, pause or scrub through the evidence, or read each chapter and select **Continue**. Further reading links open external references. The simulations and assessments work offline.
 
 ![A lesson with animated packet paths and a three-stage evidence comparison](assets/images/academy.jpg)
 
 Answer both assessment questions correctly to earn a printable PacketVerse certificate of completion. Open the level indicator to edit your character name, view your certificates and print or save them as PDFs. These are in-game learning credentials. Progress stays in this browser when local storage is available.
+
+![Sample PacketVerse certificate with its academy seal, course, skills, assessment result and date](assets/images/certificate.jpg)
 
 New certificates use the local date when you first pass the course. Retakes keep that date. Enter a name for this copy or leave the field blank to use your character name. Choose **Skip for now** to keep your certificate and XP without entering any details. You can return through **Personalize or email**.
 
@@ -46,7 +54,7 @@ Each first-time certificate earns **150 XP** and each unique help desk repair ea
 
 ## Career mode · IT Operations
 
-[Start a shift at the IT desk](https://aaronwalker13.github.io/router-packet-transfer/#career) or choose **Career mode** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
+[Start a shift at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) or choose **Career mode** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
 
 ![The IT help desk inbox with five employee tickets](assets/images/help-desk.jpg)
 
@@ -66,9 +74,9 @@ The 14-second preview animates a single exchange from the simulation engine. Pau
 
 The viewing mode selector above the workspace keeps the same project and timeline as you switch.
 
-- [Simulation](https://aaronwalker13.github.io/router-packet-transfer/#studio) opens the 3D cutaway. Choose **Examples → Office network** to see the furnished design studio, IT department and server room. Select **Trace packet 1** to follow the route through the building.
-- [Blueprint](https://aaronwalker13.github.io/router-packet-transfer/#blueprint) opens the editable diagram. Place and move devices, connect them and watch the packets cross the links. Campus floors are separated on the diagram. On smaller screens the diagram rotates to fit. Blueprint works without WebGL.
-- [Immersive](https://aaronwalker13.github.io/router-packet-transfer/#walk) opens on the second-floor landing. Drag to look around or turn with the keyboard arrow keys. Walk with **W A S D** or the on-screen arrows. The location menu offers shortcuts to both landings, rooms and equipment. **Exit** or **Escape** returns to Simulation.
+- [Simulation](https://aaronwalker13.github.io/PacketVerse/#studio) opens the 3D cutaway. Choose **Examples → Office network** to see the furnished design studio, IT department and server room. Select **Trace packet 1** to follow the route through the building.
+- [Blueprint](https://aaronwalker13.github.io/PacketVerse/#blueprint) opens the editable diagram. Place and move devices, connect them and watch the packets cross the links. Campus floors are separated on the diagram. On smaller screens the diagram rotates to fit. Blueprint works without WebGL.
+- [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk) opens on the second-floor landing. Drag to look around or turn with the keyboard arrow keys. Walk with **W A S D** or the on-screen arrows. The location menu offers shortcuts to both landings, rooms and equipment. **Exit** or **Escape** returns to Simulation.
 
 ### Walk from the studio to the data center
 
@@ -84,11 +92,11 @@ Open **Graphics settings** with the sliders icon at the right edge of the worksp
 
 ## Build your own network
 
-Open [Sandbox](https://aaronwalker13.github.io/router-packet-transfer/#sandbox) from the introduction or **Examples → Sandbox**. Place a computer and a server, choose **Network cable**, then select the two devices. Open **Traffic** to choose endpoints and press **Run**. On a phone, use the library button at the left of the toolbar to add devices. **Use a starter network** adds a connected computer, gateway and web server in one undoable step. **Save** downloads your project as JSON.
+Open [Sandbox](https://aaronwalker13.github.io/PacketVerse/#sandbox) from the introduction or **Examples → Sandbox**. Place a computer and a server, choose **Network cable**, then select the two devices. Open **Traffic** to choose endpoints and press **Run**. On a phone, use the library button at the left of the toolbar to add devices. **Use a starter network** adds a connected computer, gateway and web server in one undoable step. **Save** downloads your project as JSON.
 
 ## Security lab
 
-Open the [Security lab](https://aaronwalker13.github.io/router-packet-transfer/#security) from the introduction, the device library or **Examples**. Compare **Normal**, **Incident** and **Defense**. Pause or scrub to inspect an event. The counters below the animation show the current instant. **Full replay** summarizes the entire trace. Returning to Studio leaves your project intact and paused.
+Open the [Security lab](https://aaronwalker13.github.io/PacketVerse/#security) from the introduction, the device library or **Examples**. Compare **Normal**, **Incident** and **Defense**. Pause or scrub to inspect an event. The counters below the animation show the current instant. **Full replay** summarizes the entire trace. Returning to Studio leaves your project intact and paused.
 
 - **DDoS overload** shows how two groups compete with a visitor for three waiting slots. In this fixed exercise, 1 of 8 visitor packets arrives under load. An idealized upstream filter removes 54 of the 60 group packets before they enter the model. All 8 visitor packets then arrive.
 - **Man-in-the-middle** compares the expected identity with the one presented by an unexpected relay. Ignoring the mismatch lets three data packets pass through it. Requiring a match stops the session before any application data leaves the visitor.
@@ -99,10 +107,10 @@ The lesson picker groups 15 topics. Use the arrows to move between them. The 13 
 
 | Area | Open a lesson | What to compare |
 | --- | --- | --- |
-| Availability | [SYN flood](https://aaronwalker13.github.io/router-packet-transfer/#security/syn), [Smurf attack](https://aaronwalker13.github.io/router-packet-transfer/#security/smurf), [Ping of Death](https://aaronwalker13.github.io/router-packet-transfer/#security/ping) | Pending connections, unexpected replies and a legacy host failure |
-| Routing and identity | [IP spoofing](https://aaronwalker13.github.io/router-packet-transfer/#security/ip), [BGP hijacking](https://aaronwalker13.github.io/router-packet-transfer/#security/bgp), [ARP spoofing](https://aaronwalker13.github.io/router-packet-transfer/#security/arp), [DNS spoofing](https://aaronwalker13.github.io/router-packet-transfer/#security/dns) | The arrival link, route origin, local address record and name lookup |
-| Access and privacy | [VLAN hopping](https://aaronwalker13.github.io/router-packet-transfer/#security/vlan), [packet sniffing](https://aaronwalker13.github.io/router-packet-transfer/#security/sniff), [port scanning](https://aaronwalker13.github.io/router-packet-transfer/#security/scan), [session hijacking](https://aaronwalker13.github.io/router-packet-transfer/#security/session) | Guest isolation, message privacy, service logs and account access |
-| Wireless | [Evil twin](https://aaronwalker13.github.io/router-packet-transfer/#security/twin), [Wi-Fi deauthentication](https://aaronwalker13.github.io/router-packet-transfer/#security/deauth) | Enterprise Wi-Fi identity and disconnect notices |
+| Availability | [SYN flood](https://aaronwalker13.github.io/PacketVerse/#security/syn), [Smurf attack](https://aaronwalker13.github.io/PacketVerse/#security/smurf), [Ping of Death](https://aaronwalker13.github.io/PacketVerse/#security/ping) | Pending connections, unexpected replies and a legacy host failure |
+| Routing and identity | [IP spoofing](https://aaronwalker13.github.io/PacketVerse/#security/ip), [BGP hijacking](https://aaronwalker13.github.io/PacketVerse/#security/bgp), [ARP spoofing](https://aaronwalker13.github.io/PacketVerse/#security/arp), [DNS spoofing](https://aaronwalker13.github.io/PacketVerse/#security/dns) | The arrival link, route origin, local address record and name lookup |
+| Access and privacy | [VLAN hopping](https://aaronwalker13.github.io/PacketVerse/#security/vlan), [packet sniffing](https://aaronwalker13.github.io/PacketVerse/#security/sniff), [port scanning](https://aaronwalker13.github.io/PacketVerse/#security/scan), [session hijacking](https://aaronwalker13.github.io/PacketVerse/#security/session) | Guest isolation, message privacy, service logs and account access |
+| Wireless | [Evil twin](https://aaronwalker13.github.io/PacketVerse/#security/twin), [Wi-Fi deauthentication](https://aaronwalker13.github.io/PacketVerse/#security/deauth) | Enterprise Wi-Fi identity and disconnect notices |
 
 All replays use fictional identities and local events. They send no network traffic, capture no data and perform no real authentication, scans or attacks.
 
@@ -115,9 +123,9 @@ All replays use fictional identities and local events. They send no network traf
 
 ## Security Operations Center
 
-Open the [Operations center](https://aaronwalker13.github.io/router-packet-transfer/#soc) from the introduction, **Examples**, or the device library. You can also jump from any Security lab lesson to its matching investigation.
+Open the [Operations center](https://aaronwalker13.github.io/PacketVerse/#soc) from the introduction, **Examples**, or the device library. You can also jump from any Security lab lesson to its matching investigation.
 
-Filter the 16 cases by topic, or open [BGP hijacking](https://aaronwalker13.github.io/router-packet-transfer/#soc/bgp) directly. Select a timestamp under the chart to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
+Filter the 16 cases by topic, or open [BGP hijacking](https://aaronwalker13.github.io/PacketVerse/#soc/bgp) directly. Select a timestamp under the chart to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
 
 ![Reviewing the restored campus fiber and comparing packet deliveries](assets/images/operations.png)
 
