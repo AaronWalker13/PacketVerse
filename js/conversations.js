@@ -1,0 +1,111 @@
+// One record per seat, including the desks that remain available on an IT shift.
+const CampusTalk=(()=>{
+  const residents=[
+    ['Imani Cole','Help desk technician','I was just about to make tea. You’re welcome to join me.','What kind of tea?','Ginger. I keep a little tin behind the spare keyboards.','Why there?','Nobody has asked for a spare keyboard since we started fixing the sticky space bars.'],
+    ['Ben Ortiz','Systems administrator','You’ve caught me naming servers. This is a very serious business.','Any good names?','Our first three were Basil, Sage and Rosemary. Then somebody ordered a fourth.','Thyme?','Exactly. And that’s how we ended up with a time server called Thyme.'],
+    ['Vera Shah','Support specialist','Did you hear the printer playing a tune this morning?','Was it intentional?','No, but the paper tray rattles in perfect rhythm with the elevator.','Are you starting a band?','Only if the coffee machine agrees to do percussion.'],
+    ['Owen Fox','Illustrator','I’m drawing the campus from memory. Pretty sure I added an extra floor.','What’s up there?','A greenhouse, a hammock and one very small router.','Does the Wi-Fi reach?','In my drawing it reaches all the way to the moon.'],
+    ['Mei Chen','Interaction designer','I’m looking for a new color for the studio wall.','What are the choices?','Sea glass or sunset orange. Everyone keeps voting for the color of their coffee mug.','Which one are you picking?','Sea glass. I’m not letting a cupboard run this project.'],
+    ['Jules West','Sound editor','I’m collecting the quietest sounds on campus.','Found a favorite?','The little click right before the glass doors open. Almost nobody notices it.','What’s second?','The sound of somebody very carefully opening a bag of chips during class.'],
+    ['Aya Kim','Academy student','Have you seen the paper cranes in the library?','Did you make them?','Just the blue ones. Someone keeps adding tiny yellow hats.','Do you know who?','No, but I left a really small thank-you note.'],
+    ['Cal Moss','Academy student','I’m practicing drawing network maps with my left hand.','Are you left-handed?','I am now. I sprained my right wrist bowling.','Did you win?','By one pin. I have decided to retire undefeated.'],
+    ['Finn Ellis','Academy student','I count packets like sheep when I can’t sleep.','Does it work?','Mostly. Last night one took an alternate route.','Where did it go?','No idea. I fell asleep before it got there.'],
+    ['Priya Rao','Academy student','I’m in charge of snacks for our study group.','What’s on the menu?','Pretzels. We use them to draw the network on the table.','What happens when a link fails?','Whoever spotted it gets to eat it.'],
+    ['Sam Hill','Academy student','I just got a postcard from my brother at sea.','What did he write?','He says their satellite link is slow, so he mailed me a speed test on paper.','Was the postcard faster?','Twelve days. I’m giving the satellite this one.'],
+    ['Nia Brooks','Academy student','I ride my bike here before sunrise.','Is it quiet then?','Very. A little fox sits by the stairs and watches me lock up.','Did you name it?','I call it Patch. It has a white square on one ear.'],
+    ['Leo Grant','Academy student','I’m trying to grow basil on a windowsill.','How’s it going?','I made a watering schedule and three charts. Still no leaves.','Any theories?','The packet says I planted parsley.'],
+    ['Zoe Park','Academy student','My study partner and I have a standing chess game.','Who’s ahead?','The game has been running since Tuesday and we’re still on move five.','What’s the hold-up?','We both keep stopping to look up the rules for castling.'],
+    ['Eli Price','Academy student','I’m learning to sew patches onto my backpack.','What’s the first patch?','A tiny envelope with wings. My first packet made it across campus today.','What’s next?','Two envelopes. I’m going to try a round trip.'],
+    ['Rae Lake','Academy student','I’ve got a spare seat if you want to study later.','What are you studying?','Wireless networks. The diagrams look a bit like ripples on a pond.','Do you draw them?','All over my notes. Sometimes I add ducks.'],
+    ['Dani Vega','Incident analyst','I just finished the crossword on my break.','Hardest clue?','Five letters. Something that can be both a line and a letter.','Queue?','That’s the one. Four silent letters patiently waiting their turn.'],
+    ['Kai Woods','Response lead','I’m the unofficial keeper of the lost umbrellas.','How many are there?','Six black ones and a yellow one shaped like a duck.','Is the duck spoken for?','Yes. It’s mine. I just like keeping the collection together.'],
+    ['Noel Gray','Incident analyst','There’s a great view of the city from the stairs.','Best time to go?','Twilight. The windows come on one by one.','Do you go often?','After every shift. It helps me leave the alerts at work.'],
+    ['Luz Moreno','Operations intern','Today I’m learning how everyone takes their coffee.','How’s that going?','Six people, seven different orders.','Seven?','One person changes their mind halfway through every meeting.'],
+    ['Tess Young','Response engineer','I’m restoring an old arcade cabinet at home.','What game is it?','A little submarine collecting pearls. At least, that’s what the artwork promises.','Does it run?','So far I’ve got one very convincing bubble.'],
+    ['Remy Bell','Shift supervisor','Every Friday we swap recipes at lunch.','Got a favorite?','Tomato soup with a grilled cheese sandwich cut into tiny squares.','Croutons?','Better. Each one has its own cheese filling.'],
+    ['Professor Vale','Network defense instructor','You made it! There’s always room for one more question before class.','Why did you start teaching?','My first teacher explained routing with a paper map and a bag of marbles. I still have the map.','And the marbles?','Somewhere under the floorboards of the old lecture hall, I suspect.'],
+    ['Robin Hayes','Campus guide','Hey, welcome to the square. I’m Robin. Are you taking the scenic route?','What’s worth a detour?','The top landing at twilight. You get the whole street to yourself.','Is that your favorite spot?','Second favorite. From here I get to see people coming back with their first certificate.'],
+    ['Ada Rivers','Fiber technician','I’m checking the labels before my lunch break.','What’s for lunch?','A sandwich so tall I had to carry it in a spare parts box.','What’s in it?','Everything except the spare parts.']
+  ];
+  const advice=[
+    ['Where should I start a shift?','Open Career mode and read a ticket at the IT desk. Ask yourself what still works before trying a repair.'],
+    ['How do I follow a packet?','Back in Simulation, choose Trace packet 1. Pause at a hop to see which device has the packet.'],
+    ['Any study tips?','Watch the normal traffic first. Pick one detail to compare when the incident starts, then check what changes after the defense.'],
+    ['How do you work a case?','I pause at the first sign of trouble and write down what changed. Then I compare that moment with the response replay.'],
+    ['How do certificates work?','Read the three chapters and answer both questions. Your first pass earns 150 XP. You can print a copy from your profile.'],
+    ['Can you point me around campus?','Follow the mint lights to the academy. The amber trail leads west to Operations. The location menu can take you straight there, too.'],
+    ['Where do these fibers go?','From the distribution wing, one line heads to the academy and one to Operations. The switches feed the Wi-Fi routers inside.']
+  ];
+  function profile(id){
+    const [name,role,hello,ask,answer,follow,story]=residents[id];
+    const group=id<3?0:id<6?1:id<16?2:id<22?3:id-18;
+    const [tip,help]=advice[group];
+    return {id,name,role,hello,ask,answer,follow,story,tip,help};
+  }
+  return {profile,count:residents.length};
+})();
+if(typeof module!=='undefined')module.exports=CampusTalk;
+
+function makeConversations(canvas,portrait,travel){
+  const dialog=$('conversation'),prompt=$('talk'),choices=$('responses'),line=$('speech');
+  const met=new Set();
+  let nearby,lunch='start'; // A small campus errand, remembered until the page closes.
+  function aim(actor){
+    if(nearby===actor)return;
+    nearby=actor;
+    prompt.hidden=!actor;
+    if(actor)prompt.textContent='T · Talk to '+actor.userData.profile.name;
+  }
+  function open(actor=nearby){
+    if(!actor||document.querySelector('dialog[open]'))return;
+    const p=actor.userData.profile;
+    $('speaker').textContent=p.name;
+    $('occupation').textContent=p.role;
+    const close=()=>dialog.close();
+    function reply(text,action){
+      const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',text);
+      b.onclick=action;choices.append(b);
+    }
+    function show(text,next){
+      line.textContent=text;choices.replaceChildren();
+      if(next==='start')reply(p.ask,()=>show(p.answer,'follow'));
+      if(next==='follow')reply(p.follow,()=>show(p.story,'done'));
+      if(next!=='tip'&&next!=='errand')reply(p.tip,()=>show(p.help,'tip'));
+      if(next==='tip'||next==='done'||next==='errand')reply('Can I ask something else?',()=>show('Sure. What’s on your mind?','start'));
+      if(p.id===23&&lunch==='start')reply('Any plans for lunch?',()=>{
+        lunch='ask';
+        show('I’m meeting Ada, our fiber technician. She left a note that says “Bring a ladder.” Could you ask her why?','errand');
+      });
+      if(p.id===23&&lunch==='ask')reply('Visit Ada in the fiber wing',()=>{close();travel('Fiber technician')});
+      if(p.id===24&&lunch==='ask')reply('Why does Robin need a ladder?',()=>{
+        lunch='return';
+        show('For the top half of my sandwich! Tell Robin I found a way around it. We’re cutting it sideways.','errand');
+      });
+      if(p.id===24&&lunch==='return')reply('Head back to Robin',()=>{close();travel('Campus guide')});
+      if(p.id===23&&lunch==='return')reply('Ada says to leave the ladder.',()=>{
+        lunch='done';
+        show('Oh, good. I was halfway through filling out an equipment request for a sandwich. Come join us on the bench!','done');
+      });
+      if(p.id===22)reply('Start a lesson',()=>{close();Academy.open()});
+      if(p.id>=16&&p.id<22)reply('Show me a case',()=>{close();openOperations('ddos')});
+      reply('See you later',close);
+      if(dialog.open)choices.firstChild.focus({preventScroll:true});
+    }
+    const greeting=lunch==='done'&&[23,24].includes(p.id)?'We saved you the last pickle. Thanks for helping with lunch!':
+      met.has(p.id)?'Good to see you again! Got a minute?':p.hello;
+    show(greeting,'start');
+    met.add(p.id);
+    portrait(actor,$('portrait'));
+    dialog.showModal();choices.firstChild.focus({preventScroll:true});
+  }
+  dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))canvas.focus({preventScroll:true})});
+  $('endTalk').onclick=()=>dialog.close();
+  prompt.onclick=()=>open();
+  window.addEventListener('keydown',e=>{
+    if(e.key.toLowerCase()==='t'&&nearby&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
+      !e.target.matches('input,textarea,select')&&!document.querySelector('dialog[open]')){
+      e.preventDefault();open();
+    }
+  });
+  return {aim,open};
+}

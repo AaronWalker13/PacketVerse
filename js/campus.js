@@ -18,6 +18,7 @@ const Campus=(()=>{
     if(z> -5.1)return x>1.12&&x<3.02;
     if(z> -13.68){
       if(x< -14||x>7.52)return false;
+      if(Math.abs(z+6.65)<.55&&[-8.63,-3.46,4.25].some(k=>Math.abs(k-x)<1.27))return false;
       if(z> -8.2&&(x< -11.7||x>5.5))return false;
       if(z< -11.3&&[-13.1,-5.7,-2.6,5.35].some(k=>Math.abs(k-x)<.86))return false;
       return true;
@@ -33,6 +34,8 @@ const Campus=(()=>{
   }
   function walkHeight(x,z,floor){
     const s=stairs,c=crossing;
+    if(floor===0&&((x-.53)**2+(z+7.96)**2<.19||
+      (x-3.28)**2+(z+22.29)**2<.19||(x-13.74)**2+(z+5.8)**2<.19))return null;
     if(x>11.85&&floor===0){
       if(x>17.72||z>3.99||z< -10.1)return null;
       if(x<12.56&&(z<1.24||z>3.59))return null;

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/graphics.css">
 <link rel="stylesheet" href="css/career.css">
 <link rel="stylesheet" href="css/academy.css">
+<link rel="stylesheet" href="css/conversations.css">
 </head>
 <body>
 <header>
@@ -102,6 +103,7 @@
       </div>
       <div id="walkHint">Drag to look · WASD to walk · Esc to exit</div>
       <button id="campusEnter" class="primary" hidden></button>
+      <button id="talk" hidden></button>
       <div id="deskToys" role="group" aria-label="Desk objects" hidden>
         <button id="typeKeys">Tap keys</button>
         <button id="rollPencil">Roll pencil</button>
@@ -363,6 +365,26 @@
     </div>
   </div>
 </dialog>
+<dialog id="conversation" aria-labelledby="speaker" aria-describedby="speech">
+  <div class="portraitPanel">
+    <svg viewBox="0 0 260 360" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+      <circle cx="129" cy="170" r="123" fill="#6dffe3" opacity=".08"/>
+      <g stroke="#99f7ef" opacity=".33" fill="none">
+        <circle cx="129" cy="170" r="134"/><circle cx="129" cy="170" r="148" stroke-dasharray="2 7"/>
+        <path d="M0 270h42l43-43h170M0 78h34l71 71h155M174 0v50l41 41h45"/>
+        <circle cx="42" cy="270" r="4"/><circle cx="34" cy="78" r="4"/><circle cx="215" cy="91" r="4"/>
+      </g>
+    </svg>
+    <canvas width="1024" height="512" id="portrait" aria-hidden="true"></canvas>
+  </div>
+  <div class="chatText">
+    <button id="endTalk" aria-label="End conversation" data-icon="close"></button>
+    <h2 id="speaker"></h2>
+    <div id="occupation"></div>
+    <p id="speech" aria-live="polite"></p>
+    <div id="responses"></div>
+  </div>
+</dialog>
 <script src="vendor/three.min.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/campus.js"></script>
@@ -371,6 +393,7 @@
 <script src="js/graphics.js"></script>
 <script src="js/blueprint.js"></script>
 <script src="js/desk-play.js"></script>
+<script src="js/conversations.js"></script>
 <script src="js/people.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/studio.js"></script>

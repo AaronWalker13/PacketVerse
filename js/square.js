@@ -1,5 +1,5 @@
 // The north end of the service road leads to a pedestrian court.
-function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
+function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0,foliage,shade,pool}){
   const dark=0x0b1e30,frame=0x365269,concrete=0x8498a3,mint=0x50ffd3,gold=0xffbe70;
   const strip=(x,y,z,w,color)=>u(color,x,y,z,w,.046,.042,true);
   function board(x,y,z,width,height,title,line,color){
@@ -26,7 +26,22 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
     u(concrete,x,.32,z,1.26,.57,1.7);
     u(0x1e6147,x,.68,z,1.15,.29,1.56);
     u(0x714529,x,1.56,z,.2,1.8,.19);
-    for(let j=0;j<5;j++){
+    if(level){
+      shade(x,z,3.7,4);
+      for(let j=0;j<3;j++){
+        const ring=6-j*2,rad=.58-j*.17;
+        for(let k=0;k<ring;k++){
+          const a=k*Math.PI*2/ring+j*1.4;
+          const tint=[[0x175643,0x1e704e],[0x23875a,0x359868],[0x58b874,0x74c783]][j][k%2];
+          foliage(tint,x+rad*Math.cos(a),2.52+.66*j+.13*Math.sin(a),z+rad*Math.sin(a),.56,.83,.59);
+        }
+      }
+      for(const s of [-1,1]){
+        u(0x694332,x+s*.17,1.97,z,.107,.94,.129,false,0,-s*.52);
+        u(frame,x+s*.613,.66,z,.08,.14,1.76);
+      }
+      for(let k=0;k<6;k++)foliage(k%2?0x42a77a:0x349366,x-.46+k*.18,.87,z+.6,.23,.23,.23);
+    }else for(let j=0;j<5;j++){
       const size=1.49-j*.19;
       u([0x154937,0x196946,0x2f8854,0x40ab72,0x72bb72][j],x,2.22+j*.44,z,size,.65,size,false,j*.41);
     }
@@ -37,11 +52,32 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
     u(dark,x,4.65,z,.84,.09,.42);
     u(gold,x,4.56,z,.69,.068,.36,true);
     u(frame,x,.49,z,.19,.99,.19);
+    if(level){
+      u(gold,x,1.01,z,.195,.052,.195,true);
+      u(dark,x,.138,z,.29,.21,.29);
+      if(x<7)pool(x,z-.52,4.64,5.16,gold);
+    }
   }
   for(const x of [-8.6,-5.4,-2.2,5.4,9]){
     const w=2.85;
     u(0x20503e,x,-.035,-5.84,w,.2,1.18);
     for(let i=0;i<4;i++)u(0x378858,x-1+i*.61,.38,-5.95,.57,.6,.65,false,i*.21);
+  }
+  if(level){
+    shade(.53,-7.96,1.45,1.21);
+    for(const x of [-8.63,-3.46,4.25]){
+      const z=-6.65;
+      shade(x,z,4.32,2.53);
+      for(const s of [-1,1]){
+        u(dark,x+s*.91,.37,z,.09,.62,.55);
+        u(frame,x+s*.91,.83,z+.268,.076,.68,.082);
+        u(frame,x+s*.91,.721,z,.077,.053,.6);
+      }
+      for(let j=0;j<4;j++)u(j%2?0xae6134:0xca8246,x,.575,z-.23+j*.15,2.17,.077,.127);
+      for(let j=0;j<3;j++)u(0xbc763e,x,.787+j*.138,z+.261,2.17,.115,.083);
+      strip(x,.49,z-.208,1.78,gold);
+      pool(x,z-.42,2.78,1.62,gold);
+    }
   }
   board(-2.05,1.65,-5.87,2.65,.98,'← Operations','CAMPUS  /  WEST','#ffc57e');
   board(4.95,1.65,-5.87,2.65,.98,'Academy ↑','CAMPUS  /  NORTH','#76ffda');
@@ -75,6 +111,15 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
       const width=half-1.27,mid=x+side*(1.27+width/2);
       if(!cutaway){
         glass(mid,2.32,front,width,4.42,0,group);
+        if(level){
+          strip(mid,.775,front+.11,width,accent);
+          for(let i=0;i<8;i++){
+            const dx=mid+width*((i+.5)/8-.5);
+            u(i%2?frame:dark,dx,4.46,front+.49,.072,.16,.88);
+            u(accent,dx,4.37,front+.64,.047,.026,.37,true);
+          }
+          pool(mid,front+.94,width*1.32,2.45,accent);
+        }
         for(let j=0;j<=5;j++)u(frame,x+side*(1.27+j*width/5),2.31,front,.068,4.5,.14);
         u(dark,mid,.38,front,width,.73,.16);
         u(accent,x+side*1.27,2.18,front+.081,.045,4.3,.044,true);
@@ -92,6 +137,11 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false}){
           if(index){
             u(dark,dx,1.36,z,.81,.82,.082);
             for(let q=0;q<5;q++)strip(dx,1.12+q*.113,z+.06,.28+.11*((q+k)%4),q%2?mint:gold);
+          }else if(level){
+            u(dark,dx,.92,z,.59,.046,.373);
+            u(0x296394,dx,.946,z,.53,.01,.321,true);
+            for(let q=0;q<3;q++)u(q===0?mint:0x91cdfa,dx-.055,.955,z-.086+q*.085,.184+q*.071,.008,.026,true);
+            u(0xf2e4c9,dx+.338,.918,z,.038,.032,.29,false,.12);
           }else u(0x92d4ed,dx,.92,z,.48,.03,.28,true);
         }
       }

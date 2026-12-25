@@ -8,7 +8,7 @@ const THREE=require('../vendor/three.min.js');
 const listeners={},places={replaceChildren(){}},hint={classList:{toggle(){}}};
 const context=vm.createContext({
   window:{addEventListener(type,fn){listeners[type]=fn}},
-  document:{querySelector(){return null},querySelectorAll(){return []}},
+  document:{createElement(){return {append(){}}},querySelector(){return null},querySelectorAll(){return []}},
   $:id=>id==='places'?places:hint, Option:class {},performance,
   requestAnimationFrame(){return 1},cancelAnimationFrame(){}
 });

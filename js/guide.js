@@ -79,7 +79,7 @@ const ButtonGuide=(()=>{
       empty?['starter','Start with three devices','Add a computer, router and server in one click. You can move them or undo the whole change.']:
         ['run','Watch packets travel','Run starts the simulation from the beginning. Select a numbered packet to follow its journey.'],
       ['connect','Connect two devices','Choose this tool, then select each device in turn. Select the new link to switch between Ethernet, fiber and Wi-Fi.'],
-      ['displayMode','Explore the network',view.available?'Choose Blueprint to edit a diagram or Immersive to walk the campus. Drag to look around and use WASD or the arrows to move.':'Blueprint shows an editable diagram. Drag devices to rearrange them.'],
+      ['displayMode','Explore the network',view.available?'Choose Blueprint to edit a diagram or Immersive to walk the campus. Drag to look around, move with WASD or the arrows, and press T near a person to chat.':'Blueprint shows an editable diagram. Drag devices to rearrange them.'],
       ['examples','Choose your next challenge','Open a group for networks or security lessons. Choose Sandbox to build from scratch. You can replay this tour here anytime.']
     ];
     if(!empty&&!$('journey').hidden)steps.splice(1,0,['traceFirst','Trace one packet','Follow the first packet hop by hop. Use the timeline below to pause or rewind the trip.']);

@@ -1,6 +1,6 @@
 ﻿// Static architecture is instanced. Moving equipment stays separate from the shell.
 function studioHardware(T,block,alloy,glow){
-  function kit(){
+  function kit(spatial=false){
     const group=new T.Group(), batches=[[],[]];
     function box(color,x,y,z,w,h,d,lit=false,ry=0,rz=0){
       const rotation=new T.Euler(0,ry,rz);
@@ -11,9 +11,19 @@ function studioHardware(T,block,alloy,glow){
     function finish(){
       batches.forEach((items,i)=>{
         if(!items.length)return;
-        const m=new T.InstancedMesh(block,i?glow:alloy,items.length);
-        items.forEach(([c,mat],j)=>{m.setMatrixAt(j,mat);m.setColorAt(j,new T.Color(c))});
-        group.add(m);
+        // Small static batches allow Three to reject whole rooms outside the view.
+        const groups=new Map();
+        for(const item of items){
+          const e=item[1].elements;
+          const cell=spatial&&items.length>160?Math.floor((e[12]+3)/11)+','+Math.floor((e[14]+4)/10):0;
+          if(!groups.has(cell))groups.set(cell,[]);
+          groups.get(cell).push(item);
+        }
+        for(const parts of groups.values()){
+          const m=new T.InstancedMesh(block,i?glow:alloy,parts.length);
+          parts.forEach(([c,mat],j)=>{m.setMatrixAt(j,mat);m.setColorAt(j,new T.Color(c))});
+          group.add(m);
+        }
       });
       return group;
     }

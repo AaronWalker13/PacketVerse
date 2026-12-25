@@ -57,7 +57,7 @@ function makeLighting(T,renderer,scene,key,preview){
     });
     renderer.shadowMap.needsUpdate=shadows;
   }
-  return {setup,halo,config,level:settings,
+  return {setup,halo,texture,config,level:settings,
     ratio:()=>Math.min(devicePixelRatio*(settings()===3?1.35:1),[.85,1.25,1.75,2.5][settings()]),
     save(){try{localStorage.setItem('pv-graphics',JSON.stringify(config))}catch{}}
   };
@@ -75,8 +75,8 @@ function makeWalkthrough(T,canvas,draw){
     const {x,z}=camera.position,s=Campus.stairs;
     const forward=Math.sin(heading);
     if(x>11.85)return 'Fiber distribution · Follow blue lights back to the server room';
-    if(z< -14)return x< -5?'Operations center · Case room':'Tap the professor to start training';
-    if(z< -5)return 'Campus square · Academy and Operations';
+    if(z< -14)return x< -5?'Operations center · Case room':'Tap a student or the professor to chat';
+    if(z< -5)return 'Campus square · T to chat with the guide';
     if(x>.24&&x<4&&z<2.9)return 'Follow the mint lights to the academy';
     if(z>s.front){
       if(x<=s.top)return forward<-.8?'↑ Walk downstairs · Try Desk toys in the location menu':'2F landing · Studio or stairs to IT';
@@ -148,10 +148,15 @@ function makeWalkthrough(T,canvas,draw){
       ['Security academy',2,0,-17.3,-.08,.016],
       ['Operations center',-10,0,-16.2,0,.09],
       ['Fiber distribution',15,0,-4.42,0,-.22],
-      ['Professor',2,0,-20.95,-.67,-.19]
+      ['Professor',2,0,-20.95,-.67,-.19],
+      ['Campus guide',1.96,0,-6.13,.66,-.16],
+      ['Fiber technician',15.14,0,-3.72,.59,-.17],
+      ['Meet the IT team',-7.6,0,.04,0,-.19],
+      ['Study group',2,0,-17.53,.94,-.16]
     ]:office?[
       ['Design studio',-5.1,0,4.98,.52,-.2],['IT department',1.89,0,5.02,.31,-.21],
-      ['Web server room',5.23,0,4.94,-.26,-.16]
+      ['Web server room',5.23,0,4.94,-.26,-.16],
+      ['Meet the IT team',0,0,4-roomZ,.47,-.16]
     ]:[['Network overview',0,0,5.7,0,-.2]];
     const desk=(office||campus)&&p.nodes.find(n=>n.type==='Computer');
     if(desk)spots.push(['Desk toys',desk.x-.63,campus?Campus.level(desk):0,desk.z+2.32,-.116,-.335]);
@@ -179,7 +184,17 @@ function makeWalkthrough(T,canvas,draw){
       const z=back?n.z-3:n.z+distance;
       spots.push([n.name,n.x,y,z,back?Math.PI:0,n.type==='Computer'||n.type==='Server'?-.19:-.43]);
     }
-    places.replaceChildren(...spots.map(([label],i)=>new Option(label,String(i))));
+    const groups=[];
+    for(const [i,[label]] of spots.entries()){
+      const section=i>=spots.length-p.nodes.length?'Devices':label==='Desk toys'?'Activities':
+        i>=(campus?11:office?3:Infinity)?'Meet people':'Places';
+      if(groups.at(-1)?.label!==section){
+        const group=document.createElement('optgroup');
+        group.label=section;groups.push(group);
+      }
+      groups.at(-1).append(new Option(label,String(i)));
+    }
+    places.replaceChildren(...groups);
     hint.classList.toggle('campusHint',campus);
     places.selectedIndex=campus?5:0;jump();
   }
@@ -250,7 +265,10 @@ function makeWalkthrough(T,canvas,draw){
     b.onclick=e=>{if(e.detail===0){hold(b.dataset.walk);held.delete(b.dataset.walk)}};
   }
   places.onchange=()=>{jump();canvas.focus({preventScroll:true})};
-  return {camera,start,aim,jump,get stride(){return reduced.matches?0:stride},
+  return {camera,start,aim,jump,stop,get stride(){return reduced.matches?0:stride},
+    meet(label){
+      places.selectedIndex=spots.findIndex(([name])=>name===label);jump();
+    },
     visit(id){
       places.selectedIndex=spots.length-p.nodes.length+p.nodes.findIndex(n=>n.id===id);
       jump();
@@ -271,7 +289,7 @@ function makeWalkthrough(T,canvas,draw){
 // Detail uses shared instanced parts and scene-local textures, all generated offline.
 function decorateRooms(T,kits,shell,p,lighting,previewOnly){
   const campus=p.environment==='Campus',office=p.environment==='Office';
-  const wall=shell.userData.wall,details=kits.kit(),rear=kits.kit(),interior=kits.kit();
+  const wall=shell.userData.wall,details=kits.kit(),rear=kits.kit(),interior=kits.kit(campus);
   const b=details.box,r=rear.box,u=interior.box;
   const level=lighting.level(),night=lighting.config.light==='Twilight';
   const ink=0x081727,steel=0x577187,silver=0xb8ced9,cyan=0x78dcff,mint=0x4cf2c2,warm=0xffbc62;
@@ -455,7 +473,28 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     }
     // Continue the street beyond the diorama and close the server room facade.
     u(0x1d3345,0,-.36,0,92,.18,92);
-    buildCampusSquare({u,group,glass,panel,lightStrip});
+    const crowns=[],shadows=[],pools=[];
+    const foliage=(...args)=>crowns.push(args);
+    const shade=(x,z,w,d)=>shadows.push([0x020d19,x,.068,z,w,1,d]);
+    const pool=(x,z,w,d,color)=>pools.push([color,x,.071,z,w,1,d]);
+    buildCampusSquare({u,group,glass,panel,lightStrip,level,foliage,shade,pool});
+    function instances(items,geometry,material){
+      const mesh=new T.InstancedMesh(own(geometry),own(material),items.length);
+      items.forEach(([color,x,y,z,w,h,d],i)=>{
+        const mat=new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z);
+        mesh.setMatrixAt(i,mat);
+        mesh.setColorAt(i,new T.Color(color));
+      });
+      group.add(mesh);
+    }
+    if(crowns.length)instances(crowns,new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({flatShading:true}));
+    // Reuse the light falloff map for contact shadows and warm pools on the paving.
+    function decals(items,opacity,blending){
+      if(items.length)instances(items,new T.PlaneGeometry().rotateX(-Math.PI/2),
+        new T.MeshBasicMaterial({map:lighting.texture,transparent:true,depthWrite:false,opacity,blending}));
+    }
+    decals(shadows,.88,T.NormalBlending);
+    if(night&&lighting.config.glow)decals(pools,.42,T.AdditiveBlending);
     for(const end of [1]){
       u(0x263342,2,-.092,end*21.7,2.91,.14,34);
       for(let i=0;i<24;i++)u(0xb3c2cb,2,.004,end*(5.36+i*1.45),.074,.013,.68);
@@ -626,14 +665,16 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     u(0x375771,0,.38,z,2*x,.76,.09);
   }
   // A distant skyline closes the horizon beyond the walkable cutaway.
+  const skyline=kits.kit();
   for(let i=0;i<52;i++){
     const a=i*Math.PI/26,h=4+(i*13%19)*.79;
     const px=Math.sin(a)*43,pz=Math.cos(a)*43;
-    u(night?0x152c47:0x7799b0,px,h/2-3,pz,5.15,h,4.44,false,a);
+    skyline.box(night?0x152c47:0x7799b0,px,h/2-3,pz,5.15,h,4.44,false,a);
     if(level>1)for(let k=0;k<h-2;k+=1.35){
-      u((i+Math.floor(k))%4?0x447398:warm,px-Math.sin(a)*2.24,k-2,pz-Math.cos(a)*2.24,3.7,.22,.06,true,a);
+      skyline.box((i+Math.floor(k))%4?0x447398:warm,px-Math.sin(a)*2.24,k-2,pz-Math.cos(a)*2.24,3.7,.22,.06,true,a);
     }
   }
+  interior.group.add(skyline.finish());
   wall.add(rear.finish());shell.add(details.finish());
   shell.userData.interior=interior.finish();shell.userData.interior.visible=false;shell.add(interior.group);
 }
