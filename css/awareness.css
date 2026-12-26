@@ -1,0 +1,30 @@
+.awareness{font-size:14px;line-height:1.45;color:#d1deeb}
+.awareness .awLine{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.awareness>.awLine:first-child{font-size:13px;letter-spacing:.025em;color:#b4cada}
+#passBody .awareness h3{margin:9px 0}
+.awareness fieldset{padding:0;margin:0;border:0;min-width:0}
+.awareness legend{padding:0;font-weight:650}
+.awareness .awTeams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.awareness label,.awareness article{background:#10263a;border:1px solid #355269;border-radius:10px;padding:13px}
+.awareness label{display:flex;gap:10px;align-items:center;cursor:pointer}
+.awareness strong{font:650 15px/1.3 system-ui;letter-spacing:normal}
+.awareness label:has(:checked){border-color:#3e897e;background:#123739}
+.awareness input{margin:0;flex:none;width:18px;height:18px}
+.awareness label small{display:block;font-size:13px;color:#c5d9e6}
+.awareness article{display:flex;flex-direction:column;gap:6px}
+.awareness h4{margin:0;color:#f1f7ff;font-size:15px}
+.awareness .awPass{color:#86f8d4}
+.awareness .awMiss{color:#ffda86}
+.awareness .awLesson{display:grid;gap:4px;border-top:1px solid #33526b;margin:4px 0;padding:10px 0 0;color:#bfd1e1}
+.awareness .awLesson strong{color:#9bd5ff}
+#passBody .awareness article>button,.awareness article>b{margin-top:auto;scroll-margin-block:70px}
+@media(max-height:860px){
+  #passBody .awareness p{margin:5px 0 7px}
+  .awareness article{padding-block:9px;gap:3px}
+  .awareness .awLesson{margin:1px 0;padding-top:5px;gap:2px}
+}
+@media(max-width:680px){
+  .awareness .awTeams{grid-template-columns:minmax(0,1fr)}
+  .awareness label{padding:10px}
+  .awareness>button{width:100%}
+}

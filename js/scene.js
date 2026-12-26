@@ -188,8 +188,16 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     group.userData.cleanup?.();
     group.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.geometry?.type==='TubeGeometry')m.geometry.dispose()});
   }
-  const signs=Campus.areas.map(text=>{
-    const el=document.createElement('span');
+  const floorNumbers=[2,1,0,0,0,3,4];
+  const signs=Campus.areas.map((text,i)=>{
+    const el=document.createElement(floorNumbers[i]&&!previewOnly?'button':'span');
+    if(el.tagName==='BUTTON'){
+      el.type='button';
+      el.onclick=()=>{
+        if(p.environment!=='Campus'||state.guide)return;
+        floorPicker.value=String(floorNumbers[i]);floorPicker.onchange();
+      };
+    }
     el.className='roomName';el.textContent=text;el.hidden=true;
     canvas.parentNode.append(el);
     return el;
@@ -204,10 +212,12 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }
     for(const {body,n,unit} of models.values()){
       const raised=['Office','Campus'].includes(p.environment)&&n.type==='Computer';
+      const builtIn=p.environment==='Campus'&&!previewOnly&&Campus.counter(n);
+      body.userData.counter=builtIn;
       body.position.y=p.environment==='Campus'?Campus.level(n):0;
       const rearDesk=shift&&n.id>=7;
       const router=n.type==='Router'&&['Campus','Office'].includes(p.environment);
-      unit.position.y=router?.91:rearDesk?.93:raised?.81:0;
+      unit.position.y=router?.91:builtIn?1.07:rearDesk?.93:raised?.81:0;
       unit.scale.setScalar(router?.57:1);
       if(router&&!body.userData.console){
         const table=kits.kit(),b=table.box;
@@ -221,7 +231,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         body.userData.console=table.finish();body.add(body.userData.console);
       }
       if(body.userData.console)body.userData.console.visible=router;
-      if(raised&&!rearDesk&&!body.userData.desk){
+      if(raised&&!rearDesk&&!builtIn&&!body.userData.desk){
         body.userData.desk=kits.desk();
         body.add(body.userData.desk);
         const desk=body.userData.desk;
@@ -230,7 +240,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       if(body.userData.desk)body.userData.desk.visible=raised;
     }
     lighting.setup(p);
+    weather?.refresh();
     people?.populate(shell?.userData.interior,p,shift);
+    campusMode();
     if(display==='Immersive'&&!keepCamera)walk.start(p,!!shift);
   }
   function tour(){
@@ -253,11 +265,47 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   const gold=new T.MeshBasicMaterial({color:0xffbf39});
   const reply=new T.MeshBasicMaterial({color:0x83caff});
   let p,state,selected,mode,drag,follow,preview,top=false,fitNodes=[],shift;
+  // A focused floor is a slice of the same live network. Hidden floors
+  // keep forwarding traffic and their simulated clocks stay in sync.
+  const floorPicker=previewOnly?null:$('floorView');
+  let slice=0,baseY=0;
+  const floorPlanes=[
+    new T.Plane(V(0,1,0)),new T.Plane(V(0,-1,0)),
+    new T.Plane(V(1,0,0),12.08),new T.Plane(V(-1,0,0),.1),
+    new T.Plane(V(0,0,1),4.6),new T.Plane(V(0,0,-1),5.13)
+  ];
+  const unclipped=[];
+  const inSlice=v=>!slice||floorPlanes.every(plane=>plane.distanceToPoint(v)>=0);
+  const onFloor=n=>!slice||Campus.main(n)&&Campus.level(n)===baseY;
+  if(floorPicker)floorPicker.onchange=()=>{
+    if(touring)tour();
+    top=false;follow=null;zoom=1;yaw=-.27;pitch=.79;draw();
+  };
   let yaw=-.27,pitch=.79,zoom=1,w,h,half;
   const center=V(0,0,0), up=V(0,1,0), plane=new T.Plane(up,0), ray=new T.Raycaster();
   const root=canvas.parentNode;
   const blueprint=previewOnly?null:makeBlueprint(root,onPick,onMove);
+  const navigation=previewOnly||!renderer?null:RouteGuide.create(T,scene);
+  const weather=previewOnly||!renderer?null:campusWeather(T,scene,lighting,light,root);
   const walk=previewOnly?null:makeWalkthrough(T,canvas,draw);
+  let outfit,clockFrame=0,ambientAt=0,lastDraw=0;
+  function clock(now){
+    if(display!=='Immersive'||p.environment!=='Campus')return;
+    clockFrame=requestAnimationFrame(clock);
+    const minMs=weather.reduced.matches||!lighting.level()?360:lighting.level()===1?83:50;
+    if(now-ambientAt<minMs||now-lastDraw<13||document.hidden||document.querySelector('dialog[open]'))return;
+    ambientAt=now;draw();
+  }
+  function campusMode(){
+    if(previewOnly)return;
+    floorPicker.hidden=display!=='Simulation'||p?.environment!=='Campus'||!renderer;
+    if(p?.environment!=='Campus')floorPicker.value='0';
+    cancelAnimationFrame(clockFrame);clockFrame=0;
+    const active=display==='Immersive'&&p?.environment==='Campus';
+    $('campusPass').hidden=!active;
+    if(active)clockFrame=requestAnimationFrame(clock);
+    else{navigation?.hide();weather?.clear()}
+  }
   const toys=previewOnly?null:deskControls(T,canvas,draw);
   function setDisplay(next){
     if(previewOnly)return;
@@ -265,6 +313,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(touring)tour();
     drag=preview=follow=null;top=false;
     if(inside)interior(null);
+    if(display==='Immersive'&&weather){weather.clear();lighting.setup(p)}
     stopPreview();walk.exit();$('browseBooks').hidden=true;
     conversations?.aim(null);
     toys.hide();
@@ -276,6 +325,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     $('view').setAttribute('aria-pressed','false');
     $('view').title='Switch to overhead view';
     $('view').setAttribute('aria-label',$('view').title);
+    campusMode();
     if(immersive)walk.start(p,!!shift);
     else draw();
   }
@@ -423,6 +473,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   }
   function ground(x,y){
     ray.setFromCamera({x:x*2/w-1,y:1-y*2/h},camera);
+    plane.constant=-baseY;
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
   const reserved=[];
@@ -437,7 +488,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const {x,y}=project(pos);
     const width=Math.min(tag.textContent.length*(w<510?6:7)+14,w<510?84:132);
     const left=T.MathUtils.clamp(x,width/2+3,w-width/2-3);
-    const hall=p.environment==='Campus'&&Campus.zone(n)>=3;
+    const hall=p.environment==='Campus'&&Campus.hall(n);
     const base=hall?y-(n.type==='Computer'?2.32:n.type==='Switch'?1.35:1.9)*h/(2*half)-10:y+Math.min(48,1.15*h/(2*half))+12;
     const free=[0,24,48,-24].map(offset=>base+offset).find(cy=>cy<h-12&&freeAt(left,cy,width));
     const cy=free??base;
@@ -452,14 +503,30 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       for(const m of models.values())m.body.rotation.y=0;
       walk.aim(w,h);
       const eye=walk.camera.position;
-      $('browseBooks').hidden=!shell?.userData.spines||eye.y>3||eye.x> -7.45||eye.z>1.25||
+      $('browseBooks').hidden=!shell?.userData.spines||eye.y>3||eye.x> -7.45||eye.x< -11.9||eye.z< -2.1||eye.z>1.25||
         Math.sin(walk.camera.rotation.y)<.28;
       toys.aim(walk.camera,models);
       shift?.nearby(walk.camera);
       observer.copy(walk.camera);
       observer.position.multiply(scene.scale);
       observer.updateMatrixWorld();
-      conversations.aim(people.focus(walk,observer,p,lighting.level()));
+      if(p.environment==='Campus'){
+        weather.update(eye,performance.now());
+        navigation.update(p,walk);
+        const life=CampusLife.d;
+        const now=CampusLife.time();
+        const caption=w<600?'Campus':'Campus · '+now;
+        if($('campusPass').textContent!==caption)$('campusPass').textContent=caption;
+        if(outfit!==life.sleeve){
+          outfit=life.sleeve;
+          people.outfit(CampusLife.choices.find(item=>item[0]===outfit)?.[3]);
+        }
+        for(const name of ['lamp','plant']){
+          const item=shell?.userData[name];
+          if(item)item.visible=life.owned.includes(name)&&life.flags['show-'+name]!==false;
+        }
+      }
+      conversations.aim(people.focus(walk,observer,p,lighting.level(),CampusLife.d.clock));
       return;
     }
     const xs=fitNodes.map(n=>n.x),zs=fitNodes.map(n=>n.z);
@@ -468,15 +535,16 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     center.set((left+right)/2,.6,(back+front)/2);
     if(shell&&!top)center.y=p.environment==='Office'?1.21:1.55;
     const campus=p.environment==='Campus';
-    const district=campus&&!previewOnly;
-    if(campus)center.set(...(district?[-1.45,2.55,-9.25]:[0,3.87,0]));
+    const district=campus&&!previewOnly,tall=district&&shell?.userData.tower?.visible&&!top;
+    if(slice)center.set(-5.98,baseY+1.62,0);
+    else if(campus)center.set(...(district?[-6.9,tall?5.75:2.55,-6]:[0,3.87,0]));
     const focal=inside?V(0,.06,0):follow?packets.get(follow).body.position:center;
     const portrait=!campus&&w<h*.85&&right-left>front-back;
     const turn=portrait?-Math.PI/2:0;
     const office=p.environment==='Office';
     const sweep=previewOnly?Math.sin((state.progress||0)*Math.PI*2)*.115:0;
-    const angle=inside?-.27:campus&&!top?yaw+.09+sweep:turn+(top?0:yaw+(office?(portrait?.21:.05):0));
-    const elevation=inside?.91:top?1.5707:district?Math.min(1.52,pitch+.12):campus?Math.max(.13,pitch-.43):pitch;
+    const angle=inside?-.27:campus&&!top?yaw+(tall&&!slice?.92:.09)+sweep:turn+(top?0:yaw+(office?(portrait?.21:.05):0));
+    const elevation=inside?.91:top?1.5707:district?T.MathUtils.clamp(pitch+(tall?-.28:.12),.24,1.52):campus?Math.max(.13,pitch-.43):pitch;
     if(shell){
       const showWall=Math.cos(angle)>.1&&!top;
       if(shell.userData.wall.visible!==showWall)renderer.shadowMap.needsUpdate=true;
@@ -504,10 +572,22 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         (shell.userData.wall.visible?4.1-center.y:1.6)*Math.cos(elevation);
       half=Math.max(half,high*1.1/zoom);
     }
-    if(district&&!inside&&!follow){
-      const width=20.45*Math.abs(cos)+14.7*Math.abs(sin);
-      const depth=(20.45*Math.abs(sin)+14.7*Math.abs(cos))*Math.sin(elevation)+4.6*Math.cos(elevation);
-      half=Math.max(width/aspect,depth,extent)*1.08/zoom;
+    if(slice){
+      half=Math.max(8.55/aspect,7.15)/zoom;
+    }else if(district&&!inside&&!follow){
+      const width=25.5*Math.abs(cos)+17.65*Math.abs(sin);
+      const depth=(25.5*Math.abs(sin)+17.65*Math.abs(cos))*Math.sin(elevation)+4.6*Math.cos(elevation);
+      // The tower is south of the plaza, so its roof projects over the
+      // campus at steep angles. Fit the actual corners at shallow angles.
+      let high=0;
+      if(shell.userData.tower?.visible){
+        for(const x of [-12,0])for(const z of [-4.4,4.4]){
+          const projected=(4*Campus.height-center.y)*Math.cos(elevation)-
+            ((x-center.x)*sin+(z-center.z)*cos)*Math.sin(elevation);
+          high=Math.max(high,Math.abs(projected));
+        }
+      }
+      half=Math.max(width/aspect,depth,extent,high)*1.08/zoom;
     }else if(campus&&!inside&&!follow){
       const mobile=w<560&&!previewOnly;
       const extentX=12.63*Math.abs(cos)+5.1*Math.abs(sin);
@@ -518,7 +598,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
   // Preview is independent of the simulator clock, ticket checks and delivery stats.
-  const beads=new T.InstancedMesh(rounded,new T.MeshBasicMaterial({color:0xffd259}),128);
+  const beads=new T.InstancedMesh(rounded,new T.MeshBasicMaterial({color:0x4be4fc}),128);
   beads.frustumCulled=false;beads.visible=false;scene.add(beads);
   let previewFrame,lastPulse=0;
   function stopPreview(){
@@ -546,12 +626,24 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   }
   if(!previewOnly)$('pulses').onclick=()=>{
     if(beads.visible){stopPreview();draw();return}
+    if(state.tracing||playing)return;
     beads.visible=true;
-    $('pulses').textContent='Stop preview';
+    $('pulses').textContent='Stop · Cyan preview';
     $('pulses').setAttribute('aria-pressed','true');
     pulse(performance.now());
   };
+  let pending=0;
   function draw(){
+    // Batch simultaneous walk, simulation and preview changes into one GPU frame.
+    if(display==='Immersive'&&state){
+      if(!pending)pending=requestAnimationFrame(()=>{pending=0;paint()});
+      return;
+    }
+    if(pending){cancelAnimationFrame(pending);pending=0}
+    paint();
+  }
+  function paint(){
+    lastDraw=performance.now();
     if(!state||!root.clientWidth||!root.clientHeight)return;
     if(w!==root.clientWidth||h!==root.clientHeight){
       w=root.clientWidth;h=root.clientHeight;
@@ -560,12 +652,30 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }else{canvas.width=w;canvas.height=h}
     }
     const tick=state.time||0;
+    if(floorPicker){
+      floorPicker.hidden=display!=='Simulation'||p.environment!=='Campus'||!renderer||!!inside;
+      if(follow||state.guide||touring)floorPicker.value='0';
+      slice=floorPicker.hidden?0:Number(floorPicker.value);
+      baseY=slice?(slice-1)*Campus.height:0;
+      floorPlanes[0].constant=.33-baseY;
+      floorPlanes[1].constant=baseY+Campus.height-.35;
+      if(renderer)renderer.clippingPlanes=slice?floorPlanes:unclipped;
+    }
     if(display==='Blueprint'){
       blueprint.draw(p,state,selected,mode,lighting.config.labels,draw);
       return;
     }
     const immersive=display==='Immersive';
-    if(immersive)$('pulses').hidden=!lines.size;
+    if(immersive){
+      const running=!!state.tracing||playing;
+      if(running)stopPreview();
+      $('pulses').disabled=running;
+      $('pulses').hidden=!lines.size;
+      if(!beads.visible){
+        const text=running?'Traffic playing':'Preview packets';
+        if($('pulses').textContent!==text)$('pulses').textContent=text;
+      }
+    }
     const span=immersive?Campus.scale(p.environment):1;
     scene.scale.set(span,1,span);
     monitor?.paint(state,lighting.level());
@@ -589,11 +699,12 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         desk.userData.chair.position.x=immersive?1.14:0;
         desk.userData.toys.group.visible=immersive&&walk.camera.position.distanceToSquared(body.position)<64;
       }
-      body.visible=!inside;
+      body.visible=!inside&&(!body.userData.counter||drag?.id===id);
       if(rotor)rotor.rotation.z=tick*.48;
       lamp.visible=[...state.flights.values()].some(f=>f.to===id||f.from===id)&&Math.floor(tick*3)%2===0;
     }
     for(const {id,from,to,f,phase} of state.flights.values()){
+      if(immersive&&beads.visible)continue;
       if(state.guide&&id!==1)continue;
       if(!packets.has(id)){
         const body=new T.Mesh(rounded,gold);
@@ -643,22 +754,35 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       route&&record.event.type==='deliver'?models.get(route.at(-1)).body.position:null;
     const campus=p.environment==='Campus';
     const office=(p.environment==='Office'||campus)&&!inside;
+    const fullTower=campus&&shell?.userData.tower?.visible&&!immersive&&!top&&!slice;
     signs.forEach((tag,i)=>{
-      tag.hidden=!office||!!follow||previewOnly||immersive||(!campus&&i>=kits.areas.length);
-      const roomText=(campus?Campus.areas:kits.areas)[i];
-      if(tag.textContent!==roomText)tag.textContent=roomText;
+      const level=floorNumbers[i];
+      tag.hidden=!office||!!follow||previewOnly||immersive||!!slice||(!campus&&i>=kits.areas.length)||(i>=5&&!fullTower);
+      if(campus&&top&&i===0)tag.hidden=true;
       if(tag.hidden)return;
+      const shortcut=!!(fullTower&&level&&!state.guide);
+      tag.classList.toggle('floorShortcut',shortcut);
+      if(tag.tagName==='BUTTON')tag.tabIndex=shortcut?0:-1;
+      const roomText=(campus?Campus.areas:kits.areas)[i];
+      const caption=shortcut?(w<500?level+'F':roomText):roomText;
+      if(tag.textContent!==caption)tag.textContent=caption;
+      tag.title=shortcut?'View '+roomText:'';
       const anchor=shell?.userData.anchors?.[i]||V((i-1)*6,0,-5.6);
       const sign=anchor.clone();
-      if(campus&&w<520&&i===1)sign.y=2.7;
+      if(fullTower&&level)sign.set(-11.8,(level-1)*Campus.height+2.55,3.95);
       if(!shell?.userData.wall.visible&&!campus){sign.y=.25;sign.z+=.62}
       const pixel=project(sign);
       const pad=Math.min(w/2,tag.offsetWidth/2+6);
+      if(fullTower&&level){
+        pixel.x-=pad+6;
+        const midY=project(V(-11.8,Campus.height*2,3.95)).y;
+        pixel.y=midY+(2.5-level)*Math.max(31,Math.abs(pixel.y-midY)/Math.abs(2.5-level));
+      }
       tag.style.left=T.MathUtils.clamp(pixel.x,pad,w-pad)+'px';
       tag.style.top=Math.max(79,pixel.y)+'px';
       if(campus&&!tag.hidden)reserved.push({left:parseFloat(tag.style.left),cy:parseFloat(tag.style.top),width:tag.offsetWidth});
       if(pixel.x< -32||pixel.x>w+32||pixel.y<0||pixel.y>h-30)tag.hidden=true;
-      tag.classList.toggle('lit',!!state.guide&&head&&(campus?Campus.zone({x:head.x,z:head.z,floor:head.y>5?2:1}):kits.zone(head.x))===i);
+      tag.classList.toggle('lit',!!state.guide&&head&&(campus?Campus.zone({x:head.x,z:head.z,floor:1+Math.max(0,Math.round(head.y/Campus.height))}):kits.zone(head.x))===i);
     });
     if(fallback)fallback.clearRect(0,0,w,h);
     ring.visible=false;
@@ -674,7 +798,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
         end.visible=!immersive||walk.camera.position.distanceToSquared(end.position)<64;
       }
       core.material.color.setHex(color);
-      const hidden=!!inside||immersive||(!down&&!chosen&&mode!=='connect');
+      const hidden=!!inside||immersive||(!down&&!chosen&&mode!=='connect')||!inSlice(item.curve.getPointAt(.5));
       if(tag.hidden!==hidden)tag.hidden=hidden;
       if(!hidden){
         tag.classList.toggle('down',down);
@@ -691,7 +815,10 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
     }
     for(const [id,{body,tag,n}] of models){
+      if(!onFloor(n)){tag.hidden=true;continue}
       const chosen=state.guide?(tracked?.to??(state.records.get(1)?.event.type==='deliver'?route?.at(-1):null))===id:id===selected;
+      if(!chosen&&mode==='select'&&!follow&&campus&&
+        (immersive&&body.userData.counter||fullTower&&Campus.main(n)&&zoom<1.32)){tag.hidden=true;continue}
       if(inside||(previewOnly&&renderer&&!state.showLabels)||(!previewOnly&&!lighting.config.labels&&mode==='select')){tag.hidden=true;continue}
       if(immersive){
         const pos=body.position.clone();
@@ -705,7 +832,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       if(chosen){ring.visible=true;ring.position.copy(body.position);ring.position.y+=.032}
       tag.setAttribute('aria-pressed',chosen);
 
-      if(campus&&w<610&&zoom<1.36&&mode==='select'&&!chosen&&!follow){tag.hidden=true;continue}
+      if(campus&&!slice&&w<610&&zoom<1.36&&mode==='select'&&!chosen&&!follow){tag.hidden=true;continue}
       deviceTag(tag,body.position,n);
       if(fallback){
         const {x,y}=project(body.position);
@@ -714,9 +841,12 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
     }
     for(const [id,item] of packets)if(item.body.visible){
+      if(!inSlice(item.body.position)){item.tag.hidden=true;continue}
       if(immersive){
         const v=item.body.position.clone().multiply(scene.scale).project(camera);
-        item.tag.hidden=walk.camera.position.distanceToSquared(item.body.position)>100||Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1||!walk.sameFloor(models.get(state.flights.get(id).from).n);
+        const eye=walk.camera.position;
+        const behindLift=campus&&Campus.atLift(eye.x,eye.z)&&item.body.position.z< -3.82;
+        item.tag.hidden=behindLift||eye.distanceToSquared(item.body.position)>100||Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1||!walk.sameFloor(models.get(state.flights.get(id).from).n);
         if(item.tag.hidden)continue;
       }
       item.tag.setAttribute('aria-pressed',follow===id);
@@ -747,6 +877,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const radius=Math.max(1.12,half*27/h);
     let best=Infinity,target;
     for(const [id,{body,n}] of models){
+      if(!onFloor(n))continue;
       const topPoint=body.position.clone();topPoint.y+=heights[n.type]+models.get(id).unit.position.y;
       const a=project(body.position),b=project(topPoint);
       const d=Math.hypot(x-a.x,y-Math.max(b.y,Math.min(y,a.y)));
@@ -756,7 +887,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     for(const [id,{curve}] of lines){
       let d=Infinity;
       for(let i=0;i<=28;i++){
-        const v=project(curve.getPoint(i/28));
+        const pt=curve.getPoint(i/28);
+        if(!inSlice(pt))continue;
+        const v=project(pt);
         d=Math.min(d,Math.hypot(x-v.x,y-v.y)*2*half/h);
       }
       if(d<Math.max(.32,half*20/h)&&d<best){best=d;target=id}
@@ -767,7 +900,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   function position(x,y){
     if(display==='Blueprint')return blueprint.position(x,y);
     const box=canvas.getBoundingClientRect(),v=ground(x-box.left,y-box.top);
-    return {x:snap(v.x),z:snap(v.z)};
+    return {x:snap(v.x),z:snap(v.z),...(slice?{floor:slice}:{})};
   }
   function orbit(dx,dy){
     top=false;
@@ -848,7 +981,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(keys[e.key]){e.preventDefault();orbit(...keys[e.key])}
   };
   new ResizeObserver(draw).observe(root);
-  return {environment,tour,interior,build,position,setDisplay,
+  return {environment,tour,interior,build,position,setDisplay,stopPreview,redraw:draw,
+    get focusedFloor(){return slice},
+    travel(label){walk.meet(label)},
     visit(id){walk.visit(id)},
     config:lighting.config,
     configure(key){
@@ -860,13 +995,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     thumbnail,scale,available:!!renderer,
     update(s,id,tool){
       state=s;selected=id;mode=tool;
-      if(shift)for(const {body,n} of models.values())body.userData.updateMail?.(shift.mail(n));
+      if(shift&&!s.tracing)for(const {body,n} of models.values())body.userData.updateMail?.(shift.mail(n));
       draw();
     },
     follow(id){if(inside)interior(null);if(touring)tour();follow=display==='Simulation'&&id!==follow?id:null;draw()},
     reset(){
       if(display==='Immersive')return walk.jump();
       if(display==='Blueprint')return blueprint.scaleBy(0);
+      floorPicker.value='0';
       interior(null);fitNodes=p.nodes.map(({x,z})=>({x,z}));zoom=1;follow=null;yaw=-.27;pitch=.79;draw()
     },
     toggle(){if(touring)tour();interior(null);top=!top;draw();return top}

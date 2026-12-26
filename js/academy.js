@@ -278,6 +278,10 @@ const Academy=(()=>{
       el(line,'span',title);el(line,'b',n+' / '+ids.length+' · '+150*n+' XP');
     }
     const line2=el(tracks,'div','','classLine');el(line2,'span','IT Operations');el(line2,'b',data.tickets.length+' / 20 · '+100*data.tickets.length+' XP');
+    const a=player.activityStats();
+    for(const [name,value] of [['Hardware diagnosis',a.diagnosisXP],['Repair bench',a.repairXP],['Awareness drill',a.awarenessXP]]){
+      const line=el(tracks,'div','','classLine');el(line,'span',name);el(line,'b',value+' XP');
+    }
     el(tracks,'p','Every 250 XP advances your character one level. Replaying a completed course or ticket keeps your highest level.');
   }
   function open(id){
@@ -302,10 +306,17 @@ const Academy=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
   function file(){player.file();save()}
   function coffee(){if(!player.coffee())return false;save();return true}
-  function stats(){return {...player.score(),repairs:data.tickets.length,bonus:data.bonus,books:data.books.slice()}}
+  function stats(){return {...player.score(),...player.activityStats(),name:data.name,repairs:data.tickets.length,bonus:data.bonus,books:data.books.slice()}}
+  function awardActivity(id){
+    if(!player.awardActivity(id))return false;
+    save();
+    Career.refresh();
+    if(id==='awareness')CampusLife.record('awareness','Completed the staff awareness drill · +100 XP');
+    return true;
+  }
   function readBook(i){
     if(!Number.isInteger(i)||i<0||i>=5||data.books.includes(i))return false;
     data.books.push(i);save();return true;
   }
-  return {open,credit,score,promotion:player.promotion,file,coffee,stats,readBook};
+  return {open,credit,score,promotion:player.promotion,file,coffee,stats,awardActivity,hasActivity:player.hasActivity,readBook,rename(name){data.name=name.slice(0,40);save()}};
 })();

@@ -1,0 +1,78 @@
+#campusPass{color:var(--mint);border-color:#357b78;background:#102f38;white-space:nowrap}
+#passPanel{padding:0;width:min(744px,94vw);max-height:92dvh;overscroll-behavior:contain;overflow:auto;box-shadow:0 20px 60px #020f22aa}
+#passPanel::backdrop{background:#030f1dc4}
+.passHeader,#passNav,.passRow,.shopRow,.passField,.employeeCard{display:flex;gap:10px;align-items:center}
+.passHeader{justify-content:space-between;padding:16px 24px 8px}
+.passHeader h2{margin:0;letter-spacing:-.035em;font-size:24px}
+#passClose{font-size:22px}
+#passNav{padding:4px 24px 14px;gap:5px;border-bottom:1px solid #375067}
+#passNav button{border-radius:6px;font-weight:600;border:1px solid transparent;color:#becfdf;background:transparent}
+#passNav [aria-pressed=true]{background:#1b4949;border-color:#41746f;color:#9fffe5}
+#passBody{padding:18px 24px 22px}
+#passBody h3{font:650 19px/1.24 system-ui;letter-spacing:-.02em;color:#f1f7ff;margin:20px 0 9px;text-transform:none}
+#passBody>h3:first-child{margin-top:0}
+#passBody p,#passBody blockquote{color:#c1d2df;font-size:15px;line-height:1.5;margin:8px 0 16px}
+#passBody blockquote{border-left:3px solid var(--mint);padding:10px 18px}
+#passBody button{min-height:40px;margin:3px 0;white-space:normal}
+#passBody summary{color:#8df2d4;cursor:pointer;padding:10px 0}
+.liftList{display:grid;gap:6px}
+.liftList button{display:grid;grid-template-columns:2.6em 1fr auto;align-items:center;text-align:left;padding:14px;background:#122b41;border-color:#365469}
+.liftList button b{font-size:19px;color:#78efd1}
+.liftList button:nth-child(1) b{color:#79cdff}
+.liftList button:nth-child(2) b{color:#ff829f}
+.liftList button:nth-child(3) b{color:#ffbf69}
+.liftList button:disabled{opacity:1;background:#0a1929;border-color:transparent;color:#91a7bb}
+.liftList button span{font-size:13px}
+#passBody .passLine{width:100%;justify-content:flex-start;text-align:left;padding:10px 14px}
+#passBody button:not(.primary):enabled:hover,#passNav button:hover{background:#22505d;color:#fff}
+.passField,.shopRow{padding:8px 0;justify-content:space-between;border-bottom:1px solid #2e4457}
+.passField select,.passField input{width:60%;min-width:0}
+.shopRow b{padding-left:9px}
+.passRow{flex-wrap:wrap;gap:6px;margin:9px 0}
+.passChip{display:inline-flex;border:1px solid #35536a;border-radius:6px;color:#d0e3f6;font-size:13px;padding:8px;margin:2px}
+.passEntry{border-left:2px solid #48c8b6;padding-left:12px}
+#passNotice:not(:empty){position:sticky;bottom:0;padding:13px 22px;background:#41331c;color:#ffdea3;border-top:1px solid #75613d;z-index:2}
+#passNotice.positive:not(:empty){background:#0d3839;color:#96ffe4;border-color:#3a8979}
+.campusMap{display:block;width:100%;height:min(41dvh,390px);background:#0a1a28;object-fit:contain;border:1px solid #335065;border-radius:10px}
+.employeeCard{gap:18px;background:repeating-radial-gradient(circle at 93% 132%,transparent 0 17px,#96f0ef18 18px 19px),linear-gradient(120deg,#18565c,#182e46);border:1px solid #4e8995;border-radius:12px;padding:22px;overflow-wrap:anywhere}
+.employeeCard small{letter-spacing:.13em;color:#91ebd3}
+#passBody .employeeCard h3{font-size:24px;margin:5px 0 7px}
+.goldPin{margin-left:auto;font-size:26px;color:#ffd474}
+.staffAvatar{position:relative;overflow:hidden;background:#addbd8;border-radius:50%;width:94px;height:94px;flex-shrink:0}
+.staffAvatar i,.staffAvatar b,.staffAvatar i:after{position:absolute;display:block}
+.staffAvatar i{left:23px;top:11px;width:48px;height:55px;background:var(--tone);border-radius:42% 49% 48% 51%;box-shadow:inset 0 12px #233247,inset 5px 0 #3a233021;z-index:1}
+.staffAvatar i:after{content:'';width:5px;height:6px;background:#272131;top:26px;left:12px;box-shadow:19px 0 #272131;border-radius:50%}
+.staffAvatar i:before{content:'';position:absolute;bottom:10px;left:18px;width:12px;height:5px;border-bottom:2px solid #552928;border-radius:60%}
+.staffAvatar b{inset:58px 10px -18px;background:var(--shirt);border-radius:50%;border:4px solid #96eee0}
+.wifiPlan{display:flex;position:relative;justify-content:space-between;min-height:176px;background:linear-gradient(90deg,#122d42 49%,#6192a8 49% 50%,#122d42 50%);border-radius:9px;padding:16px;overflow:hidden}
+.wifiPlan b{position:absolute;bottom:26px;background:#68eed1;color:#071b22;border-radius:50%;padding:11px;box-shadow:0 0 0 24px #75f2dc29,0 0 0 55px #75f2dc19,0 0 0 87px #75f2dc12}
+#routeCard{position:absolute;z-index:4;right:12px;top:73px;display:grid;padding:4px;background:#081929f2;box-shadow:0 3px 12px #0003;gap:4px;border-color:#637284;width:178px;color:#ffdd91}
+#routeCard canvas{display:block;width:100%;border-radius:4px}
+#routeText{font-size:12px;line-height:1.35;white-space:normal}
+body:not(.onShift) #routeCard{top:164px;right:9px}
+#liftDoors{position:absolute;inset:0;display:grid;place-items:center;z-index:9;letter-spacing:.18em;font-size:19px;font-weight:700;color:var(--mint);background:linear-gradient(90deg,#142736,#324d62 49.7%,#0a151d 50%,#324d62 50.3%,#142736)}
+@media(max-width:800px),(max-height:640px){
+ #routeCard,body:not(.onShift) #routeCard{right:9px;top:170px;width:125px}
+ #routeText{font-size:11px}
+ #passBody{padding:14px}
+ .passHeader{padding:12px 14px 7px}
+ .employeeCard{gap:10px;padding:13px}
+ #passNav{padding:3px 12px 10px}
+ #passNav button{font-size:13px;padding-inline:9px}
+}
+@media(max-width:680px){
+ #walkPlaces{gap:3px;padding:4px;max-width:calc(100% - 58px)}
+ #walkPlaces button{padding-inline:5px;font-size:12px}
+ #walkPlaces #places{max-width:clamp(73px,26vw,117px)}
+ #walkPlaces #pulses{max-width:62px;font-size:10px;line-height:1.1;white-space:normal}
+ #passBody .employeeCard h3{font-size:18px}
+ .onShift #walkPlaces{max-width:calc(100% - 14px)}
+ .onShift #deskToys{top:157px}
+ @media(min-height:551px){
+  .onShift:has(#deskToys:not([hidden])) #routeCard{top:211px}
+ }
+ .onShift:has(#goJob:not([hidden])) #shiftBar button{font-size:11px}
+ .onShift #shiftBar{gap:3px}
+}
+@media(max-height:550px){#routeCard canvas{display:none}#routeCard,body:not(.onShift) #routeCard{top:auto;left:8px;bottom:56px}}
+@media(prefers-reduced-motion:no-preference){.wifiPlan b{transition:left .25s ease-out}}

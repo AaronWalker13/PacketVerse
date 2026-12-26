@@ -121,6 +121,28 @@ const Courses=(()=>{
     data.bonus=Number.isSafeInteger(saved?.bonus)&&saved.bonus>=0?saved.bonus:0;
     
     credit(saved?.tickets);credit(prior);
+    const activities=new Map([['awareness',100]]);
+    for(let i=0;i<6;i++){
+      activities.set('hardware-'+i,30);
+      activities.set('fixed-'+i,50);
+    }
+    data.activities=[];
+    const hasActivity=id=>data.activities.includes(id);
+    function awardActivity(id){
+      if(!activities.has(id)||hasActivity(id))return false;
+      if(id.startsWith('fixed-')&&!hasActivity(id.replace('fixed-','hardware-')))return false;
+      data.activities.push(id);
+      return true;
+    }
+    if(Array.isArray(saved?.activities)){
+      for(const id of activities.keys())if(saved.activities.includes(id))awardActivity(id);
+    }
+    function activityStats(){
+      const diagnosed=data.activities.filter(id=>id.startsWith('hardware-')).length;
+      const fixed=data.activities.filter(id=>id.startsWith('fixed-')).length;
+      const awarenessXP=hasActivity('awareness')?activities.get('awareness'):0;
+      return {diagnosed,fixed,diagnosisXP:diagnosed*30,repairXP:fixed*50,awarenessXP};
+    }
     for(const id of Object.keys(topics)){
       data.read[id]=(Number(saved?.read?.[id])||0)&7;
       const date=saved?.awards?.[id];
@@ -130,7 +152,8 @@ const Courses=(()=>{
     }
     data.filed=Array.isArray(saved?.filed)?[...new Set(saved.filed)].filter(id=>Object.hasOwn(data.awards,id)):[];
     function score(){
-      const count=Object.keys(data.awards).length,xp=data.books.length*40+data.bonus+count*150+data.tickets.length*100;
+      const {diagnosisXP,repairXP,awarenessXP}=activityStats();
+      const count=Object.keys(data.awards).length,xp=data.books.length*40+data.bonus+count*150+data.tickets.length*100+diagnosisXP+repairXP+awarenessXP;
       const level=1+Math.floor(xp/250);
       const titles=['Trainee','Technician','Analyst','Specialist','Defender','Campus mentor'];
       return {count,xp,level,rank:titles[Math.min(5,Math.floor((level-1)/2))]};
@@ -146,7 +169,9 @@ const Courses=(()=>{
       const grades=[[0,'IT trainee'],[100,'Support technician'],[300,'IT specialist'],[600,'Network technician'],[1000,'Network engineer'],[1700,'IT lead'],[2500,'Campus director']];
       const [min,title]=grades.findLast(([n])=>n<=points);
       const next=grades.find(([n])=>n>points);
-      return {points,title,min,next,available:Object.keys(data.awards).filter(id=>!data.filed.includes(id))};
+      const grade=grades.findIndex(([n])=>n===min);
+      const pay=5*grade,salary=[32000,41000,51000,64000,82000,99000,125000][grade];
+      return {points,title,min,next,pay,salary,available:Object.keys(data.awards).filter(id=>!data.filed.includes(id))};
     }
     function file(){
       data.filed.push(...promotion().available);
@@ -156,7 +181,7 @@ const Courses=(()=>{
       if(data.coffee===day)return false;
       data.coffee=day;data.bonus+=25;return true;
     }
-    return {data,credit,score,grade,promotion,file,coffee};
+    return {data,credit,score,grade,promotion,file,coffee,activityStats,awardActivity,hasActivity};
   }
   return {topics,lesson,student,localDay};
 })();

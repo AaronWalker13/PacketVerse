@@ -69,3 +69,11 @@
 
 #pulses[aria-pressed=true]{color:#ffe09a;border-color:#ffc35a}
 @media(max-width:560px){#walkPlaces #pulses{padding:5px;font-size:11px}#walkPlaces #places{max-width:115px}}
+
+#floorView{max-width:172px;text-overflow:ellipsis;color:#9ff6dd;border-color:#386965}
+#floorView:focus{outline:2px solid #a2f2db}
+#scene button.roomName{min-height:0;border:0}
+#scene button.floorShortcut{pointer-events:auto;cursor:pointer;padding:6px 9px;border-right:3px solid #6be9c1}
+#scene button.floorShortcut:hover,#scene button.floorShortcut:focus-visible{background:#155561;color:#fff}
+@media(min-width:1101px) and (max-width:1220px){#floorView{max-width:min(166px,100vw - 1012px);font-size:12px}}
+@media(max-width:600px){#sceneTools:has(#floorView:not([hidden])){max-width:calc(100% - 14px)}#floorView{max-width:min(156px,100vw - 216px);font-size:12px}}

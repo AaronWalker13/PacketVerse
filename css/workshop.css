@@ -1,0 +1,23 @@
+.pvBench{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;max-width:680px;margin-inline:auto}
+.pvBench .wbHead,.pvBench .wbActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pvBench .wbHead strong{font-size:clamp(17px,3vw,23px);color:#f5fbff}
+.pvBench .wbHead span{font-size:13px;color:#85eace;white-space:nowrap}
+.pvBench :is(.wbGuide,.wbStatus){font-size:14px;line-height:1.5;margin:0;color:#c3d7e6}
+.pvBench .wbStatus{padding:9px 12px;border-left:3px solid #50c9be;background:#0c1c2a;min-height:60px;color:#e1f6ff}
+.pvBench .wbTray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pvBench .wbTray button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 1px;min-width:0;font-size:clamp(11px,2.8vw,14px)}
+.pvBench .wbTray button svg{width:44px;height:30px;color:var(--part);stroke:none}
+.pvBench .wbTray button[aria-pressed=true]{background:#233a4a;color:var(--part);outline:2px solid var(--part);outline-offset:-2px}
+.pvBench .wbTray button:disabled{opacity:.38}
+.pvBench .wbBoard{position:relative;width:100%;min-width:0;aspect-ratio:620 / 296;min-height:215px;border-radius:12px;background:linear-gradient(140deg,#215753,#10332f);box-shadow:inset 0 0 0 2px #548b79,inset 0 0 20px #081a238c}
+.pvBench .wbBoard svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none}
+.pvBench .wbBoard svg.wbFan{width:20%;height:auto;left:31%;top:36%;transform:translate(-50%,-50%)}
+.pvBench .wbBoard button{position:absolute;transform:translate(-50%,-50%);border:1px dashed #bad9ce;color:#e5f6ed;background:#0f242b;box-shadow:0 4px 5px #06191777;height:44px;min-width:24%;padding:3px 5px;font:700 clamp(13px,3vw,16px) ui-monospace,monospace;justify-content:center}
+.pvBench .wbBoard button.wbFitted{background:var(--part);border:2px solid #16242f;color:#0d2331}
+.pvBench .wbBoard button.wbProbe{outline:2px solid var(--part);box-shadow:0 0 16px var(--part)}
+.pvBench .wbBoard button:hover,.pvBench button:focus-visible{outline:2px solid white;outline-offset:1px}
+.pvBench .wbActions button{min-height:42px}
+@media(prefers-reduced-motion:no-preference){
+  .pvBench .wbBooted .wbFan{animation:wbSpin .85s linear 4}
+  @keyframes wbSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+}

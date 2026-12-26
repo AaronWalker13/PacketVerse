@@ -157,7 +157,7 @@
   $('replayIntro').onclick=()=>page(-1);
   $('nextLesson').onclick=()=>{
     if(step<lessons.length-1)return page(step+1);
-    if(live){enter();notice('End live to load the Two-story campus example.');return}
+    if(live){enter();notice('End live to load the Four-floor campus example.');return}
     if(!load(Engine.example('campus')))return;
     enter();$('traceFirst').click();
   };

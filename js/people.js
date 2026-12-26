@@ -5,11 +5,16 @@ function makePeople(T,block){
   const fabric=new T.MeshStandardMaterial({metalness:0,roughness:.84});
   const v=(...xyz)=>new T.Vector3(...xyz),up=v(0,1,0);
   const ink=0x142438,shoes=0x152033,white=0xf2f3e8,teal=0x33bcaa;
+  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
   function batch(){
-    const lists=new Map();
+    const lists=new Map(),joints={};
+    let bone;
+    function joint(key,y,z){
+      bone=key?joints[key]={y,z,parts:[],matrix:new T.Matrix4()}:null;
+    }
     function part(shape,c,at,scale,rotation=new T.Quaternion()){
       if(!lists.has(shape))lists.set(shape,[]);
-      lists.get(shape).push([c,new T.Matrix4().compose(at,rotation,scale)]);
+      lists.get(shape).push([c,new T.Matrix4().compose(at,rotation,scale),bone]);
     }
     const ball=(c,x,y,z,w,h,d)=>part(round,c,v(x,y,z),v(w,h,d));
     const soft=(c,x,y,z,w,h,d)=>part(smooth,c,v(x,y,z),v(w,h,d));
@@ -20,22 +25,38 @@ function makePeople(T,block){
     }
     function finish(){
       const group=new T.Group();
+      group.userData.joints=joints;
       for(const [geometry,parts] of lists){
         const mesh=new T.InstancedMesh(geometry,fabric,parts.length);
-        parts.forEach(([color,matrix],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))});
+        parts.forEach(([color,matrix,bone],i)=>{
+          mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color));
+          if(bone)bone.parts.push({mesh,i,matrix});
+          if(color===0x1d435c)mesh.userData.sleeve=i;
+        });
         group.add(mesh);
       }
       return group;
     }
-    return {box,ball,soft,limb,finish};
+    return {box,ball,soft,limb,finish,joint};
+  }
+  // Transform just the moving instances. A wrist or knee inherits its parent's pose.
+  const scratch=new T.Matrix4();
+  function bend({y,z,matrix,parts},angle,parent){
+    const c=Math.cos(angle),s=Math.sin(angle);
+    matrix.makeRotationX(angle).setPosition(0,y*(1-c)+z*s,z*(1-c)-y*s);
+    if(parent)matrix.premultiply(parent.matrix);
+    for(const part of parts){
+      part.mesh.setMatrixAt(part.i,scratch.multiplyMatrices(matrix,part.matrix));
+      part.mesh.instanceMatrix.needsUpdate=true;
+    }
   }
   function person(index,detail){
     const kit=batch();
     let {box,ball,soft,limb}=kit;
-    const prof=index===22,standing=index>=22&&index!==26;
+    const prof=index===22,standing=index>=22&&index<30&&index!==26,roaming=index>=27&&index<30;
     const skin=[0x99532f,0xe39c64,0x874a2c,0xe0a273,0xeab181,0xb87249][index%6];
     const hair=prof?0xd0d1ce:[0x261c21,0x6a3924,0x191721,0x562e23,0x281921][index%5];
-    const cloth=prof?0x185767:index===24?0xe78828:[0x127683,0xb25429,0x65558a,0x426a9e,0xa64262,0x28705c,0x355379][index%7];
+    const cloth=index===30?0xc2406c:index===31?0x2775a4:prof?0x185767:index===24?0xe78828:[0x127683,0xb25429,0x65558a,0x426a9e,0xa64262,0x28705c,0x355379][index%7];
     const waist=standing?1.01:.7,shoulder=waist+.56,head=waist+.89;
     if(!detail){
       // Only the silhouette is needed across the room.
@@ -45,7 +66,9 @@ function makePeople(T,block){
       for(const s of [-1,1])box(ink,s*.084,head,.216,.044,.045,.018);
       ball(hair,0,head+.125,-.046,.251,.22,.25);
       for(const s of [-1,1]){
+        if(roaming)kit.joint('leg'+s,waist,0);
         box(ink,s*.145,waist/2,standing?0:.29,.24,waist,.23);
+        if(roaming)kit.joint('arm'+s,shoulder,0);
         box(cloth,s*.31,shoulder-.17,.12,.17,.48,.22);
       }
       return kit.finish();
@@ -53,26 +76,57 @@ function makePeople(T,block){
     for(const side of [-1,1]){
       const x=side*.147;
       const knee=[x,.55,standing?.03:.44];
+      if(roaming)kit.joint('leg'+side,waist,0);
       limb(ink,[x,waist,.01],knee,.152);
+      if(roaming)kit.joint('knee'+side,knee[1],knee[2]);
       limb(ink,knee,[x,.13,knee[2]+.04],.117);
       ball(shoes,x,.108,knee[2]+.13,.126,.104,.21);
       box(0x455365,x,.052,knee[2]+.12,.21,.046,.326);
+      if(roaming)kit.joint('arm'+side,shoulder,0);
       ball(cloth,side*.272,shoulder,0,.133,.144,.142);
       if(prof&&side===-1){
         limb(cloth,[-.27,shoulder,0],[-.56,1.46,.17],.113);
+        kit.joint('point',1.46,.17);
         limb(cloth,[-.56,1.46,.17],[-.86,1.76,.16],.093);
         ball(skin,-.89,1.8,.16,.081,.11,.079);
         limb(ink,[-.89,1.8,.16],[-1.42,2.37,-.21],.028);
         ball(0xffbf44,-1.42,2.37,-.21,.041,.041,.041);
+      }else if(side===1&&(index===25||index===28)){
+        limb(cloth,[.28,shoulder,0],[.32,1.21,.17],.117);
+        kit.joint('cup',1.21,.17);
+        limb(cloth,[.32,1.21,.17],[.147,1.43,.53],.088);
+        ball(skin,.147,1.43,.53,.09,.072,.078);
+        limb(white,[.057,1.57,.53],[.057,1.35,.53],.093);
+        limb(teal,[.057,1.50,.53],[.057,1.4,.53],.097);
+        limb(ink,[.057,1.58,.53],[.057,1.56,.53],.101);
       }else{
         const elbow=[side*.344,shoulder-.30,.16],hand=[side*.216,standing?1.12:1.018,standing?.28:.75];
+        if(roaming){elbow[2]=-.045;hand[0]=side*.345;hand[1]=.96;hand[2]=.072}
         limb(cloth,[side*.28,shoulder,0],elbow,.12);
         ball(cloth,...elbow,.112,.108,.11);
+        if(!standing)kit.joint('type'+side,elbow[1],elbow[2]);
         limb(cloth,elbow,hand,.091);
         ball(skin,...hand,.099,.072,.106);
         if(!standing)for(let j=0;j<4;j++)ball(skin,hand[0]+.042*(j-1.5),hand[1]-.02,hand[2]+.088,.022,.03,.068);
-        else limb(ink,[side*.265,1.15,.245],[side*.23,1.12,.265],.097);
+        else if(!roaming)limb(ink,[side*.265,1.15,.245],[side*.23,1.12,.265],.097);
       }
+      kit.joint();
+    }
+    if(index===27){
+      limb(0x793923,[-.205,1.59,.17],[.278,1.03,.19],.03);
+      box(0xb86939,.224,1.01,.191,.295,.271,.115);
+      box(0xffcf79,.224,1.04,.255,.058,.053,.015);
+    }
+    if(index===28){
+      box(0x244157,0,1.38,-.24,.476,.563,.21);
+      box(0x47c1cd,0,1.24,-.36,.376,.17,.04);
+    }
+    if(index===29){
+      kit.joint('folder',shoulder,0);
+      box(0x183140,-.348,.822,.069,.065,.287,.33);
+      box(white,-.386,.822,.069,.015,.242,.28);
+      box(teal,-.402,.94,.07,.018,.044,.13);
+      kit.joint();
     }
     if(index===23||index===24){
       // The guide carries a map tablet. The technician has a handheld fiber meter.
@@ -164,6 +218,94 @@ function makePeople(T,block){
     pivot.add(features);body.add(pivot);body.userData.pivot=pivot;
     return body;
   }
+  // Academy, Operations, Byte Café and the east side of the square. Each route
+  // returns home before the day wraps. Stagger departures to share narrow doors.
+  const rounds=[
+    {id:27,offset:15,lane:.65,visits:'OAOCAOACO'},
+    {id:28,offset:-10,lane:-.65,visits:'CAOACAPAC'},
+    {id:29,offset:-35,lane:0,visits:'OPAOAPOAO'}
+  ];
+  function itinerary({lane,visits},project){
+    const z=-10+lane+(lane>0?.31:0);
+    const stops={
+      A:v(2+(lane||.78),.067,lane===0?-18.55:-16.72),
+      O:v(-10+(lane||.78),.067,lane===0?-18.55:-16.96),
+      C:v(-18.36,.067,-10+lane*1.45),
+      P:v(4.4+lane,.067,-8.11)
+    };
+    const facing={A:Math.PI,O:Math.PI,C:-Math.PI/2,P:-1.95};
+    function side(code){
+      const at=stops[code];
+      if(code==='C')return [at,v(-15,.067,-10+lane),v(-13.7,.067,z)];
+      if(!lane&&code!=='P')return [at,v(at.x-.78,.067,-17.44),v(at.x-.78,.067,z-1.14),v(at.x-.78,.067,z)];
+      const sign=code==='P'?1:-1;
+      return [at,v(at.x,.067,z+sign*1.14),v(at.x,.067,z)];
+    }
+    const legs=[];
+    for(let i=0;i<visits.length-1;i++){
+      const from=visits[i],to=visits[i+1];
+      const points=side(from).concat(side(to).reverse());
+      const path=new T.CatmullRomCurve3(points,false,'catmullrom',.16);
+      // A sandbox device may occupy the aisle. Skip this route on custom
+      // layouts instead of sending a pedestrian through the device.
+      const length=path.getLength();
+      const samples=Math.ceil(length*4);
+      for(let j=0;j<=samples;j++){
+        const point=path.getPointAt(j/samples);
+        if(project.nodes.some(n=>Math.abs(n.x-point.x)<(n.type==='Computer'?1.05:.8)&&
+          Math.abs(n.z-point.z)<(n.type==='Computer'?.85:.65)))return null;
+      }
+      legs.push({path,length,duration:length/1.14+.6,yaw:facing[from],endYaw:facing[to]});
+    }
+    return legs;
+  }
+  const heading=v();
+  function turn(from,to,t){
+    return from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*t;
+  }
+  function travel(actor,seconds,moving){
+    const info=actor.userData;
+    const clock=moving?((seconds+info.offset)%600+600)%600:0;
+    const leg=info.legs[Math.floor(clock/75)],t=clock%75;
+    // Smooth acceleration and deceleration cover .6 seconds at each end.
+    const speed=Math.min(1,t/.6,Math.max(0,(leg.duration-t)/.6));
+    const distance=t<.6?t*t/1.2:t>leg.duration-.6?leg.duration-.6-.3*speed*speed:t-.3;
+    const u=distance/(leg.duration-.6);
+    leg.path.getPointAt(u,actor.position);
+    info.speed=speed;
+    info.stride=u*leg.length*1.6*Math.PI/.77;
+    if(speed===0){actor.rotation.y=t===0?leg.yaw:leg.endYaw;return}
+    leg.path.getTangentAt(u,heading);
+    const facing=Math.atan2(heading.x,heading.z);
+    actor.rotation.y=speed===1?facing:turn(t<.6?leg.yaw:leg.endYaw,facing,speed);
+  }
+  function pose(figure,info,seconds){
+    const {joints,pivot}=figure.userData,id=info.profile.id;
+    const phase=seconds*1.7+id*2.1;
+    if(info.legs){
+      const swing=info.speed*Math.sin(info.stride);
+      figure.position.y=-.04*info.speed*Math.cos(info.stride)**2;
+      for(const side of [-1,1]){
+        const leg=joints['leg'+side],arm=joints['arm'+side];
+        bend(leg,-.36*side*swing-.07*info.speed);
+        if(joints['knee'+side]){
+          const lift=Math.max(0,side*Math.cos(info.stride));
+          bend(joints['knee'+side],info.speed*(.08+.54*lift),leg);
+        }
+        bend(arm,(joints.cup&&side===1?.04:.33)*side*swing);
+      }
+      if(joints.folder)bend(joints.folder,0,joints['arm-1']);
+    }
+    if(!pivot)return;
+    const typing=Math.max(0,Math.sin(phase*.58));
+    if(joints.type1)for(const side of [-1,1]){
+      bend(joints['type'+side],.04*typing*Math.sin(phase*8+side*1.57));
+    }
+    if(joints.point)bend(joints.point,.32*Math.sin(phase*.72));
+    const sip=joints.cup?Math.max(0,(Math.cos(phase*.39)-.64)/.36)*(1-(info.speed||0)):0;
+    if(joints.cup)bend(joints.cup,-.69*sip);
+    pivot.rotation.x=.036*Math.sin(phase)+.088*typing-.11*sip;
+  }
   let actors=[];
   function populate(interior,project,shift){
     actors=[];
@@ -175,7 +317,7 @@ function makePeople(T,block){
       actor.rotation.y=angle;
       actor.scale.set(1/span,1,1/span);
       actor.position.set(x,y,z);
-      actor.userData={profile:CampusTalk.profile(id),figure,zone:campus?Campus.zone({x,z,floor:y>4?2:1}):1};
+      actor.userData={profile:CampusTalk.profile(id),figure,zone:campus?Campus.zone({x,z,floor:1+Math.round(y/Campus.height)}):1};
       actor.name=actor.userData.profile.name;
       actor.add(figure);interior.add(actor);actors.push(actor);
       if(id===22){
@@ -183,6 +325,7 @@ function makePeople(T,block){
         base.ball(0x112735,x,y+.003,z,.33,.009,.22);
         interior.add(base.finish());
       }
+      return actor;
     }
     if(campus){
       for(const floor of [0,Campus.height]){
@@ -190,6 +333,8 @@ function makePeople(T,block){
           if(!shift||i===1)seat(i+(floor?3:0),x,floor,-1.93);
         });
       }
+      seat(30,-5.03,2*Campus.height+.03,-3.36,0);
+      seat(31,-9.88,3*Campus.height+.03,-3.36,0);
       let id=6;
       for(const [index,{x,half}] of Campus.halls.entries()){
         const width=half-1.27,columns=index?3:5;
@@ -206,6 +351,13 @@ function makePeople(T,block){
       seat(25,-20.58,.07,-10.68,1.38);
       seat(26,-16.65,.07,-12.91,0);
       seat(24,13.74,.041,-5.8,.47);
+      for(const route of rounds){
+        const legs=itinerary(route,project);
+        if(!legs)continue;
+        const home=legs[0].path.points[0];
+        const actor=seat(route.id,home.x,home.y,home.z,legs[0].yaw);
+        Object.assign(actor.userData,{legs,offset:route.offset});
+      }
     }else{
       const back=-Math.max(6,...project.nodes.map(n=>Math.abs(n.z)+2));
       for(const [id,x] of [-1.12,1.12].entries())seat(id,x,0,back+1.84);
@@ -220,23 +372,27 @@ function makePeople(T,block){
     return info.model;
   }
   // The walkthrough uses plan units, the observer and picking rays use world units.
-  function focus(walk,observer,project,quality){
+  function focus(walk,observer,project,quality,seconds=0){
     const position=walk.camera.position;
     const campus=project.environment==='Campus',scale=Campus.scale(project.environment);
-    const zone=campus?Campus.zone({x:position.x,z:position.z,floor:position.y>6?2:1}):1;
+    const moving=quality>0&&!reduced.matches;
+    const zone=campus?Campus.zone({x:position.x,z:position.z,floor:1+Math.round((position.y-1.86)/Campus.height)}):1;
     let nearest=null,best=Infinity;
     for(const actor of actors){
-      const {x,y,z}=actor.position,info=actor.userData,id=info.profile.id;
+      const info=actor.userData,id=info.profile.id;
+      if(info.legs)travel(actor,seconds,moving);
+      const {x,y,z}=actor.position;
       const distance=Math.hypot(x-position.x,z-position.z);
       const level=Math.abs(position.y-1.86-y)<.2;
-      const same=level&&(id>=25?position.x< -15.3&&position.z> -13.4&&position.z< -7.2:id===23?position.z< -5&&position.z> -13.7:
+      const same=level&&(info.legs?zone===Campus.zone(actor.position)&&(x< -15)===(position.x< -15):
+        id>=30?zone===info.zone:id>=25?position.x< -15.3&&position.z> -13.4&&position.z< -7.2:id===23?position.z< -5&&position.z> -13.7:
         info.zone===zone&&(id!==24||position.x>12)&&(!campus||id>=6||position.x< -4));
       const projected=v(x*scale,y+1.45,z*scale).project(observer);
       const onscreen=projected.z<1&&projected.z> -1&&Math.abs(projected.x)<1.32&&Math.abs(projected.y)<1.6;
       actor.visible=distance<15&&level&&onscreen;
-      info.selectable=actor.visible&&same&&distance<=(id===22?6.8:4.85);
+      info.selectable=actor.visible&&same&&distance<=(info.legs?3.3:id===22||id>=30?6.8:4.85);
       if(!actor.visible)continue;
-      const near=id>=22?distance<7.2:distance<[2.1,2.55,3.3,4.6][quality];
+      const near=info.legs?distance<4.7:id>=22?distance<7.2:distance<[2.1,2.55,3.3,4.6][quality];
       // Turn toward approaching visitors in front, without twisting around backwards.
       if(near){
         const bearing=Math.atan2(position.x-x,position.z-z)-actor.rotation.y;
@@ -246,8 +402,13 @@ function makePeople(T,block){
       }
       info.figure.visible=!near;
       if(info.model)info.model.visible=near;
+      const figure=near?info.model:info.figure;
+      if(moving&&(near||info.legs))pose(figure,info,seconds);
+      else if(figure.userData.animated)pose(figure,info,0);
+      figure.userData.animated=moving;
       if(!info.selectable||Math.abs(projected.x)>.94||Math.abs(projected.y)>.88)continue;
-      const score=distance+Math.abs(projected.x)*3+Math.abs(projected.y)*.6;
+      // Passing traffic should not steal the shortcut for a seated worker.
+      const score=distance+Math.abs(projected.x)*3+Math.abs(projected.y)*.6+(info.legs?4.65:0);
       if(score<best){nearest=actor;best=score}
     }
     if(nearest){
@@ -274,7 +435,7 @@ function makePeople(T,block){
   function portrait(renderer,actor,canvas){
     const model=detailed(actor),size=renderer.getSize(new T.Vector2());
     const side=Math.floor(Math.min(size.x/2,size.y,512));
-    const y=[22,23,24,25].includes(actor.userData.profile.id)?1.76:1.45;
+    const id=actor.userData.profile.id,y=id>=22&&id<30&&id!==26?1.76:1.45;
     lens.position.set(0,y,3);
     const pivot=model.userData.pivot,angle=pivot.rotation.y;
     pivot.rotation.y=-.12;
@@ -332,5 +493,13 @@ function makePeople(T,block){
     const auto=renderer.autoClear;
     renderer.autoClear=false;renderer.clearDepth();renderer.render(overlay,camera);renderer.autoClear=auto;
   }
-  return {populate,paint,focus,pick,portrait};
+  function outfit(hexColor=0x1d435c){
+    const color=new T.Color(hexColor);
+    for(const hand of hands)for(const mesh of hand.children){
+      if(mesh.userData.sleeve===undefined)continue;
+      mesh.setColorAt(mesh.userData.sleeve,color);
+      mesh.instanceColor.needsUpdate=true;
+    }
+  }
+  return {populate,paint,focus,pick,portrait,outfit};
 }

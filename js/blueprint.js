@@ -58,7 +58,7 @@ function makeBlueprint(root,onPick,onMove){
     ctx.fillStyle='#0a2034';ctx.fillRect(0,0,w,h);
     if(p!==project){project=p;drag=null;zoom=1}
     const campus=p.environment==='Campus';
-    const positions=p.nodes.map(n=>({n,x:n.x,z:n.z-(campus&&Campus.zone(n)===0?5:0)}));
+    const positions=p.nodes.map(n=>({n,x:n.x,z:n.z-(campus?5*Campus.level(n)/Campus.height:0)}));
     if(!drag){
       const xs=positions.map(o=>o.x),zs=positions.map(o=>o.z);
       const xmin=Math.min(-4,...xs),xmax=Math.max(4,...xs),zmin=Math.min(-2.5,...zs),zmax=Math.max(2.5,...zs);

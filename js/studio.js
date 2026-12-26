@@ -118,9 +118,13 @@ $('traceFirst').onclick=()=>{
   inspect();draw();setPlay(guideEnd>0);
 };
 $('endTrace').onclick=()=>{endGuide();draw()};
+// Exit the full-route trace before the scene applies a single-floor view.
+$('floorView').addEventListener('change',()=>{if(guide){endGuide();draw()}},true);
 function setPlay(on){
   if(on&&tool!=='select')mode();
   playing=on&&(!!live||end>0);
+  if(playing)view.stopPreview();
+  if($('displayMode').value==='Immersive')view.redraw();
   cancelAnimationFrame(frame);
   $('play').innerHTML=icon(playing?'pause':'play');
   $('play').setAttribute('aria-label',playing?'Pause':'Play');
@@ -317,11 +321,22 @@ function load(p,initial=false){
   closeDrawers();refresh();view.reset();return true;
 }
 function space(pos,except){
-  return !project.nodes.some(n=>n.id!==except&&Math.hypot(n.x-pos.x,n.z-pos.z)<2.35);
+  const candidate={...node(except),...pos};
+  return !project.nodes.some(n=>n.id!==except&&Math.hypot(n.x-pos.x,n.z-pos.z)<2.35&&
+    (project.environment!=='Campus'||Campus.level(n)===Campus.level(candidate)));
+}
+function blockedSpot(pos){
+  if(project.environment!=='Campus')return false;
+  if(Campus.inLiftBay(pos))notice('Keep the elevator landing clear.');
+  else if(view.focusedFloor&&(pos.x< -11.5||pos.x>-.5||Math.abs(pos.z)>4))
+    notice('Choose a spot on this floor or select All floors to build elsewhere.');
+  else return false;
+  return true;
 }
 function add(type,pos){
   if(live)return;
   if(project.nodes.length>=40)return notice('This project already has 40 devices.');
+  if(blockedSpot(pos))return;
   if(!space(pos))return notice('Choose a spot farther from the other devices.');
   const id=Math.max(0,...project.nodes.map(n=>n.id))+1;
   selected=id;tab='properties';
@@ -333,6 +348,7 @@ function add(type,pos){
 }
 function move(id,pos){
   if(live)return notice('End live to move hardware.');
+  if(blockedSpot(pos))return;
   if(!space(pos,id))return notice('Devices need more space.');
   selected=id;tab='properties';
   change(()=>Object.assign(node(id),pos));
@@ -456,6 +472,13 @@ function inspect(){
         input.value=obj[k]??'';
         return notice(min==null?'Enter a name.':'Use a whole number from '+min+' to '+max+'.');
       }else if(!['name','protocol','ip','medium'].includes(k))value=Number(value);
+      if(k==='floor'){
+        if(Campus.inLiftBay(obj)||!space({...obj,floor:value},obj.id)){
+          input.value=obj.floor??1;
+          return notice('Move the device to a clear spot before changing floors.');
+        }
+        if(view.focusedFloor)$('floorView').value=String(value);
+      }
       change(()=>{
         if(k==='src'&&obj.dst===value)obj.dst=obj.src;
         if(k==='dst'&&obj.src===value)obj.src=obj.dst;
@@ -532,7 +555,7 @@ function inspect(){
     if(n.type==='Router'&&view.available)action('Explore interior',()=>{closeDrawers();view.interior(n.id)});
     field('Device name',n,'name');
     if(project.environment==='Campus'){
-      if(Campus.zone(n)<2)field('Floor',n,'floor',null,null,[[1,'1 · IT department'],[2,'2 · Design studio']]);
+      if(Campus.main(n))field('Floor',n,'floor',null,null,Campus.floors.map((name,i)=>[i+1,(i+1)+' · '+name]));
       else row('Building',view.area(n.id));
     }
     field('IPv4 address',n,'ip');
@@ -615,7 +638,7 @@ function qualityNote(){
 for(const [id,key] of [['quality','quality'],['lighting','light'],['showLabels','labels'],['showGlow','glow'],['showArms','arms']]){
   const el=$(id),prop=el.type==='checkbox'?'checked':'value';
   el[prop]=view.config[key];
-  el.onchange=()=>{view.config[key]=el[prop];qualityNote();view.configure(key)};
+  el.onchange=()=>{if(key==='light'){CampusLife.d.cycle=false;CampusLife.save()}view.config[key]=el[prop];qualityNote();view.configure(key)};
 }
 qualityNote();
 $('zoomIn').onclick=()=>view.scale(1.2);

@@ -81,3 +81,23 @@ assert.deepEqual(reader.data.books,[0,1,2,3,4]);
 assert.equal(reader.score().xp,200);
 assert.equal(reader.promotion().points,200);
 console.log('Passed unique reading rewards and notebook exclusion.');
+
+const tech=courses.student({activities:['wrong','fixed-0','hardware-7',null]});
+assert.equal(tech.score().xp,0);
+for(let i=0;i<6;i++){
+  assert.equal(tech.awardActivity('fixed-'+i),false);
+  assert(tech.awardActivity('hardware-'+i));
+  assert.equal(tech.score().xp,i*80+30);
+  assert(tech.awardActivity('fixed-'+i));
+  assert(!tech.awardActivity('fixed-'+i));
+}
+tech.credit([1,3]);
+assert(tech.promotion().points>=600);
+assert(tech.awardActivity('awareness'));
+const resume=courses.student(JSON.parse(JSON.stringify(tech.data)));
+assert.deepEqual(resume.activityStats(),{diagnosed:6,fixed:6,diagnosisXP:180,repairXP:300,awarenessXP:100});
+assert.equal(resume.score().xp,780);
+assert(!resume.awardActivity('awareness'));
+assert(!resume.awardActivity('hardware-2'));
+assert.equal(resume.promotion().points,780);
+console.log('Passed six diagnoses, six fixes, the awareness bonus and reload deduplication.');

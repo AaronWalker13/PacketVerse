@@ -27,7 +27,12 @@ const CampusTalk=(()=>{
     ['Robin Hayes','Campus guide','Hey, welcome to the square. I’m Robin. Are you taking the scenic route?','What’s worth a detour?','The top landing at twilight. You get the whole street to yourself.','Is that your favorite spot?','Second favorite. From here I get to see people coming back with their first certificate.'],
     ['Ada Rivers','Fiber technician','I’m checking the labels before my lunch break.','What’s for lunch?','A sandwich so tall I had to carry it in a spare parts box.','What’s in it?','Everything except the spare parts.'],
     ['Mo Silva','Byte Café barista','Welcome in! I’m Mo. The espresso machine is the only device on campus that gets a standing ovation after a reboot.','What’s the house special?','A flat white with a tiny network diagram in the foam.','Can you draw the whole campus?','In a large, yes. In a small you only get the router.'],
-    ['Jasper Reed','Vibe coder · Small-batch software','I’m vibe coding an app that finds quiet places to vibe code. I’ve been in this café for six months.','How’s the app coming along?','It has a handcrafted loading spinner and no search function. I asked for more organic results and it ordered twelve pounds of kale.','Are you going to fix it?','After my oat cortado. I only ship on vinyl, and the pressing plant has a three-week backlog.']
+    ['Jasper Reed','Vibe coder · Small-batch software','I’m vibe coding an app that finds quiet places to vibe code. I’ve been in this café for six months.','How’s the app coming along?','It has a handcrafted loading spinner and no search function. I asked for more organic results and it ordered twelve pounds of kale.','Are you going to fix it?','After my oat cortado. I only ship on vinyl, and the pressing plant has a three-week backlog.'],
+    ['Pip Rivera','Campus courier','I’m delivering a ficus. Sideways.','Which building?','The academy. It has a window seat.','Does it have a student ID?','Yes. Photosynthesis major.'],
+    ['June Patel','Study group organizer','I wear my headphones unplugged. Helps me concentrate.','Which class are you working on?','How a switch learns where to send frames. I label the chairs with sticky notes.','Does it work?','Until someone moves a chair for a ficus.'],
+    ['Kit Moreno','Field analyst','I count the lights between Operations and the academy.','How many?','Forty-one going in. Forty-two coming back.','Is that possible?','I counted the light on my clipboard.'],
+    ['Lena Brooks','Marketing coordinator','Have you seen our Packet Picnic poster?','What’s a Packet Picnic?','Sandwiches cut into four pieces. We deliver them in the wrong order and you put them back together.','What if a piece goes missing?','Ask the kitchen to send that piece again. We tried that with soup last year. Never again.'],
+    ['Eli Torres','Student Services advisor','Welcome to check-in! Please tell me you’re here about the laptop.','Busy day?','One hundred and twelve first-years, one printer and a campus mascot who refuses to take off the head for the ID photo.','Did they get the ID?','It says Goose, First Name Campus. The scanner beeps every time they honk.']
   ];
   const advice=[
     ['Where should I start a shift?','Open Career mode and read a ticket at the IT desk. Ask yourself what still works before trying a repair.'],
@@ -38,7 +43,12 @@ const CampusTalk=(()=>{
     ['Can you point me around campus?','Follow the mint lights to the academy. The amber trail leads west to Operations. The location menu can take you straight there, too.'],
     ['Where do these fibers go?','From the distribution wing, one line heads to the academy and one to Operations. The switches feed the Wi-Fi routers inside.'],
     ['Can I get a coffee?','Use Get coffee at the counter. Your first cup each day earns 25 XP. I keep the rest of the pot for moral support.'],
-    ['What’s on your laptop?','A mechanical keyboard soundboard. My actual keyboard is silent. I like to choose the wood grain of each click.']
+    ['What’s on your laptop?','A mechanical keyboard soundboard. My actual keyboard is silent. I like to choose the wood grain of each click.'],
+    ['Where are the workshops?','Follow the lane south from the café and turn west into the quad.'],
+    ['How do I join a class?','Inside the academy, press E to open the lesson list.'],
+    ['How do you handle a report?','Check what still works and record the time before changing anything.'],
+    ['How do I help with the picnic?','Use the announcement desk beside me. Keep the invitation public and the volunteer contact list private.'],
+    ['Where should I look first?','The check-in laptop was used for a guest demo yesterday. Check which Wi-Fi network it joined before changing anything.']
   ];
   function profile(id){
     const [name,role,hello,ask,answer,follow,story]=residents[id];
@@ -52,8 +62,8 @@ if(typeof module!=='undefined')module.exports=CampusTalk;
 
 function makeConversations(canvas,portrait,travel){
   const dialog=$('conversation'),prompt=$('talk'),choices=$('responses'),line=$('speech');
-  const met=new Set();
-  let nearby,lunch='start'; // A small campus errand, remembered until the page closes.
+  const {d,save,record}=CampusLife;
+  let nearby;
   function aim(actor){
     if(nearby===actor)return;
     nearby=actor;
@@ -73,35 +83,74 @@ function makeConversations(canvas,portrait,travel){
     function show(text,next){
       line.textContent=text;choices.replaceChildren();
       if(next==='start')reply(p.ask,()=>show(p.answer,'follow'));
+      if(next==='start'){
+        const drop=RepairTickets.current();
+        if(drop.npc===p.id&&drop.stage==='return'){
+          reply('Return your '+drop.device.toLowerCase(),()=>{
+            if(RepairTickets.handBack(p.id))show(drop.thanks,'done');
+          });
+        }else if(drop.npc===p.id&&drop.stage!=='returned'){
+          reply('Tell me about the '+drop.device.toLowerCase(),()=>{
+            show(drop.symptom+' I left it at the repair bench.','done');
+            reply('Open repair drop-offs',()=>{close();StaffDesk.open('repairs')});
+          });
+        }else{
+          const prior=RepairTickets.findOwner(p.id);
+          if(prior&&d.flags['returned-'+prior.id]){
+            reply('How’s the '+prior.device.toLowerCase()+' working?',()=>show(prior.thanks,'done'));
+          }
+        }
+        if(Academy.hasActivity('awareness')){
+          const after={
+            1:'I recognized the name. Now I confirm odd requests with the sender through the staff directory.',
+            3:'I nearly opened that attachment without checking. The extra lesson helped.',
+            30:'Even under a deadline, I now check the campus portal for requests before acting.',
+            31:'I reported the practice message. It was nice to hear back from IT about the result.'
+          };
+          if(after[p.id])reply('How did the awareness drill go?',()=>show(after[p.id],'done'));
+        }
+      }
       if(next==='follow')reply(p.follow,()=>show(p.story,'done'));
       if(next!=='tip'&&next!=='errand')reply(p.tip,()=>show(p.help,'tip'));
       if(next==='tip'||next==='done'||next==='errand')reply('Can I ask something else?',()=>show('Sure. What’s on your mind?','start'));
-      if(p.id===23&&lunch==='start')reply('Any plans for lunch?',()=>{
-        lunch='ask';
+      if(p.id===23&&d.lunch==='start')reply('Any plans for lunch?',()=>{
+        d.lunch='ask';save();
         show('I’m meeting Ada, our fiber technician. She left a note that says “Bring a ladder.” Could you ask her why?','errand');
       });
-      if(p.id===23&&lunch==='ask')reply('Visit Ada in the fiber wing',()=>{close();travel('Fiber technician')});
-      if(p.id===24&&lunch==='ask')reply('Why does Robin need a ladder?',()=>{
-        lunch='return';
+      if(p.id===23&&d.lunch==='ask')reply('Visit Ada in the fiber wing',()=>{close();travel('Fiber technician')});
+      if(p.id===24&&d.lunch==='ask')reply('Why does Robin need a ladder?',()=>{
+        d.lunch='return';save();
         show('For the top half of my sandwich! Tell Robin I found a way around it. We’re cutting it sideways.','errand');
       });
-      if(p.id===24&&lunch==='return')reply('Head back to Robin',()=>{close();travel('Campus guide')});
-      if(p.id===23&&lunch==='return')reply('Ada says to leave the ladder.',()=>{
-        lunch='done';
+      if(p.id===24&&d.lunch==='return')reply('Head back to Robin',()=>{close();travel('Campus guide')});
+      if(p.id===23&&d.lunch==='return')reply('Ada says to leave the ladder.',()=>{
+        d.lunch='done';record('lunch','Delivered Ada’s lunch message to Robin');
         show('Oh, good. I was halfway through filling out an equipment request for a sandwich. Come join us on the bench!','done');
       });
+      if(p.id===26&&d.flags.violin&&next==='start')reply('Can you read Ben’s receipt?',()=>{
+        record('ghost','Jasper found a missing employee · Check the HQ directory');
+        show('The receipt printer lists an employee called N. Frame. I wrote the directory. I didn’t put them in it. Check the old staff register at HQ.','done');
+      });
+      if(p.id===1&&d.flags.control&&next==='start')reply('Do you remember the room?',()=>show(d.flags.keep?'Yes. And I still remember the sound of the first string I ever tuned.':'Just the hum of a fan. And music, very far away.','done'));
       if(p.id===1&&Reading.finished&&next==='start')reply('What would you have done instead, Ben?',()=>{
+        record('violin','Ben remembered a workshop · Ask Jasper about the receipt');
         show('Violins. I would have made violins. Wait. That wasn’t one of my lines. Can you stay a minute? I want to try saying it again.','done');
       });
       if(p.id===22)reply('Start a lesson',()=>{close();Academy.open()});
-      if(p.id>=16&&p.id<22)reply('Show me a case',()=>{close();openOperations('ddos')});
+      if(p.id>=16&&p.id<22||p.id===29)reply('Show me a case',()=>{close();openPracticeCase()});
       reply('See you later',close);
       if(dialog.open)choices.firstChild.focus({preventScroll:true});
     }
-    const greeting=lunch==='done'&&[23,24].includes(p.id)?'We saved you the last pickle. Thanks for helping with lunch!':
-      met.has(p.id)?'Good to see you again! Got a minute?':p.hello;
+    const greeting=d.lunch==='done'&&[23,24].includes(p.id)?'We saved you the last pickle. Thanks for helping with lunch!':
+      p.id===30&&d.flags.marketing?'The invitation is up! See you Friday at noon in West Quad. I saved you a sandwich.':
+      p.id===31&&d.flags.services?'We’re checking people in again. Even the goose has an ID now!':
+      p.id===28&&d.flags.dorm?'Thanks for fixing the Wi-Fi! I finished my whole call without having to sit in the hallway.':
+      p.id===29&&CampusLife.caseCount()?'I saw your report in Operations. Want to work another case together?':
+      d.met[p.id]>=3?'Hey, '+Academy.stats().name+'! Glad you stopped by again. What’s new?':
+      d.met[p.id]?'Good to see you again! Got a minute?':p.hello;
     show(greeting,'start');
-    met.add(p.id);
+    d.met[p.id]=Math.min(3,(Number(d.met[p.id])||0)+1);
+    save();
     portrait(actor,$('portrait'));
     dialog.showModal();choices.firstChild.focus({preventScroll:true});
   }

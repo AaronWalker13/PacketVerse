@@ -74,17 +74,22 @@ function makeWalkthrough(T,canvas,draw){
   function locationHint(){
     const {x,z}=camera.position,s=Campus.stairs;
     const forward=Math.sin(heading);
+    if(typeof District!=='undefined'&&District.index(x,z)>=0)return District.at(x,z)?.label||'West Quad · Follow the mint path north to the square';
     if(x< -14)return 'Byte Café · Coffee at the counter';
     if(x>11.85)return 'Fiber distribution · Follow blue lights back to the server room';
     if(z< -14)return x< -5?'Operations center · Case room':'Tap a student or the professor to chat';
     if(z< -5)return 'Campus square · T to chat with the guide';
     if(x>.24&&x<4&&z<2.9)return 'Follow the mint lights to the academy';
     if(z>s.front){
-      if(x<=s.top)return forward<-.8?'↑ Walk downstairs · Try Desk toys in the location menu':'2F landing · Studio or stairs to IT';
-      if(x>=s.bottom)return forward<-.8?'← Step left into IT':'1F landing · IT and street exit';
-      return 'Stairs · 2F Studio ↔ 1F IT';
+      const i=Math.round(floor/Campus.height);
+      if(x<=s.top||x>=s.bottom){
+        if(i===1)return '2F Design · Outer flight ↑ 3F · Inner flight ↓ 1F';
+        if(i===2)return '3F Marketing · Inner flight ↑ 4F · Outer flight ↓ 2F';
+        return i===3?'4F landing · Student Services':'1F landing · IT and street exit';
+      }
+      return z>s.back?'Stairs · Design ↔ Marketing':floor>Campus.height?'Stairs · Marketing ↔ Student Services':'Stairs · IT ↔ Design';
     }
-    if(floor>0)return '2F Studio · Amber sign for stairs';
+    if(floor>0)return Campus.floorLabel(Math.round(floor/Campus.height))+' · Follow signs to lift or stairs';
     if(x<Campus.crossing.office)return forward<-.8&&z>3.2?'↑ Walk through the automatic door':'1F IT · Amber stairs / Green exit';
     if(x<Campus.crossing.server)return 'Crosswalk · IT ↔ Data center';
     return 'Data center · Return through the glass door';
@@ -92,6 +97,7 @@ function makeWalkthrough(T,canvas,draw){
   function aim(w,h){
     camera.aspect=w/h;camera.fov=w<h?83:68;
     const campus=p?.environment==='Campus';
+    if(campus&&floor>=2*Campus.height&&w/h<.64)camera.fov=Math.min(102,83+(.64-w/h)*98);
     const label=campus?locationHint():controls;
     if(hint.textContent!==label)hint.textContent=label;
     // Look along the flight, blending back to level at either landing.
@@ -99,15 +105,49 @@ function makeWalkthrough(T,canvas,draw){
     const direction=Math.sin(heading);
     const remaining=direction<0?s.bottom-x:x-s.top;
     const slope=campus?T.MathUtils.clamp(Math.min(z-s.front,(remaining+.55)/1.85),0,1):0;
-    const pitch=tilt+slope*direction*(direction<0?.34:.57);
+    const climb=z>s.back?-direction:direction;
+    const pitch=tilt+slope*climb*(climb<0?.34:.57);
     const coffee=campus&&x< -17.3&&z> -12.8&&z< -7.6;
-    const door=coffee?{name:'Byte Café'}:campus&&z< -14?Campus.halls.find(hall=>Math.abs(hall.x-x)<hall.half):null;
+    const room=campus&&typeof District!=='undefined'?District.at(x,z):null;
+    const lift=campus&&Campus.atLift(x,z);
+    const counter=campus&&x< -5.7&&x> -9.6&&z<2.5&&z> -1.8;
+    const department=counter&&floor===2*Campus.height?{id:'marketing',action:'Prepare announcement'}:
+      counter&&floor===3*Campus.height?{id:'services',action:'Help with check-in'}:null;
+    const snacks=campus&&Math.abs(x+10.52)<.96&&z< -5.2&&z> -6.93;
+    const mystery=campus&&x>10.28&&x<11.85&&z< -.27&&z> -1.8&&CampusLife.d.flags.register;
+    const action=room||department||(lift?{id:'lift',action:'Elevator · '+(1+Math.round(floor/Campus.height))+'F'}:
+      snacks?{id:'snacks',label:'Vending machine',action:'Use vending machine'}:
+      mystery?{id:'terminal',label:'Unlisted PC',action:'Inspect terminal'}:null);
+    const door=action?{name:action.action}:coffee?{name:'Byte Café'}:campus&&z< -14?Campus.halls.find(hall=>Math.abs(hall.x-x)<hall.half):null;
     const enter=$('campusEnter');
     if(enter&&enter.id==='campusEnter'){
       enter.hidden=!door;
       if(door&&enter.dataset.hall!==door.name){
         enter.dataset.hall=door.name;
-        if(coffee){
+        if(action){
+          enter.textContent='E · '+action.action;
+          enter.onclick=()=>{
+            if(action.id!=='lift')return StaffDesk.open(action.id);
+            stop();
+            StaffDesk.elevator(Math.round(floor/Campus.height),index=>{
+              const start=camera.position.clone(),project=p;
+              const ride=()=>{
+                if(p!==project||!camera.position.equals(start))return;
+                floor=index*Campus.height;
+                places.selectedIndex=suite(index);
+                // Arrive in front of the sign and doors on every floor.
+                camera.position.set(Campus.lift.x,floor+1.86,Campus.lift.z);
+                if(!allowed(camera.position.x,camera.position.z))jump();
+                else{heading=0;tilt=.035;draw()}
+              };
+              if(reduced.matches)return ride();
+              const el=$('liftDoors');el.hidden=false;
+              el.textContent=Campus.floorLabel(index).toUpperCase();
+              el.animate([{opacity:0},{opacity:1,offset:.32},{opacity:1,offset:.68},{opacity:0}],{duration:1150});
+              setTimeout(ride,560);setTimeout(()=>{el.hidden=true},1150);
+            });
+          };
+        }else if(coffee){
           enter.textContent='E · Get coffee';
           enter.onclick=()=>{
             const earned=Academy.coffee();
@@ -116,13 +156,14 @@ function makeWalkthrough(T,canvas,draw){
           };
         }else{
           enter.textContent=door===Campus.halls[0]?'E · Learn with the professor':'E · '+door.action;
-          enter.onclick=()=>door===Campus.halls[0]?Academy.open():openOperations('ddos');
+          enter.onclick=()=>door===Campus.halls[0]?Academy.open():openPracticeCase();
         }
       }
     }
     camera.rotation.set(T.MathUtils.clamp(pitch,-1.4,1.4),heading,0,'YXZ');
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
+  const suite=index=>spots.findIndex(([name])=>name===Campus.floorLabel(index));
   function jump(){
     stop();
     stride=0;
@@ -130,7 +171,7 @@ function makeWalkthrough(T,canvas,draw){
     if(canvas.clientWidth<520&&spots[places.selectedIndex][0]==='IT bookshelf'){
       x=-7.57;a=1.455; b=-.09;
     }
-    floor=y;
+    floor=spots[places.selectedIndex][0]==='Elevator'?Math.round(floor/Campus.height)*Campus.height:y;
     // A custom layout may occupy a preset aisle. Find the nearest free spot.
     if(!allowed(x,z)){
       search:for(let radius=.4;radius<6;radius+=.4)for(let j=0;j<16;j++){
@@ -141,7 +182,7 @@ function makeWalkthrough(T,canvas,draw){
         }
       }
     }
-    camera.position.set(x,y+1.86,z);
+    camera.position.set(x,floor+1.86,z);
     heading=a;tilt=b;
     draw();
   }
@@ -155,7 +196,7 @@ function makeWalkthrough(T,canvas,draw){
       ['IT department · 1F',-5.28,0,3.62,.51,-.15],
       ['IT router',-3.37,0,1.04,-2.26,-.48],
       ['Data center',8.24,0,3.72,.02,-.15],
-      ['Service road',2,0,3.52,-Math.PI/2,-.16],
+      ['Service road',2,0,3.52,0,.045],
       ['Stairs · 2F',-11.18,Campus.height,5.5,-Math.PI/2,-.15],
       ['Stairs · 1F',-2.65,0,5.5,Math.PI/2,-.15],
       ['Campus square',2.96,0,-5.25,.108,.055],
@@ -176,6 +217,17 @@ function makeWalkthrough(T,canvas,draw){
       ['Web server room',5.23,0,4.94,-.26,-.16],
       ['Meet the IT team',0,0,4-roomZ,.47,-.16]
     ]:[['Network overview',0,0,5.7,0,-.2]];
+    const oldCount=spots.length;
+    if(campus&&typeof District!=='undefined')spots.push(...District.stops,
+      ['Elevator',Campus.lift.x,0,Campus.lift.z,0,.035],['Vending machine',-10.52,0,-6.76,Math.PI,-.28],
+      ['Spare terminal',11.25,0,-.32,0,-.13]);
+    const counterZ=canvas.clientWidth<canvas.clientHeight*.85?2.1:.56;
+    if(campus)spots.push([Campus.floorLabel(2),-7.7,2*Campus.height,counterZ,0,-.06],
+      [Campus.floorLabel(3),-7.7,3*Campus.height,counterZ,0,-.06],
+      ['Stairs · 3F',-2.68,2*Campus.height,5.42,Math.PI/2,.05],
+      ['Stairs · 4F',-10.8,3*Campus.height,5.42,-Math.PI/2,-.15],
+      ['Meet Marketing',-5.03,2*Campus.height,.04,0,-.065],
+      ['Meet Student Services',-9.88,3*Campus.height,.04,0,-.065]);
     const desk=(office||campus)&&p.nodes.find(n=>n.type==='Computer');
     if(desk)spots.push(['Desk toys',desk.x-.63,campus?Campus.level(desk):0,desk.z+2.32,-.116,-.335]);
     for(const n of p.nodes){
@@ -188,12 +240,12 @@ function makeWalkthrough(T,canvas,draw){
         continue;
       }
       if((office||campus)&&n.type==='Computer'){
-        const hall=campus&&Campus.zone(n)>=3;
+        const hall=campus&&Campus.hall(n);
         if(hall)spots.push([n.name,n.x+1.56,y,n.z+1.13,.94,-.34]);
         else spots.push([n.name,n.x-.61,y,n.z+Math.min(2.32,(campus?3.92:roomZ-.45)-n.z),-.13,-.34]);
         continue;
       }
-      if(campus&&Campus.zone(n)>=3){
+      if(campus&&Campus.hall(n)){
         spots.push([n.name,n.x-1.87,y,n.z+1,-1.08,-.38]);
         continue;
       }
@@ -204,13 +256,15 @@ function makeWalkthrough(T,canvas,draw){
     }
     const groups=[];
     for(const [i,[label]] of spots.entries()){
-      const section=i>=spots.length-p.nodes.length?'Devices':['Desk toys','Byte Café','IT bookshelf','Fiber hub entrance'].includes(label)?'Activities':
+      const section=i>=spots.length-p.nodes.length?'Devices':campus&&i>=oldCount+9&&i<oldCount+15?'Main building':campus&&i>=oldCount&&i<oldCount+6?'West Quad':campus&&i>=oldCount+6?'Activities':['Desk toys','Byte Café','IT bookshelf','Fiber hub entrance'].includes(label)?'Activities':
         i>=(campus?11:office?3:Infinity)?'Meet people':'Places';
       if(groups.at(-1)?.label!==section){
         const group=document.createElement('optgroup');
         group.label=section;groups.push(group);
       }
-      groups.at(-1).append(new Option(label,String(i)));
+      const option=new Option(label,String(i));
+      if(label==='Spare terminal')option.hidden=typeof CampusLife==='undefined'||!CampusLife.d.flags.register;
+      groups.at(-1).append(option);
     }
     places.replaceChildren(...groups);
     hint.classList.toggle('campusHint',campus);
@@ -249,25 +303,27 @@ function makeWalkthrough(T,canvas,draw){
     at.y=floor+1.86;
     if(!reduced.matches)stride+=Math.hypot(at.x-oldX,at.z-oldZ)*2.84;
     if(p.environment==='Campus'){
-      const spot=at.x< -14?16:at.x>11.85?10:at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
+      const index=typeof District==='undefined'?-1:District.index(at.x,at.z);
+      const spot=floor>Campus.height?suite(Math.round(floor/Campus.height)):index>=0?20+index:at.x< -14?16:at.x>11.85?10:at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
         floor>0?0:at.x<Campus.crossing.office?1:at.x<Campus.crossing.server?4:3;
       if(places.selectedIndex!==spot&&(f||r))places.selectedIndex=spot;
     }
     draw();
   }
   function advance(now){
-    if(!held.size||!p||document.querySelector('dialog[open]'))return stop();
+    if(!held.size||!p||$('liftDoors')?.hidden===false||document.querySelector('dialog[open]'))return stop();
     step(Math.min(.075,Math.max(0,(now-last)/1000)));last=now;
     animation=requestAnimationFrame(advance);
   }
   function hold(key){
+    if($('liftDoors')?.hidden===false)return;
     held.add(key);
     if(!animation){last=performance.now();step(.043);animation=requestAnimationFrame(advance)}
   }
   function stop(){held.clear();drag=null;cancelAnimationFrame(animation);animation=null}
   window.addEventListener('blur',stop);
   window.addEventListener('keydown',e=>{
-    if(!p||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches('input,select'))return;
+    if(!p||$('liftDoors')?.hidden===false||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches('input,select'))return;
     const key=e.key.toLowerCase();
     if(key==='e'&&!e.repeat&&!$('campusEnter')?.hidden&&$('campusEnter')?.id==='campusEnter'){
       stop();$('campusEnter').click();return;
@@ -283,7 +339,7 @@ function makeWalkthrough(T,canvas,draw){
     b.onclick=e=>{if(e.detail===0){hold(b.dataset.walk);held.delete(b.dataset.walk)}};
   }
   places.onchange=()=>{jump();canvas.focus({preventScroll:true})};
-  return {camera,start,aim,jump,stop,get stride(){return reduced.matches?0:stride},
+  return {camera,start,aim,jump,stop,get stops(){return spots},get stride(){return reduced.matches?0:stride},
     meet(label){
       places.selectedIndex=spots.findIndex(([name])=>name===label);jump();
     },
@@ -384,7 +440,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     pane.position.set(px,y,pz);pane.rotation.y=angle;parent.add(pane);
   }
   function campusPassage(){
-    const {stairs:s,crossing:c,height:H}=Campus,group=interior.group;
+    const {crossing:c}=Campus,group=interior.group;
     const amber='#ffbf69',green='#64ffce',blue='#85dcff';
     function sign(x,y,z,angle,width,label,color){
       const board=panel(group,x,y,z,width,width*.24,(ctx,w,h)=>{
@@ -397,64 +453,15 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       });
       board.rotation.y=angle;
     }
-    const span=s.bottom-s.top,depth=s.back-s.front,mid=(s.front+s.back)/2;
-    const steps=26,run=span/steps,rise=H/steps;
-    // Enclosed stair gallery behind the removable facade of the cutaway.
-    u(ink,(s.left+s.right)/2,10.44,mid,s.right-s.left,.22,depth);
-    for(const [lo,hi,y] of [[s.left,s.top,H],[s.bottom,s.right,0]]){
-      u(steel,(lo+hi)/2,y-.12,mid,hi-lo,.28,depth);
-      for(let i=0;i<6;i++)u(0x405768,(lo+hi)/2,y+.023,s.front+(i+.5)*depth/6,hi-lo,.012,depth/6-.014);
-      lightStrip(u,group,(lo+hi)/2,10.27,mid,1.45,y?warm:mint);
-    }
-    for(let i=0;i<steps;i++){
-      const x=s.top+run*(i+.5),y=H-rise*(i+1);
-      u(ink,x,y-.135,mid,run+.004,.27,depth);
-      u(i%2?0xaf7d52:0xc38f62,x,y-.007,mid,run,.06,depth-.09);
-      u(0xffcb7d,x+run*.5-.026,y+.027,mid,.036,.014,depth-.27,true);
-      u(steel,x-run*.5,y+rise*.5,mid,.028,rise-.04,depth-.14);
-    }
-    const angle=-Math.atan2(H,span),length=Math.hypot(span,H);
-    for(const z of [s.front+.085,s.back-.085]){
-      for(let i=0;i<=steps;i+=2){
-        u(steel,s.top+i*run,H-i*rise+.44,z,.05,1.22,.05);
-      }
-      for(const dy of [-.24,.38,1.03,1.09]){
-        const size=dy<0?.21:dy===.38?.033:.075;
-        u(dy>1.05?warm:ink,(s.top+s.bottom)/2,H/2+dy,z,length,size,.098,dy>1.05,0,angle);
-      }
-    }
-    glass((s.left+s.right)/2,5.18,s.back,s.right-s.left,10.5,0,group);
-    for(let i=0;i<=6;i++){
-      const x=s.left+(s.right-s.left)*i/6;
-      u(steel,x,5.16,s.back,.095,10.54,.12);
-      u(ink,x,10.23,mid,.094,.13,depth);
-    }
-    for(const y of [.15,3.8,7.55,10.24])u(ink,(s.left+s.right)/2,y,s.back,s.right-s.left,.12,.12);
-    for(const [x,y,dir,color] of [[s.left,H,1,warm],[s.right,0,-1,mint]]){
-      u(0x23394c,x,5.07,mid,.15,10.63,depth);
-      for(let i=0;i<12;i++)u(0x324e61,x+dir*.1,5.15,s.front+.12+i*.188,.063,10.4,.093);
-      u(color,x+dir*.14,y+.3,mid,.04,.055,depth,true);
-      sign(x+dir*.16,y+1.76,mid,dir*Math.PI/2,1.06,y?'STUDIO →':'← IT / EXIT',y?amber:green);
-    }
-    // The long side facing the offices has openings only at the landings.
-    for(const [lo,hi,y] of [[s.left,s.bottom,0],[s.top,s.right,H]]){
-      u(0x2b4255,(lo+hi)/2,y+.48,s.front,hi-lo,.96,.13);
-      glass((lo+hi)/2,y+2.97,s.front,hi-lo,4.03,0,group);
-      for(let x=hi;x>=lo;x-=1.55)u(steel,x,y+2.46,s.front,.084,5,.1);
-      u(ink,(lo+hi)/2,y+1,s.front,hi-lo,.072,.17);
-    }
-    for(const [a,b,y] of [[s.left,s.top,H],[s.bottom,s.right,0]]){
-      const color=y?warm:mint;
-      for(const x of [a,b]){
-        u(ink,x,y+1.58,s.front,.14,3.16,.2);
-        u(color,x,y+1.58,s.front-.11,.045,3.16,.035,true);
-      }
-      u(ink,(a+b)/2,y+3.08,s.front,b-a,.51,.18);
-      sign((a+b)/2,y+3.08,s.front-.11,Math.PI,b-a,y?'STAIRS  ↓  01':'STAIRS  ↑  02',amber);
-      sign((a+b)/2,y+3.08,s.front+.11,0,b-a,y?'DESIGN STUDIO':'EXIT  →',y?amber:green);
-    }
-    u(steel,(s.right-.05)/2,.43,s.front,-.05-s.right,.86,.14);
-    u(steel,(s.right-.05)/2,H+.43,s.front,-.05-s.right,.86,.14);
+    u(0x983d32,-10.52,1.3,-5.49,1.34,2.54,.53);
+    u(ink,-10.52,1.38,-5.78,1.18,1.58,.085);
+    sign(-10.52,2.34,-5.78,Math.PI,1.19,'BYTE BITES',amber);
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)u([warm,cyan,0xff6876,mint][(i+j)%4],-10.91+j*.25,.84+i*.35,-5.847,.17,.245,.066);
+    u(ink,-10.52,.42,-5.78,.72,.15,.12);
+    u(ink,11.26,1.22,-1.86,.99,.88,.12);
+    sign(11.26,1.28,-1.78,0,.92,'SYS  /  00',green);
+    u(steel,11.26,.75,-1.8,1.06,.06,.36);
+    if(!previewOnly)buildTower({T,kits,shell,group,u,glass,lightStrip,panel,sign,level});
     // A full-width sliding leaf retracts behind the adjacent fixed pane.
     const doors=[];
     for(const x of [c.office,c.server,Campus.hub.x]){
@@ -617,6 +624,18 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
   if(campus){
     campusPassage();
     if(!previewOnly){
+      const lamp=kits.kit(),plant=kits.kit();
+      lamp.box(ink,-9.05,.846,2.31,.21,.065,.26);
+      lamp.box(steel,-9.05,1.15,2.31,.035,.64,.045);
+      lamp.box(warm,-9.05,1.46,2.31,.26,.28,.27,true);
+      lamp.box(ink,-9.05,1.62,2.31,.28,.04,.29);
+      plant.box(0xb65d42,-8.92,.96,2.85,.2,.28,.22);
+      for(let j=0;j<7;j++)plant.box(j%2?0x37a668:0x6bb463,-8.92,1.18,2.85,.08,.28,.07,false,j*.87,j*.15);
+      for(const [name,kit] of [['lamp',lamp],['plant',plant]]){
+        const prop=kit.finish();prop.visible=false;shell.userData[name]=prop;interior.group.add(prop);
+      }
+    }
+    if(!previewOnly){
       shell.userData.spines=Reading.books.map(([label,title,color],i)=>{
         const z=-.125-i*.426;
         const book=panel(interior.group,-10.728,1.668,z,.403,.502,(ctx,w,h)=>{
@@ -637,7 +656,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       const view=kits.kit();
       buildCampusSquare({u:view.box,group:view.group,panel,cutaway:true});
       shell.userData.square=view.finish();shell.add(view.group);
-      shell.userData.anchors.push(new T.Vector3(2,5.4,-23),new T.Vector3(-10,5.4,-23),new T.Vector3(-18,4,-10));
+      shell.userData.anchors.push(new T.Vector3(2,5.4,-23),new T.Vector3(-10,5.4,-23),new T.Vector3(-7.7,2*Campus.height+4.5,-3.8),new T.Vector3(-7.7,3*Campus.height+4.5,-3.8));
     }
     for(const [floor,accent] of [[0,mint],[Campus.level({x:-7,floor:2}),warm]]){
       for(const xx of [-9.38,-7.56,-5.7])chair(xx,floor,-1.93);
@@ -649,7 +668,6 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       const edge=floor?4.135:Campus.crossing.lo;
       glass(-.08,floor+2.51,(edge-4.215)/2,edge+4.215,4.71,Math.PI/2);
       lightStrip(r,wall,-7.9,floor+4.64,-2.3,6.85,accent);
-      plaque(-2.02,floor+4.57,-3.12,3.48,floor?'FLOOR SWITCH':'IT DEPARTMENT',floor?'02':'01',floor?'#ffc879':'#62ffcb');
       // Finish the open cutaway in first-person mode.
       u(0x293f55,-5.96,floor+5.1,0,11.91,.09,8.78);
       for(let i=0;i<7;i++)u(steel,-5.96,floor+5.035,-3.66+i*1.18,11.87,.044,.046);
@@ -672,8 +690,8 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       b(ink,xx,.001,zz,.32,.02,.58);
       for(let i=0;i<6;i++)b(steel,xx,.019,zz-.23+i*.091,.28,.017,.03);
     }
-    if(night)for(const [xx,zz] of [[1.04,-2.4],[3.06,.1]]){
-      const bulb=lighting.halo(warm,2.7,.68);bulb.position.set(xx,3.25,zz);shell.add(bulb);
+    if(night)for(const [xx,zz] of [[.89,-1.87],[3.2,.1]]){
+      const bulb=lighting.halo(warm,2.7,.68);bulb.position.set(xx,4.47,zz);shell.add(bulb);
     }
   }else{
     if(office){

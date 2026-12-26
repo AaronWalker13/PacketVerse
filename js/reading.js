@@ -61,14 +61,14 @@ const Reading=(()=>{
       b.style.borderLeft='6px solid '+color;
     });
   }
-  let finished=false;
+  let finished=!!CampusLife.d.flags.diary;
   function read(i,n=0){
     const [,title,color,story,lesson,question,answers,correct,why]=books[i];
     const diary=Array.isArray(story),total=diary?story.length:3;
     show(title,color,diary?'B. ORTIZ   /   PRIVATE':'FIELD GUIDE   /   0'+(i+1));
     add(page,'small','PAGE '+(n+1)+' OF '+total);
     if(diary){
-      if(n===total-1)finished=true;
+      if(n===total-1){finished=true;CampusLife.record('diary','Reached the back cover · Talk to Ben in IT')}
       const [heading,...lines]=story[n];add(page,'h3',heading);
       lines.forEach(line=>add(page,'p',line));
     }else if(n<2){
@@ -96,7 +96,9 @@ const Reading=(()=>{
       const bar=add(body,'progress','');bar.max=max;bar.value=value;bar.setAttribute('aria-label',label);add(body,'p',label);
     }
     meter(s.xp%250,250,(250-s.xp%250)+' XP to level '+(s.level+1));
-    for(const [name,xp] of [['Tickets · '+s.repairs+'/20',s.repairs*100],['Certificates · '+s.count+'/15',s.count*150],['IT books · '+s.books.length+'/5',s.books.length*40],['Daily coffee',s.bonus]]){
+    for(const [name,xp] of [['Network tickets · '+s.repairs+'/20',s.repairs*100],
+      ['Diagnoses · '+s.diagnosed+'/6',s.diagnosisXP],['Hardware fixes · '+s.fixed+'/6',s.repairXP],
+      ['Awareness drill',s.awarenessXP],['Certificates · '+s.count+'/15',s.count*150],['IT books · '+s.books.length+'/5',s.books.length*40],['Daily coffee',s.bonus]]){
       const row=add(body,'div',name);add(row,'strong',xp+' XP');
     }
     add(body,'h3',job.points+' promotion points');
@@ -110,5 +112,5 @@ const Reading=(()=>{
   $('closeXP').onclick=()=>$('xpMenu').close();
   $('browseBooks').onclick=catalog;
   for(const id of ['experience','shiftXP','shiftScore'])$(id).onclick=ledger;
-  return {books,read,get finished(){return finished}};
+  return {books,read,catalog,ledger,get finished(){return finished}};
 })();

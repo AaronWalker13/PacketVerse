@@ -20,7 +20,48 @@ Keep the extracted folders together. Open `index.html` for Studio or `replay.htm
 | `build/` | Local compiler output |
 | `scripts/` | Offline packaging script |
 
-Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations, `node tests/walk.test.cjs` to test the campus round trip, `node tests/conversations.test.cjs` to check character profiles and interactions and `node tests/service.test.cjs` to check help desk repairs. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
+Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations, `node tests/walk.test.cjs` to test the campus round trip, `node tests/conversations.test.cjs` to check character profiles and interactions and `node tests/service.test.cjs` to check help desk repairs. The district, navigation and life tests cover building entrances, round trips, credits and saved progress. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
+
+## Four floors of the main building
+
+While walking, select **Elevator**, press **E** and choose a floor. You can also use the stairs. From Design on 2F, walk around the landing to the second flight by the windows. Climb to Marketing and turn back toward the office to find the last flight. Press **M** for a walking route or quick travel.
+
+| Floor | Activity |
+| --- | --- |
+| 1F · IT department | Take help desk tickets and browse the bookshelf. |
+| 2F · Design studio | Visit workstations for hands-on troubleshooting. |
+| 3F · Marketing | Talk to Lena and publish a Packet Picnic announcement without exposing volunteer details. |
+| 4F · Student Services | Help Eli get student registration working again after a Wi-Fi change. |
+
+Press **T** to talk and **E** to start the assignment at either new desk. Each pays 25 credits the first time you finish it. You can track both in **Campus → Journal**.
+
+[See Marketing](assets/images/marketing.jpg) · [See Student Services](assets/images/student-services.jpg) · [4F elevator landing](assets/images/student-services-lift.jpg)
+
+Simulation opens with **All floors** visible. Select a department label or use the floor menu to see one story. The rest of the network keeps running. Choose **All floors** or **Reset camera** to return to the campus. Each elevator sits in a dedicated rear bay under the department sign. Keep the landing free when placing devices.
+
+Select **Service road** to face the [Security Academy banner](assets/images/academy-approach.jpg). Follow it north into the square. The library is on the north side of West Quad between the workshop and HQ.
+
+## West Quad and the campus map
+
+Open the extracted **index.html** to try the local build. Choose **Start your IT career**, finish or skip orientation, then select **Stand up**. You can also open the Campus example in **Immersive** mode outside a shift.
+
+Press **M** or tap **Campus**. Choose a destination, then use **Show walking route** for a gold path and turn directions or **Quick travel** to arrive immediately. Use **Track ticket** to return to your repair after a detour. The walking route uses stairs. The elevator near the back of IT connects all four floors. Face a workstation, enter a building or approach its counter and press **E** when the prompt appears.
+
+![West Quad with Campus HQ, the electronics store and the workshop](assets/images/west-quad.jpg)
+
+| Destination | What to try |
+| --- | --- |
+| Computer workshop | Build a practice PC or continue your repair drop-offs from the IT desk. |
+| Student residence | Move a Wi-Fi access point and test a video call at both desks. |
+| Campus library | Recover a missing recording or browse the IT field guides. |
+| Electronics store | Buy a work shirt, desk decorations, a cable tester or a pin with campus credits. |
+| Campus HQ | Check your fictional salary, review your promotion and unlock network, outage, staffing and budget assignments. |
+
+![Selecting an Ethernet plug after installing memory on the workshop board](assets/images/computer-workshop.jpg)
+
+**Staff ID** lets you personalize your badge and sleeves, send purchased decorations to your desk and check your campus pay statement. Changing your badge name also changes the name on your learner profile. Every five XP earns one credit. Promotions and first-time Operations closures pay five credits each. Each of the eleven campus assignments pays 25 credits once. Purchases never reduce XP or promotion points. The salary at HQ is fictional and separate from spendable credits.
+
+**Journal** tracks introductions, friendships, completed work and leads. One story begins on the last page of an unusual notebook in IT. **World** controls lighting, rain, graphics detail and optional room sounds. A ten-minute cycle runs from 08:00 to 20:00 in Immersive mode. Sound starts off. Choose Low detail to skip moving rain and roaming animations. The map and walking activities require WebGL. Career mode still offers desktop travel without it.
 
 ## IT bookshelf and experience
 
@@ -32,7 +73,7 @@ Choose **My XP** in the device library, **XP** on shift or the level button at a
 
 In [Immersive mode](https://aaronwalker13.github.io/PacketVerse/#walk), open the location menu and choose **Meet people → Campus guide**. Walk up to a character and tap them, use the **Talk** button or press **T**. Pick a reply to continue, or use **See you later** or **Escape** to leave. Ask Robin about lunch to start a short errand in the fiber wing. You can walk there or take a shortcut from the conversation.
 
-The campus has 27 characters with their own stories. They remember introductions and the lunch errand until you reload the page. The conversations work offline. During a career shift, some staff seats are left free for you.
+The campus has 32 characters, including three who move between buildings on a daily schedule. This browser remembers introductions, the lunch errand and story choices when local storage is available. The conversations work offline. During a career shift, some staff seats are left free for you.
 
 ![Professor Vale tells the story of a routing lesson](assets/images/conversation.jpg)
 
@@ -42,7 +83,7 @@ Nearby characters turn their heads as you approach. Distant figures use simpler 
 
 ![The professor teaching network defense in the Security Academy](assets/images/classroom.jpg)
 
-In [Simulation](https://aaronwalker13.github.io/PacketVerse/#studio), press **Run** to watch three streams share the campus. The office sends 12 packets to the web server. The fiber hub in the data center sends five packets each to the Security Academy and Operations Center. Each building has its own fiber uplink, switch, Wi-Fi router and computer. Select **Dashboard** to compare deliveries. On smaller screens, zoom in to see more device names.
+In [Simulation](https://aaronwalker13.github.io/PacketVerse/#studio), open **Examples → Four-floor campus** and press **Run**. The studio PC sends 12 packets to the web server. The fiber hub sends five packets each to the Security Academy and Operations Center. IT sends four packets each to Marketing and Student Services over separate fiber uplinks and Wi-Fi. The five streams deliver 30 packets on a healthy network. Select **Dashboard** to compare deliveries. Older saved projects keep their original equipment and connections.
 
 Choose [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk) and select **Desk toys** from the location menu. Tap the keyboard, pencil or bin directly, or use the three desk buttons. Tap a fallen object again to put it back. These animations run independently of network traffic. Choose **Fiber distribution** to visit the new data center wing, or walk past the web server through the east opening and turn left.
 
@@ -64,13 +105,13 @@ New certificates use the local date when you first pass the course. Retakes keep
 
 Enter your email address and choose **Open email draft**, then press **Send** in your mail app. The draft includes the certificate details and a printable link. Anyone with the link can see the name, course and completion date. PacketVerse leaves the email address out of the link and does not save either field. If you have no mail app configured, use **Copy certificate link**. Opening the shared link requires internet access. You can also save a PDF offline and attach it yourself.
 
-Each first-time certificate earns **150 XP** and each unique help desk repair earns **100 XP**. Every 250 XP adds a level. Completing all 15 courses and 20 tickets reaches level 18 with 4,250 XP before coffee bonuses. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
+Each first-time certificate earns **150 XP** and each unique network ticket earns **100 XP**. Every 250 XP adds a level. The 15 courses and 20 network tickets alone earn 4,250 XP, enough for level 18. Hardware repairs and the awareness drill contribute up to 580 more XP. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
 
 ## Career mode · IT Operations
 
 [Start a shift at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) or choose **Start your IT career** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
 
-Start with a guided cable repair for James. Afterward, Mail draws up to three open assignments from a shuffled queue. Your device remembers the order. Jobs include Ethernet, address leases, DNS, gateways, fiber and combined faults. **Shift report** shows your next promotion. Every XP counts as one promotion point. File your certificates there for another 75 points each, once per certificate. You keep your certificates.
+Start with a guided cable repair for James. You can tap or drag the Ethernet plug to its socket. Returning to career mode during orientation restores your step and workstation. Afterward, Mail draws up to three open assignments from a shuffled queue. Your device remembers the order. Jobs include Ethernet, address leases, DNS, gateways, fiber and combined faults. **Shift report** shows your next promotion. Every XP counts as one promotion point. File your certificates there for another 75 points each, once per certificate. You keep your certificates.
 
 Walk west from the plaza or select **Byte Café** and press **E** at the counter for 25 XP once per local calendar day. **Preview packets** animates sample traffic along working links without changing the simulator. Use **Run** for actual simulation traffic or **Watch packets in 3D** after a successful workstation test.
 
@@ -79,10 +120,22 @@ Walk west from the plaza or select **Byte Café** and press **E** at the counter
 1. Read a message and **Accept ticket**. Each report recreates one incident. Choose any order.
 2. Use **Quick travel** or **Walk there**. Walk with WASD or the on-screen arrows. Face a workstation and press **E** or tap its prompt. Use the location menu for shortcuts. Without WebGL, use the desktop travel buttons.
 3. Compare **Terminal** results for the gateway, the server IP and the website. Use **Files** for the network directory, **Network** for adapter settings and cabling, and **Monitor** to check links. The fiber incident takes you to the data center core switch.
-4. Test the website in **Browser**. In 3D, **Watch packets** replays the successful exchange. Open **Mail** to send an update to IT. Replies appear on the employee’s computer. Private notes stay at the service desk.
+4. Test the website in **Browser**. Compare the original failure and the latest test. Select a device in the current path to see its role. **Watch packets in 3D** replays a successful exchange, naming each hop as it happens. Open **Mail** to send an update to IT. Replies appear on the employee’s computer. Private notes stay at the service desk.
 5. Return to the IT desk and **Verify & close**. Each case earns 100 XP the first time a fresh test passes. **Shift report** shows your progress and lets you restart after all 20 repairs.
 
 The training model checks a reserved address, DNS and gateway settings, then uses the existing routing engine for simulated connectivity and TCP delivery. The email, browser and terminal operate entirely inside PacketVerse. Progress, messages and notes are stored in this browser when local storage is available. No email is sent to real accounts.
+
+### Hardware drop-offs
+
+At the IT desk, open **Mail → Repair drop-offs**. You can work on the same device at the **Computer workshop**. Six staff members bring in equipment, starting with Mo’s café till. Run both tests, compare the results and choose a diagnosis for **30 XP**. Tap a part or drag it onto the board, then verify your repair for **50 XP**. Both rewards are paid once per device. Return the device from the bench or take it back to its owner in person.
+
+![Choosing a replacement adapter for the café till](assets/images/repair-dropoff.jpg)
+
+### Staff awareness drill
+
+At **600 promotion points**, open **Security → Awareness drill** on the IT computer. Send a simulated phishing exercise to four departments together or in groups. Review the eight fictional employees’ responses, assign a lesson to each person who missed the warning signs and check completion after one simulated day. Run the follow-up for **100 XP** once. All messages and training records stay in the game.
+
+![Assigning follow-up training to four campus departments](assets/images/awareness-drill.jpg)
 
 ## Understanding Network Engineering
 
@@ -94,7 +147,7 @@ The viewing mode selector above the workspace keeps the same project and timelin
 
 - [Simulation](https://aaronwalker13.github.io/PacketVerse/#studio) opens the 3D cutaway. Choose **Examples → Office network** to see the furnished design studio, IT department and server room. Select **Trace packet 1** to follow the route through the building.
 - [Blueprint](https://aaronwalker13.github.io/PacketVerse/#blueprint) opens the editable diagram. Place and move devices, connect them and watch the packets cross the links. Campus floors are separated on the diagram. On smaller screens the diagram rotates to fit. Blueprint works without WebGL.
-- [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk) opens on the second-floor landing. Drag to look around or turn with the keyboard arrow keys. Walk with **W A S D** or the on-screen arrows. The location menu offers shortcuts to both landings, rooms and equipment. **Exit** or **Escape** returns to Simulation.
+- [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk) opens on the second-floor landing. Drag to look around or turn with the keyboard arrow keys. Walk with **W A S D** or the on-screen arrows. The location menu offers shortcuts to all four landings, rooms and equipment. **Exit** or **Escape** returns to Simulation.
 
 ### Walk from the studio to the data center
 
@@ -143,7 +196,7 @@ All replays use fictional identities and local events. They send no network traf
 
 Open the [Operations center](https://aaronwalker13.github.io/PacketVerse/#soc) from the introduction, **Examples**, or the device library. You can also jump from any Security lab lesson to its matching investigation.
 
-Filter the 16 cases by topic, or open [BGP hijacking](https://aaronwalker13.github.io/PacketVerse/#soc/bgp) directly. Select a timestamp under the chart to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. You can retry closed cases. Progress lasts until you reload the page.
+Filter the 16 cases by topic, or open [BGP hijacking](https://aaronwalker13.github.io/PacketVerse/#soc/bgp) directly. Select a timestamp under the chart to pause the 3D replay at that event. Choose a response, compare the **Incident** and **Response** replays, and close the case. Closed cases are saved locally. You can retry them for practice. An analyst can take you to the next open case.
 
 ![Reviewing the restored campus fiber and comparing packet deliveries](assets/images/operations.png)
 
@@ -153,7 +206,7 @@ Studio groups queue overflows, cable failures and missing routes observed throug
 
 ## From the second floor to the data center
 
-The editor starts with **Two-story campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.
+The editor starts with **Four-floor campus** at 11 ms. **Trace packet 1** follows the upstairs PC to the floor switch, down the wiring closet to IT, across the underground fiber and through the core switch to the web server. The first delivery takes 18 simulated milliseconds. **Run** restarts all traffic. The lower play button resumes the timeline. Use the device inspector to set the floor for devices in the office building. The data center occupies the right side of the scene.
 
 ![Campus cutaway with the two fiber branches and wireless links to the training buildings](assets/images/campus.png)
 

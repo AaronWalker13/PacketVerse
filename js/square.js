@@ -1,5 +1,6 @@
 // The north end of the service road leads to a pedestrian court.
 function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0,cup=u,foliage,shade,pool}){
+  District.build({u,group,glass,panel,cutaway,level,foliage,shade,pool});
   const dark=0x0b1e30,frame=0x365269,concrete=0x8498a3,mint=0x50ffd3,gold=0xffbe70;
   const strip=(x,y,z,w,color)=>u(color,x,y,z,w,.046,.042,true);
   function board(x,y,z,width,height,title,line,color){
@@ -100,7 +101,7 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0
     }
     strip(x,.33,z+.865,1.06,mint);
   }
-  for(const [x,z] of [[-12,-6.5],[-5.4,-6.2],[6.2,-6.5],[-14.4,-8],[8,-10]]){
+  for(const [x,z] of [[-12,-6.5],[-5.4,-6.2],[6.2,-6.5],[-14.76,-8],[8,-10]]){
     u(dark,x,2.31,z,.09,4.64,.09);
     u(dark,x,4.65,z,.84,.09,.42);
     u(gold,x,4.56,z,.69,.068,.36,true);
@@ -133,8 +134,33 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0
     }
   }
   board(-2.05,1.65,-5.87,2.65,.98,'← Operations','CAMPUS  /  WEST','#ffc57e');
-  board(4.95,1.65,-5.87,2.65,.98,'Academy ↑','CAMPUS  /  NORTH','#76ffda');
-  for(const x of [-2.05,4.95])u(dark,x,.77,-5.96,.14,1.56,.12);
+  u(dark,-2.05,.77,-5.96,.14,1.56,.12);
+  // Bridge the two street corners at the back of the planters. The direction
+  // is readable from the crosswalk before the walker arrives in the square.
+  const bridgeX=2.08,bridgeZ=-4.28;
+  for(const side of [-1,1]){
+    const post=bridgeX+side*1.907;
+    u(frame,post,2.055,bridgeZ,.157,4.11,.21);
+    u(dark,post,.26,bridgeZ,.263,.52,.267);
+    u(mint,post,1.65,bridgeZ+.114,.031,2.11,.023,true);
+    u(frame,post+side*.12,3.39,bridgeZ,.38,1.29,.239);
+    for(const y of [2.82,4.03])u(mint,post,y,bridgeZ+.137,.12,.038,.021,true);
+  }
+  u(dark,bridgeX,3.42,bridgeZ,3.697,1.29,.213);
+  u(frame,bridgeX,4.122,bridgeZ,4.43,.153,.328);
+  u(mint,bridgeX,2.762,bridgeZ,3.694,.035,.156,true);
+  panel(group,bridgeX,3.42,bridgeZ+.112,3.601,1.198,(ctx,w,h)=>{
+    ctx.scale(w/900,h/300);
+    ctx.fillStyle='#092036';ctx.fillRect(0,0,900,300);
+    ctx.fillStyle='#7ff9dc';ctx.font='700 43px system-ui';
+    ctx.fillText('C A M P U S   /   N O R T H',44,82,595);
+    ctx.fillStyle='#f6faff';ctx.font='bold 103px system-ui';
+    ctx.fillText('Security Academy',39,219,625);
+    ctx.fillStyle='#65edcd';ctx.fillRect(708,37,158,226);
+    ctx.beginPath();ctx.moveTo(787,225);ctx.lineTo(787,79);
+    ctx.moveTo(736,148);ctx.lineTo(787,77);ctx.lineTo(838,148);
+    ctx.strokeStyle='#072637';ctx.lineWidth=22;ctx.lineJoin='round';ctx.stroke();
+  });
   for(const [index,hall] of Campus.halls.entries()){
     const {x,half,name}=hall,w=half*2,accent=index?gold:mint,tint=index?'#ffbe70':'#56f6d0';
     const front=-14,back=-23.53;

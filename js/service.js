@@ -18,9 +18,9 @@ function makeServiceDesk(engine,stored){
       hint:'A link-local address cannot reach this campus. Request a new lease from the DHCP service.',
       repair:'DHCP supplied the reserved address for this computer, along with the campus gateway and DNS settings.'},
     {user:'Noor Patel',host:10,room:'IT department · 1F',subject:'Data center unreachable',priority:'Critical',at:'08:52',
-      body:'Both floors lost access to the data center after the fiber inspection. I can still reach the IT router. Could you check the other end of the street link?',
+      body:'IT and Design lost access to the data center after the fiber inspection. I can still reach the IT router. Could you check the other end of the street link?',
       hint:'Compare the local gateway with the remote server. Visit the core switch in the data center and inspect its fiber uplink.',
-      repair:'The fiber uplink carries both floors across the street. Restoring it reopened the route to the core switch.'}
+      repair:'The fiber uplink carries IT and Design traffic across the street. Restoring it reopened the route to the core switch.'}
   ];
   const variants=[
     [0,'patch','Dark link light','I unplugged the docking station to tidy my desk. Now the network socket is dark.'],
@@ -32,7 +32,7 @@ function makeServiceDesk(engine,stored){
     [3,'gateway','Can only reach IT','I can reach the local router but nothing across the road since restoring a backup.'],
     [4,'gateway','Remote dashboard unavailable','My dashboard server is outside this subnet. Even its numeric address fails.'],
     [0,'gateway','Render server timeout','The studio router replies. The remote render server does not.'],
-    [1,'fiber','Both floors report downtime','A contractor finished work on the street link. The local network still works.'],
+    [1,'fiber','IT and Design report downtime','A contractor finished work on the street link. The local network still works.'],
     [3,'fiber','Server room isolated','Our local directory works but every team has lost access across the street.'],
     [0,'patch dns','Dock and bookmark trouble','My link light went out. Before that, only the numeric address worked.'],
     [1,'patch gateway','Two faults after relocation','My network lead came loose while moving. I also copied the router address from home.'],
@@ -59,7 +59,7 @@ function makeServiceDesk(engine,stored){
   const leases=new Map(hosts.map(n=>[n.id,n.ip]));
   const settings={};
   for(const n of hosts)settings[n.id]={dns:gateway,gateway};
-  const state={active:null,closed:[],notes:[],threads:tickets.map(()=>[]),checks:0,seen:[]};
+  const state={active:null,closed:[],notes:[],threads:tickets.map(()=>[]),checks:0,seen:[],orientation:0};
   const pool=[5,6,7,8,0,2,3,9,10,11,12,13,4,14,15,16,17,18,19];
   for(let j=pool.length-1;j>0;j--){
     const k=Math.floor(Math.random()*(j+1));
@@ -67,6 +67,25 @@ function makeServiceDesk(engine,stored){
   }
   state.order=[1,...pool];
   if(Array.isArray(stored?.order)&&stored.order.length===tickets.length&&state.order.every(i=>stored.order.includes(i)))state.order=stored.order;
+  // The mail app and shift report must agree, including when a learner earns XP elsewhere.
+  function worklist(points){
+    const locked=tickets.map((t,i)=>{
+      if(state.closed.includes(i)||state.active===i||i===1)return '';
+      if(!state.closed.includes(1))return 'After #1002';
+      const need=t.fault.includes(' ')?600:t.fault==='fiber'?300:['patch','lease'].includes(t.fault)?100:200;
+      return points<need?'Unlocks at '+need+' points':'';
+    });
+    const queue=state.order.filter(i=>!state.closed.includes(i)&&!locked[i]);
+    if(state.active!==null){
+      queue.splice(queue.indexOf(state.active),1);
+      queue.unshift(state.active);
+    }
+    const available=queue.slice(0,3);
+    const status=i=>state.closed.includes(i)?'Resolved':state.active===i?'In progress':
+      locked[i]||(available.includes(i)?'Available':'Queued');
+    return {available,status};
+  }
+  let baseline;
   function accept(i){
     if(!Number.isInteger(i)||!tickets[i]||state.active!==null||state.closed.includes(i))return false;
     state.active=i;
@@ -77,6 +96,8 @@ function makeServiceDesk(engine,stored){
     if(faults.includes("gateway"))settings[id].gateway='192.168.1.254';
     if(faults.includes("lease"))node(id).ip='169.254.20.9';
     if(faults.includes("fiber"))fiber.fail=0;
+    // Recreated on resume before applying the saved repairs.
+    baseline=inspect(id);
     return true;
   }
   function trace(id,dst,protocol){
@@ -85,19 +106,26 @@ function makeServiceDesk(engine,stored){
     return {events,ok:result.delivered===1,ms:result.latency,path:events.find(e=>e.type==='route')?.detail||[]};
   }
   function test(id,kind='web'){
-    const fail=(message,route={})=>({...route,message,ok:false});
-    if(!settings[id])return fail('Choose a workstation.');
-    if(link(id).fail===0)return fail('No Ethernet link. Inspect the patch lead.',trace(id,3,'ICMP'));
-    if(node(id).ip!==leases.get(id))return fail('No campus lease. A link-local address cannot reach the router.');
+    const fail=(stage,message,route={})=>({...route,message,stage,ok:false});
+    if(!settings[id])return fail('host','Choose a workstation.');
+    if(link(id).fail===0)return fail('patch','No Ethernet link. Inspect the patch lead.',trace(id,3,'ICMP'));
+    if(node(id).ip!==leases.get(id))return fail('lease','No campus lease. A link-local address cannot reach the router.');
     if(kind==='web'){
-      if(settings[id].dns!==gateway)return fail('DNS lookup failed. Try the server IP to check basic connectivity.');
+      if(settings[id].dns!==gateway)return fail('dns','DNS lookup failed. Try the server IP to check basic connectivity.');
       const dns=trace(id,3,'UDP');
-      if(!dns.ok)return fail('The campus DNS server did not receive the query.',dns);
+      if(!dns.ok)return fail('dns','The campus DNS server did not receive the query.',dns);
     }
-    if(kind!=='local'&&settings[id].gateway!==gateway)return fail('No route to the remote subnet. Check the default gateway.');
+    if(kind!=='local'&&settings[id].gateway!==gateway)return fail('gateway','No route to the remote subnet. Check the default gateway.');
     const route=trace(id,kind==='local'?3:5,kind==='web'?'TCP':'ICMP');
-    if(!route.ok)return fail('No route across the street. Check the data center uplink.',route);
+    if(!route.ok)return fail('fiber','No route across the street. Check the data center uplink.',route);
     return {...route,message:kind==='web'?'Website loaded. TCP exchange completed.':'Echo reply received.'};
+  }
+  // A failed web request has no successful TCP trace. Identify the furthest point
+  // actually reached by a separate probe, keeping DNS distinct from IP delivery.
+  function inspect(id){
+    const local=test(id,'local'),remote=test(id,'remote'),web=test(id);
+    const path=web.ok?web.path:remote.ok?remote.path:local.ok?local.path:[id];
+    return {local,remote,web,path};
   }
   function repair(id,action,value){
     const ticket=tickets[state.active];
@@ -119,7 +147,7 @@ function makeServiceDesk(engine,stored){
     const result=test(tickets[i].host);
     if(!result.ok)return false;
     if(!hosts.every(n=>test(n.id).ok))return false;
-    state.closed.push(i);state.active=null;
+    state.closed.push(i);state.active=null;baseline=null;
     return true;
   }
   function save(){
@@ -145,8 +173,16 @@ function makeServiceDesk(engine,stored){
       if(c.uplink)repair(4,'fiber');
       for(const k of ['gateway','dns'])repair(id,k,c[k]);
     }
+    // Legacy saves carried only the ticket number and the physical link state.
+    const step=stored.orientation;
+    if(state.introduced)state.orientation=null;
+    else if(step===6&&state.closed.length===1&&state.closed[0]===1&&state.active===null)state.orientation=6;
+    else if(state.closed.length||state.active!==null&&state.active!==1)state.orientation=null;
+    else if(state.active===1)state.orientation=link(7).fail===0?3:step===5?5:4;
+    else if(step===1||step===2)state.orientation=step;
   }
   engine.validate(network);
-  return {network,tickets,node,state,settings,gateway,site,link,fiber,accept,test,repair,resolve,save};
+  return {network,tickets,node,state,settings,gateway,site,link,fiber,accept,test,repair,resolve,save,
+    worklist,inspect,get baseline(){return baseline}};
 }
 if(typeof module!=='undefined')module.exports=makeServiceDesk;

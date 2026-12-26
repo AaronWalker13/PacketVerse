@@ -1,0 +1,51 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync(__dirname+'/../js/life.js','utf8');
+const student=require('../js/courses.js').student();
+const storage=new Map();
+function load(blocked=false){
+  const localStorage=blocked?{
+    getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}
+  }:{getItem:key=>storage.get(key),setItem:(k,v)=>storage.set(k,v)};
+  const context=vm.createContext({localStorage,Academy:{stats:student.score,promotion:student.promotion}});
+  const life=vm.runInContext(source+'\nCampusLife',context);
+  life.registerCases(['fiber','ddos']);
+  return life;
+}
+let life=load();
+assert.equal(life.credits(),0);
+assert.equal(life.purchase('plant'),false);
+student.credit([1,1]);
+assert.equal(life.credits(),25);
+assert.equal(life.purchase('plant'),true);
+life.record('case-fiber','Operations');
+life.record('case-fiber','Duplicate');
+assert.equal(life.credits(),10);
+life.record('workshop','First build');
+life.d.lunch='return';
+life.d.met[1]=3;
+assert.equal(life.purchase('berry'),true);
+life.d.sleeve='berry';
+life.d.clock=220;
+life.save();
+life=load();
+assert.equal(life.d.sleeve,'berry');
+assert.equal(life.d.lunch,'return');
+assert.equal(life.d.met[1],3);
+assert.equal(life.time(),'12:24');
+assert.equal(life.weather(),'Rain');
+life.d.weather='Clear';
+assert.equal(life.weather(),'Clear');
+assert.equal(life.caseCount(),1);
+assert.equal(life.d.log.length,4);
+assert.equal(life.credits(),5);
+assert.equal(life.purchase('berry'),false);
+assert.equal(life.purchase('invalid'),false);
+life.record('workshop','Repeat');
+assert.equal(life.credits(),5);
+assert.equal(student.score().xp,100);
+assert.equal(student.promotion().points,100);
+life=load(true);
+life.record('library','Local only');
+assert.equal(life.local,false);
+assert.equal(life.credits(),50);
+console.log('Passed campus pay, one-time rewards, locked storage, weather and saved friendships.');

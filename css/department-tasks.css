@@ -1,0 +1,43 @@
+#passBody .departmentTask h3{margin-top:0}
+.picnicLayout{display:grid;grid-template-columns:minmax(210px,43%) minmax(0,1fr);align-items:center;gap:24px}
+.picnicPoster{color:#153948;background:#ffefc9;border-radius:10px;overflow:hidden;box-shadow:0 7px 22px #05142540}
+.picnicStrip,.picnicWhen,.picnicAttachment{padding:12px 15px}
+.picnicStrip{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:11px;text-transform:uppercase;letter-spacing:.045em}
+#passBody .picnicPoster strong{display:block;padding:0 15px;font:900 clamp(42px,7vw,64px)/.91 system-ui;letter-spacing:-.07em;color:inherit}
+.picnicPoster svg{display:block;width:100%;height:auto;margin-top:4px}
+.picnicWhen{background:#153948;color:#fff5d6;text-align:center;font-size:15px;font-weight:650}
+.picnicAttachment{font-size:13px;background:#ffd5b1;color:#7c3018;text-align:center}
+.departmentTools{display:grid;gap:5px}
+.departmentTools small{color:#bcd3e0;font-size:13px;line-height:1.45;margin-bottom:10px}
+.departmentOptions,.checkinNetworks:not([hidden]){display:flex;flex-wrap:wrap;gap:7px}
+#passBody .departmentTask button{min-height:44px;padding:9px 13px;border:1px solid #476277}
+#passBody .departmentOptions button{flex:1}
+#passBody .departmentTask button[aria-pressed=true]{background:#194741;color:#adffe9;border-color:var(--mint)}
+#passBody .departmentTask .contactToggle{justify-content:flex-start}
+#passBody .departmentTask .contactToggle[aria-pressed=true]{background:#482f22;border-color:#e3a677;color:#ffe1c2}
+.contactToggle::before{content:'';display:grid;place-items:center;width:16px;height:16px;border:1px solid currentColor;border-radius:4px;line-height:1}
+.contactToggle[aria-pressed=true]::before{content:'✓'}
+#passBody .taskSolved button.primary{opacity:1;background:#17473e;color:#afffe2;border-color:#397863}
+.checkinPath{--path:#4d6479;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0b1927;border:1px solid #344e63;border-radius:10px;padding:20px 5px}
+.checkinPath>div{position:relative;text-align:center;font-size:14px;color:#ccdce6}
+.checkinPath svg{display:block;margin:0 auto 8px;width:50px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.checkinPath>div+div::before{content:'';position:absolute;top:20px;right:calc(50% + 32px);width:calc(100% - 64px);border-top:3px dashed var(--path)}
+.checkinPath[data-state]{--path:#6cddc6}
+.checkinPath[data-state]>div{color:#8defd5}
+.checkinPath[data-state] div+div::before{border-top-style:solid}
+.checkinPath[data-state=blocked]>div:last-child{--path:#ffad83;color:#ffbd9b}
+.checkinPath[data-state=pending]>div:last-child{--path:#99b4ce;color:#c7d6e5}
+.checkinPath[data-state=blocked]>div:last-child::before,.checkinPath[data-state=pending]>div:last-child::before{border-top-style:dashed}
+.checkinNetworks{flex:2 1 260px}
+#passBody .checkinResult{margin-top:16px}
+@media(max-width:610px){
+ .picnicLayout{grid-template-columns:1fr;gap:14px}
+ .picnicPoster{position:relative}
+ #passBody .picnicPoster strong{font-size:36px;position:relative;z-index:1;padding-bottom:6px}
+ .picnicPoster svg{position:absolute;right:0;width:45%;height:auto;top:36px;max-height:72px}
+ .picnicStrip,.picnicWhen,.picnicAttachment{padding:7px 12px}
+ .picnicWhen{position:relative}
+ .checkinPath>div{font-size:12px}
+ .checkinPath svg{width:36px}
+ .checkinPath>div+div::before{top:15px;right:calc(50% + 21px);width:calc(100% - 42px)}
+}

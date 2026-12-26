@@ -7,21 +7,25 @@ const Career=(()=>{
   const job=()=>desk.tickets[current()];
   const target=()=>job()?.fault==='fiber'?core:job()?.host;
   const done=i=>desk.state.closed.includes(i);
-  const status=i=>done(i)?'Resolved':current()===i?'In progress':'Open';
+  const worklist=()=>desk.worklist(Academy.promotion().points);
   const ticketNo=i=>'#'+(1001+i);
   const readable=id=>desk.node(id).name;
-  const employee=id=>job()?.host===id?current():queue().find(i=>desk.tickets[i].host===id)??desk.state.closed.findLast(i=>desk.tickets[i].host===id)??desk.tickets.findIndex(t=>t.host===id);
-  function queue(){
-    const points=Academy.promotion().points;
-    return desk.state.order.filter(i=>{
-      if(done(i))return false;
-      if(current()===i)return true;
-      if(!done(1))return i===1;
-      const need=i>=16?600:desk.tickets[i].fault==='fiber'?300:['patch','lease'].includes(desk.tickets[i].fault)?100:200;
-      return points>=need;
-    }).sort((a,b)=>a===current()?-1:b===current()?1:0);
+  const employee=id=>desk.tickets.find(t=>t.host===id);
+  const queue=()=>worklist().available;
+  function visible(available=queue()){return [...available,...desk.state.closed.slice().reverse()]}
+  const request=(id,available)=>visible(available).find(i=>desk.tickets[i].host===id);
+  const thanks={
+    1:'The proofing site is back. I can show the client the new designs. Thank you!',
+    7:'The preview just opened! Thanks for getting me back to drawing.',
+    8:'The review files are loading again. Thanks for saving our meeting.',
+    9:'I can open the support queue again. Thanks for helping me help everyone else.',
+    10:'The dashboard is updating again. Thanks for getting us back online.'
+  };
+  function guide(){
+    if(!job()){window.RouteGuide?.set(null);return}
+    const ready=desk.test(job().host).ok;
+    window.RouteGuide?.set(ready?it:target(),ready?'Verify at IT desk':'Visit '+readable(target()));
   }
-  function visible(){return [...queue().slice(0,3),...desk.state.closed.slice().reverse()]}
   function briefing(step){
     const first=desk.tickets[1];
     const stages=[
@@ -31,35 +35,37 @@ const Career=(()=>{
       ['Find the missing link','You’re upstairs in Design. The Ethernet cable carries messages between this PC and the network. The dark socket means the link is down.','Connect cable'],
       ['The link is back','A green light means the cable is connected. Now test whether the computer can actually load the campus website.','Test website'],
       ['Website loaded','The server across the street replied. Return to IT to run an independent check and close the ticket.','Return and verify'],
-      ['First ticket closed','You restored the connection. Each new repair earns 100 XP. Choose another request from Mail or take a coffee break. Your shift report tracks promotions.','Open inbox']
+      ['First ticket closed','James Wilson · “'+thanks[first.host]+'”','Open inbox']
     ];
     const [heading,copy,action]=stages[step];
+    desk.state.orientation=step;persist();
     pc.classList.add('guided');
     main.replaceChildren();
     const sheet=el('section',main,'','pcSheet orientation');
     el('b',sheet,'FIRST SHIFT   /   '+(step+1)+' OF 7','good');
     const meter=el('progress',sheet);meter.max=7;meter.value=step+1;
     el('h2',sheet,heading);el('p',sheet,copy);
-    if(step===3||step===4){
-      const socket=el('div',sheet,'','pcSocket'+(step===3?' unplugged':''));
-      const jack=el('div',socket,'','pcJack');
-      for(let i=0;i<8;i++)el('i',jack);
-      el('b',socket,step===3?'Ethernet disconnected':'Ethernet connected');
+    if(step===3||step===4)socketPanel(sheet,false,step===3,step===3?()=>next.click():null);
+    if(step===5)comparison(sheet,first.host,desk.inspect(first.host));
+    if(step===6){
+      el('strong',sheet,Academy.promotion().title+' · '+Academy.score(),'good');
+      el('p',sheet,'Next up · '+desk.tickets[queue()[0]].subject+'. Each new repair earns 100 XP.');
     }
-    if(step===6)el('strong',sheet,Academy.promotion().title+' · '+Academy.score(),'good');
     const next=button(sheet,action,()=>{
       if(step===0&&view.available){$('places').value='14';$('places').onchange()}
       if(step===1&&view.available)view.visit(it);
-      if(step===2){if(!desk.accept(1))return;selectedMail=1;visit(first.host,true)}
-      if(step===3){desk.repair(first.host,'patch');scene()}
+      if(step===2){if(!desk.accept(1))return;selectedMail=1;guide();visit(first.host,true)}
+      if(step===3){desk.repair(first.host,'patch');guide();scene()}
       if(step===4&&!desk.test(first.host).ok)return render('wire');
-      if(step===5){visit(it,true);if(!desk.resolve())return render('mail');hud()}
-      persist();
-      if(step===6){selectedMail=queue()[0];return render('mail')}
+      if(step===5){visit(it,true);if(!desk.resolve())return render('mail');guide();hud()}
+      if(step===6){endBriefing();selectedMail=queue()[0];return render('mail')}
       briefing(step+1);
     },'primary','right');
-    if(step<6)button(sheet,'Skip orientation',()=>{desk.state.introduced=true;persist();visit(station,true)});
+    if(step<6)button(sheet,'Skip orientation',()=>{endBriefing();visit(station,true)});
     next.focus();
+  }
+  function endBriefing(){
+    desk.state.introduced=true;desk.state.orientation=null;persist();
   }
   function benefits(parent){
     const {title,points,next,available}=Academy.promotion();
@@ -97,7 +103,9 @@ const Career=(()=>{
   function hud(){
     const count=desk.state.closed.length;
     Academy.credit(desk.state.closed);
-    $('shiftGoal').textContent=(job()?ticketNo(current())+'  ·  '+job().subject:count===desk.tickets.length?'Shift complete':count+' / 20 resolved')+' · '+Academy.score();
+    for(const i of desk.state.closed)CampusLife.record('repair-'+i,'Resolved '+ticketNo(i)+' · '+desk.tickets[i].subject);
+    const next=queue()[0];
+    $('shiftGoal').textContent=(job()?ticketNo(current())+'  ·  '+job().subject:next===undefined?'Shift complete':'IT desk · Next '+ticketNo(next))+' · '+Academy.score();
     $('goJob').hidden=!job();
     if(job())$('goJob').textContent='Visit '+readable(target());
     $('shiftScore').textContent=Academy.promotion().title+' · '+Academy.score();
@@ -106,9 +114,11 @@ const Career=(()=>{
   function scene(time=0,trace=[]){
     if(!view.available)return;
     const state=Engine.snapshot(trace,time);
+    state.tracing=trace.length>0&&time<trace.at(-1).t;
     for(const l of desk.network.links)if(l.fail===0)state.failed.add(linkId(l));
     state.time=time;
     view.update(state,null,'select');
+    return state;
   }
   function stopTrace(){
     cancelAnimationFrame(playingTrace);
@@ -117,13 +127,18 @@ const Career=(()=>{
   function playback(id){
     const result=desk.test(id);
     if(!result.ok)return;
+    view.stopPreview?.();
     stand();stopTrace();
     const t0=performance.now();
     function tick(now){
-      const t=Math.min(result.ms,(now-t0)/90);
-      scene(t,result.events);
-      const event=result.events.findLast(e=>e.t<=t&&e.id);
-      $('shiftMessage').textContent=t===result.ms?'Website delivered in '+result.ms+' ms':(Engine.protocols.TCP[event?.phase||0][0]+' · '+Math.floor(t)+' ms');
+      const t=Math.min(result.ms,Math.max(0,(now-t0)/90));
+      const hop=scene(t,result.events).flights.get(1);
+      const message=$('shiftMessage');
+      if(t===result.ms)message.textContent='Website delivered in '+result.ms+' ms';
+      else if(hop){
+        const label=Engine.protocols.TCP[hop.phase][0]+' · '+readable(hop.from)+' → '+readable(hop.to);
+        if(message.textContent!==label)message.textContent=label;
+      }
       if(t<result.ms)playingTrace=requestAnimationFrame(tick);
     }
     playingTrace=requestAnimationFrame(tick);
@@ -143,9 +158,12 @@ const Career=(()=>{
     if(near)$('usePC').textContent='E  ·  Use '+readable(near);
   }
   function mail(n){
-    if(n.id===it)return {title:'IT service desk',subtitle:'Inbox   /   '+(desk.tickets.length-desk.state.closed.length)+' unresolved',
-      rows:visible().slice(0,5).map(j=>[ticketNo(j)+'   '+desk.tickets[j].subject,status(j)])};
-    const i=employee(n.id),t=desk.tickets[i],replies=desk.state.threads[i].filter(m=>!m.staff).length;
+    const {available,status}=worklist();
+    if(n.id===it)return {title:'IT service desk',subtitle:'Inbox   /   '+available.length+' current',
+      rows:visible(available).slice(0,5).map(j=>[ticketNo(j)+'   '+desk.tickets[j].subject,status(j)])};
+    const i=request(n.id,available);
+    if(i===undefined)return {title:employee(n.id).user,subtitle:n.name+'   /   '+n.ip,rows:[['No current tickets','']]};
+    const t=desk.tickets[i],replies=desk.state.threads[i].filter(m=>!m.staff).length;
     return {title:t.user,subtitle:n.name+'   /   '+n.ip,rows:[
       [t.subject,status(i)],['Mail from IT',replies+' received'],
       ['Ethernet',desk.link(n.id).fail===0?'Offline':'Connected']]};
@@ -175,20 +193,22 @@ const Career=(()=>{
       scene();
       view.visit(it);
     }
-    hud();
+    hud();guide();
     if(campus===true){
       if(!view.available)return Academy.open();
       $('places').value='7';$('places').onchange();
       $('shiftGoal').textContent='Follow the mint lights to the academy · '+Academy.score();
     }else{
-      open(it);
-      if(!desk.state.closed.length&&!desk.state.introduced&&(current()===null||current()===1))
-        briefing(current()===null?0:desk.link(7).fail===0?3:4);
+      const step=desk.state.orientation;
+      if(step>=3&&step<=5)visit(desk.tickets[1].host,true);
+      else open(it);
+      if(step===1&&view.available){$('places').value='14';$('places').onchange()}
+      if(step!==null)briefing(step);
     }
   }
   function leave(){
     if(!active)return;
-    persist();stopTrace();active=false;
+    persist();stopTrace();active=false;window.RouteGuide?.set(null);
     if(pc.open)pc.close();
     $('shift').hidden=true;document.body.classList.remove('onShift');
     if(view.available){
@@ -204,7 +224,7 @@ const Career=(()=>{
   function open(id){
     stopTrace();scene();station=id;
     if(id===it&&current()!==null)selectedMail=current();
-    const owner=id===it?'Service desk':id===core?'Data center':desk.tickets[employee(id)].user;
+    const owner=id===it?'Service desk':id===core?'Data center':employee(id).user;
     $('stationName').innerHTML=icon('pc');
     $('stationName').append(readable(id)+'  ·  '+owner);
     const travel=$('pcTravel');
@@ -236,7 +256,15 @@ const Career=(()=>{
     hud();
     if(app==='mail'&&station===it)return inbox();
     const content=el('div',main,'','pcSheet');
-    if(app==='mail')return message(content,employee(station),true);
+    if(app==='hardware'&&station===it){
+      button(content,'Back to inbox',()=>render('mail'),'dropBack','mail');
+      return RepairTickets.render(content);
+    }
+    if(app==='mail'){
+      const i=request(station);
+      if(i===undefined)return el('p',content,'This workstation has no current tickets. Check the IT inbox for your next assignment.');
+      return message(content,i,true);
+    }
     if(app==='report')return report(content);
     if(app==='wire')return network(content);
     if(app==='terminal'||app==='globe'||app==='chart')return diagnostics(content);
@@ -247,18 +275,28 @@ const Career=(()=>{
     const layout=el('div',main,'','mailLayout'),list=el('div',layout,'','mailList');
     const head=el('div',list,'','inboxTitle');
     el('h2',head,'Inbox');el('span',head,desk.state.closed.length+' / 20 closed');
+    const drop=RepairTickets.current();
+    const bench=button(list,'',()=>render('hardware'),'dropInbox');
+    bench.setAttribute('aria-label','Repair drop-offs');
+    el('b',bench,'Repair drop-offs');
+    el('span',bench,drop.owner+' · '+drop.device);
+    el('small',bench,drop.stage==='returned'?'Returned · Next device ready':drop.stage==='queued'?'Awaiting intake':'Resume repair');
     const picker=el('select',list);picker.setAttribute('aria-label','Select a ticket');
-    for(const i of visible()){
+    const {available,status}=worklist();
+    const items=visible(available),suggested=available[0];
+    if(!items.includes(selectedMail))selectedMail=items[0];
+    for(const i of items){
       const t=desk.tickets[i];
+      const tag=i===suggested&&!job()?'Suggested next':status(i);
       const label=ticketNo(i)+'  '+t.user;
-      picker.add(new Option(label+' · '+status(i),i));
+      picker.add(new Option(label+' · '+tag,i));
       const b=button(list,'',()=>{selectedMail=i;render()},'letter');
       b.setAttribute('aria-current',String(i===selectedMail));
       const who=el('div',b,'','letterFrom');
       el('b',who,t.user);el('time',who,t.at);
       el('span',b,t.subject);
       const meta=el('div',b,'','letterMeta');
-      el('span',meta,ticketNo(i));el('span',meta,status(i),done(i)?'good':i===current()?'pending':'');
+      el('span',meta,ticketNo(i));el('span',meta,tag,done(i)?'good':i===suggested?'pending':'');
       if(!desk.state.seen.includes(i)&&selectedMail!==i)b.classList.add('unread');
     }
     picker.value=selectedMail;
@@ -276,9 +314,17 @@ const Career=(()=>{
     row(parent,'DNS server',desk.gateway);
     row(parent,desk.site,desk.node(5).ip);
     el('h3',parent,'Staff and workstations');
-    for(const t of desk.tickets)row(parent,t.user,readable(t.host)+' · '+t.room);
+    for(const t of new Map(desk.tickets.map(t=>[t.host,t])).values())row(parent,t.user,readable(t.host)+' · '+t.room);
   }
   function security(parent){
+    if(station===it){
+      const points=Academy.promotion().points;
+      const drill=el('section',parent,'','awarenessInvite');
+      el('h3',drill,'Staff training');
+      el('p',drill,points>=600?'Training unlocked · '+points+' promotion points':
+        'Unlocks at 600 promotion points. You have '+points+'. You can review the assignment now.');
+      button(drill,'Awareness drill',()=>StaffDesk.open('awareness'),'primary','shield');
+    }
     el('h2',parent,'Connection checks');
     el('p',parent,'These checks compare the simulated computer with the campus configuration.');
     const config=desk.settings[station];
@@ -288,24 +334,60 @@ const Career=(()=>{
     }
     button(parent,'View network settings',()=>render('wire'),'','wire');
   }
+  // Both the first shift and later repairs use this jack. Dragging, tapping the
+  // socket and the conventional action button all invoke the same repair.
+  function socketPanel(parent,rack,down,connect){
+    const socket=el('div',parent,'','pcSocket'+(down?' unplugged':'')+(rack?' fiberJack':''));
+    const port=el('div',socket,'','patchPort');
+    const jack=connect?button(port,'',connect,'pcJack'):el('div',port,'','pcJack');
+    for(let i=0;i<(rack?2:8);i++)el('i',jack);
+    const caption=el('div',socket);
+    el('b',caption,rack?'Fiber uplink':'Ethernet');
+    el('small',caption,down?'Disconnected':'Connected',down?'error':'good');
+    if(!connect)return;
+    jack.setAttribute('aria-label',rack?'Insert the fiber connector':'Insert the Ethernet plug');
+    const plug=el('div',port,'','patchPlug');
+    plug.setAttribute('aria-hidden','true');
+    const hint=el('small',caption,'Drag the plug to the socket or tap the socket.');
+    let drag;
+    function reset(){
+      drag=null;plug.style.transform='';jack.classList.remove('ready');
+    }
+    plug.onpointerdown=e=>{
+      if(drag||e.button!==0)return;
+      plug.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    };
+    function over(e){
+      const r=jack.getBoundingClientRect();
+      return e.clientX>=r.left-7&&e.clientX<=r.right+7&&e.clientY>=r.top-8&&e.clientY<=r.bottom+8;
+    }
+    plug.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      plug.style.transform='translate('+(e.clientX-drag.x)+'px,'+(e.clientY-drag.y)+'px)';
+      jack.classList.toggle('ready',over(e));
+    };
+    plug.onpointerup=e=>{
+      if(drag?.id!==e.pointerId)return;
+      reset();
+      if(over(e))connect();
+      else hint.textContent='Try again. Release on the highlighted socket.';
+    };
+    plug.onlostpointercapture=reset;
+  }
   function network(parent){
     const rack=station===core,wire=rack?desk.fiber:desk.link(station);
     const allowed=target()===station,down=wire.fail===0;
     el('h2',parent,rack?'Core switch ports':'Network settings');
     el('p',parent,rack?'Inspect the data center end of the street crossing.':readable(station)+' · Wired adapter');
-    const socket=el('div',parent,'','pcSocket');
-    socket.classList.toggle('unplugged',down);
-    const plug=el('div',socket,'','pcJack');
-    for(let i=0;i<8;i++)el('i',plug);
-    const caption=el('div',socket);
-    el('b',caption,rack?'Fiber uplink':'Ethernet');
-    el('small',caption,down?'Disconnected':'Connected',down?'error':'good');
-    if(down&&allowed)button(socket,rack?'Reseat fiber':'Connect cable',()=>fix(rack?'fiber':'patch'),'primary');
+    const connect=down&&allowed?()=>fix(rack?'fiber':'patch'):null;
+    socketPanel(parent,rack,down,connect);
+    if(connect)button(parent,rack?'Reseat fiber':'Connect cable',connect,'primary');
     function fix(action,value){
       if(!desk.repair(station,action,value)){
         $('pcStatus').textContent='Enter a valid IPv4 address.';return;
       }
-      persist();scene();render();
+      persist();guide();scene();render();
       $('pcStatus').textContent='Change applied. Test the website again.';
     }
     if(rack){
@@ -329,9 +411,76 @@ const Career=(()=>{
     row(info,'Gateway and DNS server',desk.gateway);row(info,'Address assignment','DHCP');
     button(parent,'Test website',()=>render('globe'),'primary','globe');
   }
+  const stopName={patch:'Ethernet disconnected',lease:'No campus address',dns:'DNS lookup failed',
+    gateway:'Wrong gateway',fiber:'Fiber down'};
+  function pathLine(parent,label,path,stage,explore=false){
+    const group=el('div',parent,'','routeSample');
+    el('b',group,label);
+    const line=el('div',group,'','pcPath');
+    if(explore){
+      const note=el('small',group,'Select a device to see its role in this test.','hopNote');
+      note.setAttribute('role','status');
+      for(const [i,id] of path.entries()){
+        const device=desk.node(id);
+        const hop=button(line,device.name,()=>{
+          for(const b of line.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===hop));
+          const next=path[i+1];
+          let role;
+          if(!next&&stage)role='The test stopped here. '+stopName[stage]+'.';
+          else if(!next)role='The web server replies along the return path.';
+          else if(i===0)role='The workstation sends the first frame to '+readable(next)+'.';
+          else if(device.type==='Router')role='The gateway forwards the packet across the street over fiber.';
+          else role='The switch forwards the frame through its port to '+readable(next)+'.';
+          note.textContent='Step '+(i+1)+' of '+path.length+' · '+device.name+' · '+device.ip+' — '+role;
+        });
+        hop.setAttribute('aria-pressed','false');
+      }
+    }else for(const id of path)el('span',line,readable(id));
+    if(stage)el('strong',line,'× '+stopName[stage]);
+    else el('strong',line,'✓ Delivered','good');
+  }
+  function comparison(parent,host,now){
+    const summary=el('div',parent,'','repairCompare');
+    function sample(label,report){
+      // A successful IP test can coexist with a failed DNS lookup. Label the
+      // probe explicitly so a DNS change never masquerades as an HTTP hop.
+      const explore=label==='Now'&&!pc.classList.contains('guided');
+      if(report.web.ok)return pathLine(summary,label+' · Website',report.path,null,explore);
+      const scope=report.remote.ok?'Server IP reached':report.local.ok?'Gateway reached':'At this PC';
+      const lane=el('div',summary);
+      pathLine(lane,label+' · '+scope,report.path,report.remote.ok?null:report.remote.stage,explore);
+      if(report.web.stage==='dns')el('small',lane,'Website · DNS lookup failed before the web request.','error');
+    }
+    const first=job()?.host===host?desk.baseline:null;
+    if(first&&(first.remote.stage!==now.remote.stage||first.web.stage!==now.web.stage))sample('Before',first);
+    sample('Now',now);
+  }
+  function probes(parent,report){
+    el('p',parent,'Choose a check to inspect the result. Start with the first failure.');
+    const bar=el('div',parent,'','probeButtons'),detail=el('div',parent,'','probeDetail');
+    detail.setAttribute('role','status');
+    const names=[['local','Gateway'],['remote','Server IP'],['web','Website']];
+    function choose(kind){
+      detail.replaceChildren();
+      const result=report[kind];
+      for(const choice of bar.children)choice.setAttribute('aria-pressed',String(choice.dataset.kind===kind));
+      const command=kind==='web'?'open '+desk.site:'ping '+(kind==='local'?desk.gateway:desk.node(5).ip);
+      el('code',detail,'> '+command);
+      el('p',detail,result.message+(result.ok?' '+result.ms+' ms':''),result.ok?'good':'error');
+      const tip=kind==='local'?'Can this computer reach its own router?':
+        kind==='remote'?'This check crosses the street using the server’s address. It skips the name lookup.':
+        'Opening the website tests name resolution and the web connection together.';
+      el('small',detail,tip);
+    }
+    for(const [kind,label] of names){
+      const result=report[kind],b=button(bar,label,()=>choose(kind));
+      b.dataset.kind=kind;
+      el('small',b,result.ok?'✓ Pass':'× Failed',result.ok?'good':'error');
+    }
+    choose(names.find(([k])=>!report[k].ok)?.[0]||'web');
+  }
   function diagnostics(parent){
     const host=station===core?job()?.host||it:station;
-    const addr=desk.node(5).ip;
     const terminal=app==='terminal',web=app==='globe';
     el('h2',parent,terminal?'Terminal':web?'Campus browser':'Network monitor');
     el('p',parent,'Source · '+readable(host)+'   /   '+desk.node(host).ip);
@@ -340,15 +489,9 @@ const Career=(()=>{
       el('span',address,'https://'+desk.site);
       button(address,'Reload',()=>render(),'','restart');
     }
-    const webTest=desk.test(host);
+    const report=desk.inspect(host),webTest=report.web;
     if(terminal){
-      const out=el('div',parent,'','pcConsole');
-      for(const [cmd,kind] of [['ping '+desk.gateway,'local'],['ping '+addr,'remote'],['open '+desk.site,'web']]){
-        const r=desk.test(host,kind);
-        el('div',out,'> '+cmd);
-        el('p',out,r.message+(r.ok?'  '+r.ms+' ms':''),r.ok?'good':'error');
-      }
-      el('p',parent,'The terminal runs three simulated checks on this computer. Compare where they fail.');
+      probes(parent,report);
     }else if(web){
       const page=el('section',parent,'','pcWeb');
       el('h2',page,webTest.ok?'Welcome to the campus intranet':'Page unavailable',webTest.ok?'good':'error');
@@ -359,10 +502,9 @@ const Career=(()=>{
       }
       el('p',parent,webTest.message);
     }
+    comparison(parent,host,report);
     if(webTest.ok){
-      el('h3',parent,'TCP path · '+webTest.ms+' ms');
-      const path=el('div',parent,'','pcPath');
-      for(const id of webTest.path)el('span',path,readable(id));
+      if(job()?.host===host)button(parent,'Return to verify',()=>visit(it,true),'primary','right');
       if(view.available)button(parent,'Watch packets in 3D',()=>playback(host),'','play');
     }else if(station!==core){
       button(parent,'Network settings',()=>render('wire'),'primary','wire');
@@ -373,6 +515,13 @@ const Career=(()=>{
     benefits(parent);
     el('h2',parent,desk.state.closed.length===desk.tickets.length?'Shift complete':'Shift report');
     el('p',parent,desk.state.checks+' verification attempts. Each unique ticket earns 100 XP once. '+Academy.score());
+    const {available,status}=worklist();
+    if(available.length){
+      const i=available[0];
+      button(parent,(job()?'Resume ':'Recommended · ')+ticketNo(i)+' · '+desk.tickets[i].subject,()=>{
+        selectedMail=i;render('mail');
+      },'primary','mail');
+    }
     for(const [i,t] of desk.tickets.entries()){
       const r=row(parent,ticketNo(i)+' · '+t.subject,status(i));
       r.lastChild.className=done(i)?'good':'pending';
@@ -381,7 +530,7 @@ const Career=(()=>{
       el('p',parent,'All five workstations can reach the company website. Your report stays here until you start a new shift.');
       button(parent,'New shift',()=>{
         if(!confirm('Start over and clear the completed shift, notes and replies?'))return;
-        desk=makeServiceDesk(Engine);selectedMail=1;persist();
+        desk=makeServiceDesk(Engine);selectedMail=1;endBriefing();
         if(view.available){view.build(desk.network,shiftView);scene();view.visit(it)}
         render('mail');
       },'primary','restart');
@@ -403,6 +552,17 @@ const Career=(()=>{
     if(done(i)){
       el('b',parent,'Resolved · Website verified','good');
       el('p',parent,t.repair);
+      if(!sent){
+        const reply=el('div',parent,'','jobBlock');
+        el('b',reply,t.user+' replied','good');
+        el('p',reply,thanks[id]);
+        const next=queue()[0];
+        if(next!==undefined)el('p',reply,(job()?'Resume ':'Next · ')+ticketNo(next)+' · '+desk.tickets[next].subject);
+        button(reply,next===undefined?'View shift report':'Next open ticket',()=>{
+          if(next===undefined)return render('report');
+          selectedMail=next;render('mail');
+        },'primary','right');
+      }
     }else if(!working){
       if(sent)el('p',parent,'Waiting for IT to accept this ticket.');
       else if(job()){
@@ -410,35 +570,37 @@ const Career=(()=>{
         button(parent,'Back to '+ticketNo(current()),()=>{selectedMail=current();render()});
       }else if(!queue().includes(i)){el('p',parent,'Finish earlier tickets to unlock this assignment.')}else{
         button(parent,'Accept ticket',()=>{
-          if(desk.accept(i)){persist();scene();render()}
+          if(desk.accept(i)){persist();guide();scene();render()}
         },'primary','ticket');
         el('p',parent,'Accepting recreates this incident on the training campus. Work one case at a time.','pcHelp');
       }
     }else{
       const block=el('section',parent,'','jobBlock');
-      el('b',block,'In progress · '+(sent?'Test this computer':'Visit '+readable(target())));
+      const ready=desk.test(id).ok;
+      el('b',block,ready?'Website restored · Ready to verify':'In progress · '+(sent?'Test this computer':'Visit '+readable(target())));
       if(sent){
         el('p',block,'Check connectivity, inspect the network settings, then open the company site in Browser.');
         const actions=el('div',block,'','pcActions');
         button(actions,'Run diagnostics',()=>render('terminal'),'primary','terminal');
         button(actions,'Network settings',()=>render('wire'),'','wire');
       }else{
-        el('p',block,(target()===core?'Check the core switch in the data center. ':'Use Terminal and Network at the employee’s computer. ')+'Return here to verify website access from '+readable(id)+'.');
+        el('p',block,ready?'Run a fresh connection check from '+readable(id)+' to close the ticket.':
+          (target()===core?'Check the core switch in the data center. ':'Use Terminal and Network at the employee’s computer. ')+'Return here to verify website access from '+readable(id)+'.');
         const actions=el('div',block,'','pcActions');
-        button(actions,'Quick travel',()=>visit(target(),true),'primary','right');
+        button(actions,'Quick travel',()=>visit(target(),true),ready?'':'primary','right');
         button(actions,'Verify & close',()=>{
           const result=desk.test(id);
           const before=Academy.promotion().title;
-          const ok=desk.resolve();persist();render();
+          const ok=desk.resolve();persist();guide();render();
           if(ok&&before!==Academy.promotion().title)el('p',main.querySelector('.mailReader'),'Promoted to '+Academy.promotion().title+'!','good');
           if(ok)$('pcStatus').textContent=ticketNo(i)+' resolved · '+Academy.score();
           else{
             const text=$('verifyResult');text.textContent=result.message;text.className='error';
             text.scrollIntoView({block:'nearest'});
           }
-        });
-        if(view.available)button(actions,'Walk there',()=>{
-          stand();
+        },ready?'primary':'');
+        if(view.available&&!ready)button(actions,'Walk there',()=>{
+          guide();stand();
           $('shiftGoal').textContent=readable(target())+' · '+(target()===core?'Follow EXIT across the street':t.room);
         },'','right');
         const msg=el('div',block);msg.id='verifyResult';msg.setAttribute('role','status');
@@ -480,18 +642,11 @@ const Career=(()=>{
         },'',k==='notes'?'log':'mail');
       }
       if(!sent&&desk.state.notes[i])el('p',parent,desk.state.notes[i],'workNote');
-      if(done(i)){
-        const next=queue()[0]??-1;
-        button(parent,next<0?'View shift report':'Next open ticket',()=>{
-          if(next<0)return render('report');
-          selectedMail=next;render();
-        },'primary','right');
-      }
     }
   }
   $('careerButton').onclick=()=>start();
   $('goAcademy').onclick=()=>{
-    stopTrace();
+    stopTrace();scene();
     if(view.available){$('places').value='8';$('places').onchange()}
     Academy.open();
   };

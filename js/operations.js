@@ -109,6 +109,8 @@ else {
   }
   groupPicker.onchange=()=>{queue();$('socCases').scrollTop=0};
   const progress=new Map(),monitor=createAlertMonitor();
+  CampusLife.registerCases(Object.keys(cases));
+  for(const id of Object.keys(cases))if(CampusLife.d.flags['case-'+id])progress.set(id,'closed');
   const modal=$('soc'),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let alerts,viewer,active,replay,clock=0,duration=0,animation,previous;
   let marks=[];
@@ -277,7 +279,12 @@ else {
       else $('socFeedback').textContent='All '+Object.keys(cases).length+' training cases closed.';
       button(actions,'Retry this case',()=>{progress.delete(topic);select(topic)});
     }else if(response){
-      action('Close case',()=>{progress.set(topic,'closed');queue();details(topic,true)});
+      action('Close case',()=>{
+        const key='case-'+topic,newCase=!CampusLife.d.flags[key];
+        CampusLife.record(key,'Operations · '+c.title+' closed');
+        progress.set(topic,'closed');queue();details(topic,true);
+        if(newCase)$('socFeedback').textContent+=($('socFeedback').textContent?' ':'')+'+5 campus credits · Saved in your journal';
+      });
     }else if(stage){
       action('Review response',()=>select(topic,true));
     }else{
@@ -319,6 +326,7 @@ else {
       modal.scrollTop=document.querySelector('.socMain').offsetTop-document.querySelector('.socTop').offsetHeight;
     }
   }
+  window.openPracticeCase=()=>openOperations(Object.keys(cases).find(k=>progress.get(k)!=='closed')||'ddos');
   window.openOperations=topic=>{
     setPlay(false);
     if($('tour').getAttribute('aria-pressed')==='true')view.tour();

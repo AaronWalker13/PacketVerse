@@ -59,9 +59,9 @@ const Engine = (() => {
       Object.assign(p,{src:1,dst:5,count:12,spacing:2});
       // The introductory trace, repair tickets and fiber exercise use just the original block.
       if(id==='officeBlock')return p;
-      const add=(type,name,x,z)=>{
+      const add=(type,name,x,z,floor=1)=>{
         const id=p.nodes.length+1;
-        p.nodes.push({type,name,x,z,id,floor:1,ip:nextIP(p.nodes)});
+        p.nodes.push({type,name,x,z,id,floor,ip:nextIP(p.nodes)});
         return id;
       };
       const wire=(a,b,medium,ms,rate)=>p.links.push({...cable(a,b,ms,rate),medium});
@@ -75,6 +75,15 @@ const Engine = (() => {
         wire(sw,ap,'Ethernet',1,500);
         wire(ap,pc,'Wi-Fi',3,250);
         p.streams.push({src:hub,dst:pc,protocol:'UDP',port:443,count:5,spacing:6});
+      }
+      // The two upstairs access points have separate fiber runs from IT.
+      // The workstations use the existing announcement and registration desks.
+      for(const [floor,label,desk] of [[3,'Marketing','Marketing PC'],[4,'Services','Check-in PC']]){
+        const ap=add('Router',label+' Wi-Fi',-3.4,1.9,floor);
+        const pc=add('Computer',desk,-7.7,-2.55,floor);
+        wire(3,ap,'Fiber',floor,1000);
+        wire(ap,pc,'Wi-Fi',3,250);
+        p.streams.push({src:3,dst:pc,protocol:'UDP',port:443,count:4,spacing:6});
       }
       return p;
     }
@@ -132,7 +141,7 @@ const Engine = (() => {
     const ids=new Set(), keys=new Set(),addresses=new Set();
     for(const n of p.nodes){
       check(int(n.id,1,1000000)&&!ids.has(n.id)&&types.includes(n.type)&&name(n.name));
-      check(n.floor===undefined||n.floor===1||n.floor===2);
+      check(n.floor===undefined||[1,2,3,4].includes(n.floor));
       check([n.x,n.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=50));
       ids.add(n.id);
       check(validIP(n.ip)&&!addresses.has(n.ip));

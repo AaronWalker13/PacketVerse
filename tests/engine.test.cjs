@@ -130,20 +130,23 @@ assert.equal(E.snapshot(movie,11).flights.get(1).link,'3-4');
 campus.links[2].fail=11;
 assert.equal(E.snapshot(E.run({...campus,count:1}),11).lost,1);
 assert.equal(E.run({...campus,count:1}).at(-1).detail,'3-4 failed in transit');
-campus.nodes[0].floor=3;
+for(const floor of [3,4]){campus.nodes[0].floor=floor;E.validate(campus)}
+campus.nodes[0].floor=5;
 assert.throws(()=>E.validate(campus));
 console.log('Passed campus timing, floor validation and fiber exercise checks.');
 
 const district=E.example('campus'),traffic=E.run(district);
-assert.equal(traffic.filter(e=>e.type==='deliver').length,22);
+assert.equal(traffic.filter(e=>e.type==='deliver').length,30);
+assert.deepEqual(district.streams.map(s=>district.nodes.find(n=>n.id===s.dst).floor),[1,1,3,4]);
 assert.equal(traffic.find(e=>e.type==='deliver'&&e.id===1).t,18);
 for(const s of district.streams){
   const delivery=traffic.find(e=>e.type==='deliver'&&e.detail.at(-1)===s.dst);
+  const upper=district.nodes.find(n=>n.id===s.dst).floor>=3;
   assert.deepEqual(delivery.detail.map(id=>district.nodes.find(n=>n.id===id).type),
-    ['Router','Switch','Router','Computer']);
+    upper?['Router','Router','Computer']:['Router','Switch','Router','Computer']);
   const branch=delivery.detail.slice(1).map((id,i)=>district.links.find(l=>l.a===delivery.detail[i]&&l.b===id));
-  assert.deepEqual(branch.map(l=>l.medium),['Fiber','Ethernet','Wi-Fi']);
-  for(const link of [branch[0],branch[2]]){
+  assert.deepEqual(branch.map(l=>l.medium),upper?['Fiber','Wi-Fi']:['Fiber','Ethernet','Wi-Fi']);
+  for(const link of [branch[0],branch.at(-1)]){
     link.fail=0;
     const broken=E.run(JSON.parse(JSON.stringify(district)));
     assert.equal(broken.filter(e=>e.type==='drop').length,s.count);

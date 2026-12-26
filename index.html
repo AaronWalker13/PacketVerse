@@ -12,6 +12,11 @@
 <link rel="stylesheet" href="css/career.css">
 <link rel="stylesheet" href="css/academy.css">
 <link rel="stylesheet" href="css/conversations.css">
+<link rel="stylesheet" href="css/pass.css">
+  <link rel="stylesheet" href="css/department-tasks.css">
+  <link rel="stylesheet" href="css/repair-tickets.css">
+  <link rel="stylesheet" href="css/awareness.css">
+<link rel="stylesheet" href="css/workshop.css">
 </head>
 <body>
 <header>
@@ -78,6 +83,13 @@
       <button id="showPanel" data-icon="settings" title="Inspector"></button>
     </div>
     <div id="sceneTools">
+      <select id="floorView" aria-label="Simulation floor" hidden>
+        <option value="0">All floors</option>
+        <option value="1">1F · IT</option>
+        <option value="2">2F · Design</option>
+        <option value="3">3F · Marketing</option>
+        <option value="4">4F · Student Services</option>
+      </select>
       <select id="environment" aria-label="Environment"><option>Campus</option><option>Grid</option><option>Office</option><option>Server room</option></select>
       <button id="tour" title="Orbit the network" data-icon="orbit">Tour</button>
       <button id="metricsButton" data-icon="chart" title="Performance dashboard">Dashboard</button>
@@ -100,9 +112,12 @@
     </section>
     <div id="walk" hidden>
       <div id="walkPlaces"><select id="places" aria-label="Walkthrough location"></select>
+        <button id="campusPass" hidden title="Campus map, staff ID, journal and settings (M)">Campus</button>
         <button id="pulses" aria-pressed="false">Preview packets</button>
         <button id="leaveWalk" data-icon="close" title="Return to Simulation">Exit</button>
       </div>
+      <button id="routeCard" aria-label="View route and campus map" hidden><canvas id="routeCanvas" width="320" height="170"></canvas><span id="routeText"></span></button>
+      <div id="liftDoors" hidden></div>
       <div id="walkHint">Drag to look · WASD to walk · Esc to exit</div>
       <button id="campusEnter" class="primary" hidden></button>
       <button id="browseBooks" hidden>Browse IT books</button>
@@ -392,13 +407,22 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/campus.js"></script>
+<script src="js/district.js"></script>
 <script src="js/square.js"></script>
 <script src="js/rooms.js"></script>
+<script src="js/departments.js"></script>
+<script src="js/tower.js"></script>
 <script src="js/graphics.js"></script>
 <script src="js/blueprint.js"></script>
 <script src="js/desk-play.js"></script>
 <script src="js/conversations.js"></script>
 <script src="js/people.js"></script>
+<dialog id="passPanel" aria-labelledby="passTitle">
+  <div class="passHeader"><h2 id="passTitle">Campus</h2><button id="passClose" aria-label="Close campus menu">×</button></div>
+  <nav id="passNav" aria-label="Campus menu"></nav>
+  <section id="passBody"></section>
+  <div id="passNotice" role="status"></div>
+</dialog>
 <dialog id="reader" aria-labelledby="cover">
   <button id="closeReader" aria-label="Close book">×</button>
   <div id="cover"></div>
@@ -409,6 +433,9 @@
   <button id="closeXP" aria-label="Close XP menu">×</button>
   <section id="xpContent"></section>
 </dialog>
+<script src="js/navigation.js"></script>
+<script src="js/life.js"></script>
+<script src="js/atmosphere.js"></script>
 <script src="js/reading.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/studio.js"></script>
@@ -419,8 +446,13 @@
 <script src="js/courses.js"></script>
 <script src="js/certificate.js"></script>
 <script src="js/academy.js"></script>
+<script src="js/repair-tickets.js"></script>
+<script src="js/awareness.js"></script>
 <script src="js/career.js"></script>
 <script src="js/guide.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/department-tasks.js"></script>
+<script src="js/pass.js"></script>
 <script src="js/welcome.js"></script>
 </body>
 </html>

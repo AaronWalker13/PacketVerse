@@ -1,11 +1,21 @@
 ﻿// Cutaway model. Coordinates are shared by the presentation and the editable example.
 const Campus=(()=>{
-  const height=5.35,areas=['Design studio · 2F','IT department · 1F','Data center','Security academy','Operations center'];
-  function zone(n){return n.z< -13.68&&n.x<9?n.x< -5?4:3:n.x>=4?2:n.floor===2?0:1}
-  function level(n){return zone(n)===0?height:0}
+  const height=5.35,floors=['IT department','Design studio','Marketing','Student Services'];
+  const floorLabel=i=>floors[i]+' · '+(i+1)+'F';
+  const areas=[floorLabel(1),floorLabel(0),'Data center','Security academy','Operations center',floorLabel(2),floorLabel(3)];
+  function hall(n){return n.z< -13.68&&n.x<9}
+  function main(n){return !hall(n)&&!(n.x>=4)}
+  function zone(n){return hall(n)?n.x< -5?4:3:n.x>=4?2:[1,0,5,6][(n.floor||1)-1]??1}
+  function level(n){return main(n)?((n.floor||1)-1)*height:0}
+  function counter(n){
+    return n.type==='Computer'&&n.floor>=3&&Math.abs(n.x+7.7)<.15&&Math.abs(n.z+2.55)<.14;
+  }
   // The gallery is outside the front cutaway. Its two landings are the only
   // places where a walker can pass between the overlapping office floors.
-  const stairs={top:-10.1,bottom:-3.6,left:-11.85,right:-1.68,front:4.34,back:6.65};
+  const stairs={top:-10.1,bottom:-3.6,left:-11.85,right:-1.68,front:4.34,back:6.65,outer:8.96};
+  const lift={x:-2,z:-.56};
+  const atLift=(x,z)=>Math.abs(x-lift.x)<1.32&&z<=-.19&&z>=-2.67;
+  const inLiftBay=({x,z})=>Math.abs(x-lift.x)<2&&z>=-4.5&&z<.5;
   const hub={x:12.15,lo:1,hi:3.83};
   const crossing={office:-.08,server:4.31,lo:2.19,hi:4.16};
   // Saved project coordinates stay in plan units. Immersive rooms have longer
@@ -40,6 +50,9 @@ const Campus=(()=>{
   }
   function walkHeight(x,z,floor){
     const s=stairs,c=crossing;
+    // The lane between Byte Café and IT continues south to the West Quad.
+    if(x< -12&&z> -8.2&&(x>= -15.3||z>= -7.65))
+      return floor===0&&typeof District!=='undefined'&&District.walkable(x,z)?0:null;
     if(floor===0&&((x-.53)**2+(z+7.96)**2<.19||
       (x-3.28)**2+(z+22.29)**2<.19||(x-13.74)**2+(z+5.8)**2<.19))return null;
     if(x>11.85&&floor===0){
@@ -48,20 +61,35 @@ const Campus=(()=>{
       return 0;
     }
     if(z>s.front-.33){
-      if(x<s.left+.62||x>s.right-.7||z>s.back-.27)return null;
+      if(x<s.left+.62||x>s.right-.7||z>s.outer-.27)return null;
+      // The return flight runs behind the original stair. The two galleries
+      // connect only at the west landing on 2F and the east landing on 3F.
+      if(z>s.back-.27){
+        if(floor<height||floor>2*height)return null;
+        if(z<s.back+.27){
+          if(floor===height&&x<=s.top-.22||floor===2*height&&x>=s.bottom+.22)return floor;
+          return null;
+        }
+        if(x<=s.top)return height;
+        if(x>=s.bottom)return 2*height;
+        return height+height*(x-s.top)/(s.bottom-s.top);
+      }
       if(z<s.front+.31){
-        if(floor===height&&x<=s.top-.22)return height;
-        if(floor===0&&x>=s.bottom+.22)return 0;
+        if((floor===height||floor===3*height)&&x<=s.top-.22)return floor;
+        if((floor===0||floor===2*height)&&x>=s.bottom+.22)return floor;
         return null;
       }
-      if(x<=s.top)return height;
-      if(x>=s.bottom)return 0;
-      return height*(s.bottom-x)/(s.bottom-s.top);
+      const base=floor>=2*height?2*height:0;
+      if(x<=s.top)return base+height;
+      if(x>=s.bottom)return base;
+      return base+height*(s.bottom-x)/(s.bottom-s.top);
     }
+    if(atLift(x,z))return floor;
     if(z< -1.79)return floor===0&&district(x,z)?0:null;
+    if(floor>=2*height)return x>=s.left+.62&&x<=-.45?floor:null;
     if((x< -10.54&&z<2.94)||x<s.left+.62||x>11.85)return null;
     if(floor>0&&x>-.45)return null;
-    if(Math.abs(x+3.98)<.24&&z<.15)return null;
+    if(x> -4.86&&x< -3.74&&z<.15)return null; // Partition and office-side cabinets
     if((Math.abs(x-c.office)<.3||Math.abs(x-c.server)<.3)&&(z<c.lo+.24||z>c.hi-.24))return null;
     if(Math.abs(x-.46)<.64&&z>0&&z<2.57)return null;
     if(Math.abs(x-3.68)<.4&&Math.abs(z-.2)<.47)return null;
@@ -89,17 +117,17 @@ const Campus=(()=>{
       b(ink,x,y+.7,z,.52,.06,.52);
       for(let i=0;i<13;i++)b([0x218865,0x52ad6b,0x286b52][i%3],x,y+1.13,z,.16,.9+.05*(i%6),.26,false,i*1.25,(i%5-2)*.48);
     }
-    function rack(x,y,z,w=1.35){
-      r(black,x,y+1.85,z,w,3.7,1.32);
-      for(const side of [-1,1])r(steel,x+side*(w/2-.06),y+1.85,z+.69,.09,3.7,.095);
+    function rack(x,y,z,w=1.35,draw=r){
+      draw(black,x,y+1.85,z,w,3.7,1.32);
+      for(const side of [-1,1])draw(steel,x+side*(w/2-.06),y+1.85,z+.69,.09,3.7,.095);
       for(let j=0;j<10;j++){
         const dy=y+.28+j*.335;
-        r(j%4?0x30485e:0x41596c,x,dy,z+.69,w-.25,.27,.12);
-        r(ink,x-.10,dy,z+.76,w-.56,.17,.03);
-        for(let k=0;k<2;k++)r(j%4===k?warm:mint,x+w/2-.21-k*.077,dy,z+.77,.046,.06,.025,true);
-        for(let k=0;k<5;k++)r(steel,x-.4+k*.108,dy,z+.78,.045,.12,.014);
+        draw(j%4?0x30485e:0x41596c,x,dy,z+.69,w-.25,.27,.12);
+        draw(ink,x-.10,dy,z+.76,w-.56,.17,.03);
+        for(let k=0;k<2;k++)draw(j%4===k?warm:mint,x+w/2-.21-k*.077,dy,z+.77,.046,.06,.025,true);
+        for(let k=0;k<5;k++)draw(steel,x-.4+k*.108,dy,z+.78,.045,.12,.014);
       }
-      r(cyan,x,y+3.55,z+.735,w-.35,.055,.025,true);
+      draw(cyan,x,y+3.55,z+.735,w-.35,.055,.025,true);
     }
     // Deep foundations expose the buried conduit across the road.
     b(0x172634,0,-1.12,0,24.7,1.98,9.4);
@@ -116,19 +144,20 @@ const Campus=(()=>{
       }
     }
     // Sidewalk lamps, a cycle rack and a planted verge break up the service road.
-    for(const [x,z,side] of [[.46,-2.4,1],[3.64,.1,-1]]){
-      b(steel,x,1.72,z,.089,3.44,.089);
-      b(pale,x+side*.34,3.46,z,.8,.088,.12);
-      b(warm,x+side*.58,3.37,z,.45,.1,.23,true);
+    for(const [x,z,side] of [[.31,-1.87,1],[3.78,.1,-1]]){
+      b(steel,x,2.32,z,.089,4.64,.089);
+      b(pale,x+side*.34,4.67,z,.8,.088,.12);
+      b(warm,x+side*.58,4.58,z,.45,.1,.23,true);
       b(black,x,.28,z,.24,.56,.26);
     }
+    // Low topiary keeps both northbound sight lines clear below the wayfinding bridge.
     for(const x of [.45,3.66]){
-      b(steel,x,.17,-3.75,.78,.41,1.51);
-      b(0x154632,x,.43,-3.75,.72,.21,1.42);
-      b(0x86513a,x,1.38,-3.75,.25,2,.25);
-      for(let j=0;j<4;j++){
-        const w=1.52-j*.28;
-        b([0x125d4c,0x207452,0x3e9361,0x6cb672][j],x,2+j*.52,-3.75,w,.68,w,false,.2+j*.31);
+      b(steel,x,.17,-3.46,.78,.41,1.24);
+      b(0x154632,x,.43,-3.46,.72,.21,1.16);
+      b(0x86513a,x,.69,-3.46,.129,.46,.129);
+      for(let j=0;j<3;j++){
+        const w=.69-j*.13;
+        b([0x125d4c,0x207452,0x599d6a][j],x,.97+j*.202,-3.46,w,.298,w,false,.2+j*.31);
       }
     }
     for(let i=0;i<6;i++){
@@ -167,13 +196,19 @@ const Campus=(()=>{
         if(high||j!==2)for(let k=0;k<12;k++)r([0x528098,0xd1915e,0xa9c9ca,0x354e74][(j+k)%4],-10.77,floor+.33+j*.65,-2.36+k*.21,.065,.32+.05*(k%3),.155);
       }
       plant(-11.06,floor,2.08);
-      // Frames leave a passage in the partition to the networking closet.
+      // The partition separates the office from the lift lobby.
       for(const [lo,hi] of [[-4.35,-.05]]){
         const mid=(lo+hi)/2,len=hi-lo,h=lo<0?4.4:1.22;
         b(0x60798a,-3.98,floor+h/2,mid,.145,h,len);
         b(pale,-3.98,floor+h,mid,.18,.085,len);
         for(const z of [lo,hi])b(ink,-3.98,floor+h/2,z,.2,h+.08,.11);
         if(lo<0)b(0x275477,-4.07,floor+2.64,mid,.06,1.8,len-.26);
+      }
+      // Keep both cabinets on each floor. Shallow racks face the office,
+      // leaving the desk, chairs and full lift approach clear.
+      for(const center of [-2,-.73]){
+        rack(0,floor,0,1.16,(color,x,y,z,w,h,d,lit)=>
+          r(color,-4.36-z*.36,y,center+x,d*.36,h,w,lit));
       }
       b(ink,-3.98,floor+.05,1.34,.61,.08,2.64);
       // Overhead beams, strip lighting and the glass corridor's framing.
@@ -191,8 +226,6 @@ const Campus=(()=>{
           b(pale,x,floor+2.5,z+.11,.085,5,.023);
         }
       }
-      for(let i=0;i<2;i++)rack(-3+i*1.74,floor,-3.12);
-      for(let i=0;i<4;i++)r(i%2?cyan:accent,-2,floor+4.05+i*.11,-3.18,3.73,.051,.062,true);
       for(let i=0;i<4;i++)b(steel,-1.92,floor+.055,3.35+i*.21,3.43,.065,.09);
     }
     for(let i=0;i<15;i++)b(steel,-.45,.49+i*.35,4.12,.53,.07,.09);
@@ -244,7 +277,7 @@ const Campus=(()=>{
   function channel(T,a,b){
     const v=(x,y,z)=>new T.Vector3(x,y,z);
     const points=[a];
-    const upperA=a.y>height-.05,upperB=b.y>height-.05;
+    const floorA=Math.max(0,Math.round(a.y/height))*height,floorB=Math.max(0,Math.round(b.y/height))*height;
     const across=(a.x>=4)!==(b.x>=4);
     if(Math.min(a.z,b.z)< -5){
       const [south,north]=a.z>b.z?[a,b]:[b,a];
@@ -264,14 +297,16 @@ const Campus=(()=>{
       // A cut in the road exposes the below-grade fiber without hiding the packet.
       const way=[v(-1.5,.32,4.67),v(-1.28,-1.05,4.99),v(0,-1.19,5.02),
         v(4.26,-1.19,5.02),v(5.6,-1.05,4.99),v(5.86,.32,4.67)];
-      if(upperA)points.push(v(-1.5,height+.22,4.55));
+      if(floorA)points.push(v(-1.5,floorA+.22,4.55));
       points.push(...(a.x>=4?way.reverse():way));
-      if(upperB)points.push(v(-1.5,height+.22,4.55));
-    }else if(upperA!==upperB){
-      const way=[v(-1.35,.33,4.65),v(-1.29,1.05,4.83),v(-1.29,height-.15,4.83),v(-1.35,height+.25,4.58)];
-      points.push(...(upperA?way.reverse():way));
+      if(floorB)points.push(v(-1.5,floorB+.22,4.55));
+    }else if(floorA!==floorB){
+      const lo=Math.min(floorA,floorB),hi=Math.max(floorA,floorB);
+      const lane=-1.29+Math.max(0,Math.round(hi/height)-1)*.18;
+      const way=[v(lane-.06,lo+.33,4.65),v(lane,lo+1.05,4.83),v(lane,hi-.15,4.83),v(lane-.06,hi+.25,4.58)];
+      points.push(...(floorA>floorB?way.reverse():way));
     }else{
-      const y=upperA?height+.19:.19;
+      const y=floorA+.19;
       if((a.x<-4)!==(b.x<-4)){
         const passage=[v(-5,y,1.43),v(-4,y,1.43),v(-3.3,y,1.43)];
         points.push(...(a.x<-4?passage:passage.reverse()));
@@ -280,5 +315,5 @@ const Campus=(()=>{
     points.push(b);
     return new T.CatmullRomCurve3(points,false,'catmullrom',.27);
   }
-  return {building,level,areas,zone,channel,height,stairs,crossing,hub,walkHeight,halls,scale};
+  return {building,level,areas,zone,main,hall,counter,channel,height,floors,floorLabel,stairs,crossing,lift,atLift,inLiftBay,hub,walkHeight,halls,scale};
 })();

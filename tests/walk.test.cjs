@@ -86,7 +86,7 @@ for(let z=2.8;z>=-9;z-=.1)assert.equal(campus.walkHeight(16,z,0),0);
 assert.equal(campus.walkHeight(12,-2,0),null);
 assert.equal(campus.walkHeight(15,2,campus.height),null);
 assert.equal(campus.walkHeight(19,0,0),null);
-for(const [i,s] of project.streams.entries()){
+for(const [i,s] of project.streams.slice(0,2).entries()){
   const pc=project.nodes.find(n=>n.id===s.dst);
   assert.equal(campus.areas[campus.zone(pc)],campus.halls[i].name);
   walk.visit(pc.id);
@@ -115,3 +115,37 @@ places.selectedIndex=18;walk.jump();
 press('w',30);assert(at.x>12.56);
 press('s',30);assert(at.x<11.85);
 console.log('Passed both directions through the fiber doorway.');
+
+// Start facing east on the Design landing. Strafe into the rear return
+// flight, climb east to Marketing, then take the inner flight west to 4F.
+walk.meet('Stairs · 2F');
+press('d',15);
+assert(at.z>campus.stairs.back+.29);
+press('w',54);
+assert.equal(at.y,eye+2*campus.height);
+press('a',15);
+assert(at.z<campus.stairs.back-.27);
+press('s',54);
+assert.equal(at.y,eye+3*campus.height);
+press('a',12);
+assert(at.z<4.01);
+press('d',12);press('w',54);press('d',15);press('s',54);
+assert.equal(at.y,eye+campus.height);
+press('a',15);press('w',54);
+assert.equal(at.y,eye);
+assert.equal(campus.walkHeight(-7,6.65,campus.height),null);
+assert.equal(campus.walkHeight(-2.6,7,0),null);
+assert.equal(campus.walkHeight(-10.8,7,3*campus.height),null);
+for(const i of [2,3]){
+  walk.meet(campus.floorLabel(i));
+  assert.equal(at.y,eye+i*campus.height);
+  const packet=project.streams[i],pc=project.nodes.find(n=>n.id===packet.dst);
+  assert(campus.counter(pc)&&walk.sameFloor(pc));
+  const ap=project.nodes.find(n=>n.floor===i+1&&n.type==='Router');
+  const uplink=campus.channel(THREE,new THREE.Vector3(-2.1,1,2.3),new THREE.Vector3(ap.x,i*campus.height+1,ap.z));
+  assert(uplink.getPointAt(.53).y>campus.height-.1);
+  assert.equal(campus.walkHeight(2,3,i*campus.height),null);
+  assert.equal(campus.walkHeight(-7,-2.2,i*campus.height),null);
+  assert.equal(campus.level({x:-3,z:1,floor:i+1}),i*campus.height);
+}
+console.log('Passed the switchback stairs, all four office stories and both upper counters.');
