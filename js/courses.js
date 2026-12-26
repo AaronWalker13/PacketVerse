@@ -116,6 +116,7 @@ const Courses=(()=>{
         if(Number.isInteger(i)&&i>=0&&i<20&&!data.tickets.includes(i))data.tickets.push(i);
       }
     }
+    data.books=Array.isArray(saved?.books)?[...new Set(saved.books)].filter(i=>Number.isInteger(i)&&i>=0&&i<5):[];
     data.coffee=typeof saved?.coffee==='string'?saved.coffee:'';
     data.bonus=Number.isSafeInteger(saved?.bonus)&&saved.bonus>=0?saved.bonus:0;
     
@@ -129,7 +130,7 @@ const Courses=(()=>{
     }
     data.filed=Array.isArray(saved?.filed)?[...new Set(saved.filed)].filter(id=>Object.hasOwn(data.awards,id)):[];
     function score(){
-      const count=Object.keys(data.awards).length,xp=data.bonus+count*150+data.tickets.length*100;
+      const count=Object.keys(data.awards).length,xp=data.books.length*40+data.bonus+count*150+data.tickets.length*100;
       const level=1+Math.floor(xp/250);
       const titles=['Trainee','Technician','Analyst','Specialist','Defender','Campus mentor'];
       return {count,xp,level,rank:titles[Math.min(5,Math.floor((level-1)/2))]};

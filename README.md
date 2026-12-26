@@ -22,11 +22,17 @@ Keep the extracted folders together. Open `index.html` for Studio or `replay.htm
 
 Run `node tests/paths.test.cjs` to check local links, `node tests/engine.test.cjs` to check the simulations, `node tests/walk.test.cjs` to test the campus round trip, `node tests/conversations.test.cjs` to check character profiles and interactions and `node tests/service.test.cjs` to check help desk repairs. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the project root to rebuild `PacketVerse.zip`.
 
+## IT bookshelf and experience
+
+In Immersive mode, choose **IT bookshelf** in the location menu or walk to the west end of IT on the ground floor. Tap a labeled spine or choose **Browse IT books**. Each field guide has a scenario, a practical skill and a question. A correct answer earns 40 XP once per guide.
+
+Choose **My XP** in the device library, **XP** on shift or the level button at a workstation to see rewards and promotion progress. Your browser saves this progress locally. At **Byte Café**, talk to Mo behind the counter or choose **Vibe coder** to meet Jasper. **Fiber hub entrance** takes you to the sliding door on the east side of the data center.
+
 ## Training campus
 
 In [Immersive mode](https://aaronwalker13.github.io/PacketVerse/#walk), open the location menu and choose **Meet people → Campus guide**. Walk up to a character and tap them, use the **Talk** button or press **T**. Pick a reply to continue, or use **See you later** or **Escape** to leave. Ask Robin about lunch to start a short errand in the fiber wing. You can walk there or take a shortcut from the conversation.
 
-The campus has 25 characters with their own stories. They remember introductions and the lunch errand until you reload the page. The conversations work offline. During a career shift, some staff seats are left free for you.
+The campus has 27 characters with their own stories. They remember introductions and the lunch errand until you reload the page. The conversations work offline. During a career shift, some staff seats are left free for you.
 
 ![Professor Vale tells the story of a routing lesson](assets/images/conversation.jpg)
 

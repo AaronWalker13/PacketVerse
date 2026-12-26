@@ -115,8 +115,8 @@ function makeWalkthrough(T,canvas,draw){
             Career.refresh();
           };
         }else{
-        enter.textContent=door===Campus.halls[0]?'E · Learn with the professor':'E · '+door.action;
-        enter.onclick=()=>door===Campus.halls[0]?Academy.open():openOperations('ddos');
+          enter.textContent=door===Campus.halls[0]?'E · Learn with the professor':'E · '+door.action;
+          enter.onclick=()=>door===Campus.halls[0]?Academy.open():openOperations('ddos');
         }
       }
     }
@@ -127,6 +127,9 @@ function makeWalkthrough(T,canvas,draw){
     stop();
     stride=0;
     let [,x,y,z,a,b]=spots[places.selectedIndex];
+    if(canvas.clientWidth<520&&spots[places.selectedIndex][0]==='IT bookshelf'){
+      x=-7.57;a=1.455; b=-.09;
+    }
     floor=y;
     // A custom layout may occupy a preset aisle. Find the nearest free spot.
     if(!allowed(x,z)){
@@ -164,7 +167,10 @@ function makeWalkthrough(T,canvas,draw){
       ['Fiber technician',15.14,0,-3.72,.59,-.17],
       ['Meet the IT team',-7.6,0,.04,0,-.19],
       ['Study group',2,0,-17.53,.94,-.16],
-      ['Byte Café',-17.65,0,-10.18,1.57,-.06]
+      ['Byte Café',-17.65,0,-10.18,1.57,-.06],
+      ['IT bookshelf',-8.67,0,-.82,1.396,-.17],
+      ['Fiber hub entrance',9.25,0,2.47,-1.57,-.04],
+      ['Vibe coder',-16.59,0,-10.03,.02,-.17]
     ]:office?[
       ['Design studio',-5.1,0,4.98,.52,-.2],['IT department',1.89,0,5.02,.31,-.21],
       ['Web server room',5.23,0,4.94,-.26,-.16],
@@ -198,7 +204,7 @@ function makeWalkthrough(T,canvas,draw){
     }
     const groups=[];
     for(const [i,[label]] of spots.entries()){
-      const section=i>=spots.length-p.nodes.length?'Devices':label==='Desk toys'||label==='Byte Café'?'Activities':
+      const section=i>=spots.length-p.nodes.length?'Devices':['Desk toys','Byte Café','IT bookshelf','Fiber hub entrance'].includes(label)?'Activities':
         i>=(campus?11:office?3:Infinity)?'Meet people':'Places';
       if(groups.at(-1)?.label!==section){
         const group=document.createElement('optgroup');
@@ -311,7 +317,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
   shell.userData.cleanup=()=>{for(const item of resources)item.dispose()};
   function panel(parent,px,y,pz,width,height,paint){
     const sheet=document.createElement('canvas');
-    sheet.width=level>1?1024:512;sheet.height=Math.round(sheet.width*height/width);
+    sheet.width=width<.5?256:level>1?1024:512;sheet.height=Math.round(sheet.width*height/width);
     const ctx=sheet.getContext('2d');
     paint(ctx,sheet.width,sheet.height);
     const map=own(new T.CanvasTexture(sheet));map.colorSpace=T.SRGBColorSpace;
@@ -450,10 +456,16 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     u(steel,(s.right-.05)/2,.43,s.front,-.05-s.right,.86,.14);
     u(steel,(s.right-.05)/2,H+.43,s.front,-.05-s.right,.86,.14);
     // A full-width sliding leaf retracts behind the adjacent fixed pane.
-    const doors=[],width=c.hi-c.lo,center=(c.hi+c.lo)/2;
-    for(const x of [c.office,c.server]){
+    const doors=[];
+    for(const x of [c.office,c.server,Campus.hub.x]){
+      const hub=x===Campus.hub.x,{lo,hi}=hub?Campus.hub:c;
+      const width=hi-lo,center=(hi+lo)/2;
+      if(hub){
+        for(const [from,to] of [[.26,lo],[hi,4.31]])u(0x304959,x,2.66,(from+to)/2,.16,5.32,to-from);
+        u(0x263d52,x,4.37,center,.18,1.94,width);
+      }
       const office=x===c.office,color=office?mint:cyan;
-      for(const z of [c.lo,c.hi]){
+      for(const z of [lo,hi]){
         u(ink,x,2.48,z,.22,4.96,.124);
         u(color,x,1.45,z,.24,2.78,.044,true);
       }
@@ -461,7 +473,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       u(silver,x,.045,center,.35,.054,width);
       u(color,x,2.84,center,.28,.044,width-.12,true);
       for(const side of [-1,1]){
-        const label=office?(side<0?'EXIT  •  DC':'01   IT'):(side<0?'DATA CENTER':'EXIT  •  IT');
+        const label=hub?(side<0?'FIBER HUB':'DATA CENTER'):office?(side<0?'EXIT  •  DC':'01   IT'):(side<0?'DATA CENTER':'EXIT  •  IT');
         sign(x+side*.17,3.13,center,side*Math.PI/2,width,label,office?green:blue);
       }
       const door=kits.kit(),d=door.box;
@@ -471,10 +483,10 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       for(const y of [1.02,1.17])d(color,0,y,0,.05,.04,width,true);
       for(let i=-3;i<=3;i++)d(silver,0,1.38,i*.23,.052,.055,.13);
       const leaf=door.finish();group.add(leaf);
-      leaf.position.set(x+.082,0,center);doors.push({leaf,x});
+      leaf.position.set(x+.082,0,center);doors.push({leaf,x,width,center});
     }
     shell.userData.slideDoors=pos=>{
-      for(const {leaf,x} of doors){
+      for(const {leaf,x,width,center} of doors){
         const distance=Math.hypot(pos.x-x,Math.max(0,Math.abs(pos.z-center)-width/2));
         const t=T.MathUtils.clamp((2.1-distance)/1.57,0,1);
         leaf.position.z=center-width*t*t*(3-2*t);
@@ -524,7 +536,6 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     u(ink,8.25,.33,4.33,7.98,.59,.12);
     u(steel,8.25,3.82,4.33,7.98,.09,.12);
     u(ink,12.14,3.82,2.3,.12,.1,4.14);
-    sign(12.05,3.5,2.24,-Math.PI/2,2.7,'FIBER HUB  →',blue);
   }
   function dashboard(px,y,pz,width){
     panel(wall,px,y,pz,width,width*.43,(ctx,w,h)=>{
@@ -605,6 +616,23 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
   }
   if(campus){
     campusPassage();
+    if(!previewOnly){
+      shell.userData.spines=Reading.books.map(([label,title,color],i)=>{
+        const z=-.125-i*.426;
+        const book=panel(interior.group,-10.728,1.668,z,.403,.502,(ctx,w,h)=>{
+          ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
+          ctx.fillStyle='#f7d38b';ctx.textAlign='center';
+          for(const y of [.055,.906])ctx.fillRect(w*.065,h*y,w*.87,h*.019);
+          ctx.font='600 '+h*.14+'px Georgia';ctx.fillText(i===5?'✦':'0'+(i+1),w*.5,h*.298);
+          ctx.fillStyle='#fff7e8';ctx.font='bold '+h*.165+'px Georgia';
+          ctx.fillText(label,w*.5,h*.574,w*.88);
+          ctx.fillStyle='#f7d38b';ctx.font='bold '+h*.084+'px system-ui';
+          ctx.fillText(i===5?'P R I V A T E':'FIELD GUIDE',w*.5,h*.787);
+        });
+        book.rotation.y=Math.PI/2;book.userData.book=i;
+        return book;
+      });
+    }
     if(!previewOnly){
       const view=kits.kit();
       buildCampusSquare({u:view.box,group:view.group,panel,cutaway:true});

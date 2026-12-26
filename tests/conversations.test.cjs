@@ -16,7 +16,7 @@ const room=new T.Group();
 room.scale.set(span,1,span);
 people.populate(room,project,false);
 const actors=room.children.filter(a=>a.userData.profile);
-assert.equal(actors.length,25);
+assert.equal(actors.length,27);
 assert.equal(actors.length,CampusTalk.count);
 for(const key of ['name','story','hello','ask']){
   assert.equal(new Set(actors.map(a=>a.userData.profile[key])).size,actors.length);
@@ -56,6 +56,8 @@ assert(!actors.find(a=>a.name==='Ben Ortiz').visible);
 for(const [x,z] of [[.53,-7.96],[13.74,-5.8],[3.28,-22.29],[-8.63,-6.65]]){
   assert.equal(campus.walkHeight(x,z,0),null);
 }
+assert.equal(face(-17.65,1.86,-10.18,-20.58,1.6,-10.68).name,'Mo Silva');
+assert.equal(face(-16.59,1.86,-10.03,-16.65,1.5,-12.91).name,'Jasper Reed');
 people.populate(null,{environment:'Grid'},false);
 assert.equal(face(2,1.86,-20.95,3.28,1.55,-22.29),null);
-console.log('Passed 25 profiles, detailed models, floor and distance filtering, picking and grid reset.');
+console.log('Passed 27 profiles, detailed models, floor and distance filtering, picking and grid reset.');

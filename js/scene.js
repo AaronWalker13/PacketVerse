@@ -265,7 +265,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(touring)tour();
     drag=preview=follow=null;top=false;
     if(inside)interior(null);
-    stopPreview();walk.exit();
+    stopPreview();walk.exit();$('browseBooks').hidden=true;
     conversations?.aim(null);
     toys.hide();
     display=next;root.dataset.mode=display;
@@ -451,6 +451,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       shell?.userData.slideDoors?.(walk.camera.position);
       for(const m of models.values())m.body.rotation.y=0;
       walk.aim(w,h);
+      const eye=walk.camera.position;
+      $('browseBooks').hidden=!shell?.userData.spines||eye.y>3||eye.x> -7.45||eye.z>1.25||
+        Math.sin(walk.camera.rotation.y)<.28;
       toys.aim(walk.camera,models);
       shift?.nearby(walk.camera);
       observer.copy(walk.camera);
@@ -804,6 +807,10 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(display==='Immersive'){
       if(walk.up(e)&&!cancel){
         ray.setFromCamera({x:e.offsetX*2/w-1,y:1-e.offsetY*2/h},camera);
+        if(!$('browseBooks').hidden){
+          const hit=ray.intersectObjects(shell.userData.spines,false)[0];
+          if(hit){walk.stop();return Reading.read(hit.object.userData.book)}
+        }
         const actor=people.pick(ray);
         if(actor)return conversations.open(actor);
         toys.tap(e,camera);

@@ -47,6 +47,7 @@
     <button id="wire" data-icon="wire">Network cable</button>
     <div class="bottom">
       <button id="careerButton" data-icon="mail">Career mode</button>
+      <button id="experience" data-icon="chart">My XP</button>
       <button id="academyButton" data-icon="cap">Security academy</button>
       <button id="learn" data-icon="book">Learn networking</button>
       <button id="securityButton" data-icon="shield">Security lab</button>
@@ -104,6 +105,7 @@
       </div>
       <div id="walkHint">Drag to look · WASD to walk · Esc to exit</div>
       <button id="campusEnter" class="primary" hidden></button>
+      <button id="browseBooks" hidden>Browse IT books</button>
       <button id="talk" hidden></button>
       <div id="deskToys" role="group" aria-label="Desk objects" hidden>
         <button id="typeKeys">Tap keys</button>
@@ -121,6 +123,7 @@
       <div id="shiftBar">
         <b>IT Operations</b><span id="shiftGoal"></span>
         <button id="goJob" hidden></button>
+        <button id="shiftXP">XP</button>
         <button id="goAcademy" data-icon="cap">Academy</button>
         <button id="goIT" data-icon="mail">IT desk</button>
         <button id="endShift" data-icon="close">Leave shift</button>
@@ -212,7 +215,7 @@
 </dialog>
 <dialog id="desktop" aria-labelledby="stationName">
   <div class="pcTop">
-    <div id="stationName"></div><span id="shiftScore"></span>
+    <div id="stationName"></div><button id="shiftScore" title="View XP and promotions"></button>
     <button id="stand" data-icon="close">Stand up</button>
   </div>
   <div class="pcBody">
@@ -396,6 +399,17 @@
 <script src="js/desk-play.js"></script>
 <script src="js/conversations.js"></script>
 <script src="js/people.js"></script>
+<dialog id="reader" aria-labelledby="cover">
+  <button id="closeReader" aria-label="Close book">×</button>
+  <div id="cover"></div>
+  <article id="pageText" aria-live="polite"></article>
+  <div id="bookActions"></div>
+</dialog>
+<dialog id="xpMenu" aria-label="Experience and promotions">
+  <button id="closeXP" aria-label="Close XP menu">×</button>
+  <section id="xpContent"></section>
+</dialog>
+<script src="js/reading.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/incidents.js"></script>

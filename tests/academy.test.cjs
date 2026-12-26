@@ -75,3 +75,9 @@ assert.equal(student.promotion().points,4250+15*75);
 assert.equal(student.promotion().available.length,0);
 assert.equal(student.promotion().title,'Campus director');
 console.log('Passed coffee, certificate filing, promotion and expanded XP checks.');
+
+const reader=courses.student({books:[0,0,1,2,3,4,5,9,-1,'0']});
+assert.deepEqual(reader.data.books,[0,1,2,3,4]);
+assert.equal(reader.score().xp,200);
+assert.equal(reader.promotion().points,200);
+console.log('Passed unique reading rewards and notebook exclusion.');

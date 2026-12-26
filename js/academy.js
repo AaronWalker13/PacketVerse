@@ -302,5 +302,10 @@ const Academy=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
   function file(){player.file();save()}
   function coffee(){if(!player.coffee())return false;save();return true}
-  return {open,credit,score,promotion:player.promotion,file,coffee};
+  function stats(){return {...player.score(),repairs:data.tickets.length,bonus:data.bonus,books:data.books.slice()}}
+  function readBook(i){
+    if(!Number.isInteger(i)||i<0||i>=5||data.books.includes(i))return false;
+    data.books.push(i);save();return true;
+  }
+  return {open,credit,score,promotion:player.promotion,file,coffee,stats,readBook};
 })();

@@ -138,3 +138,36 @@ body.onShift{display:block;min-height:0}
 #desktop .orientation b{letter-spacing:.07em;font-size:12px}
 #desktop.guided .pcTop{background:#153845}
 body:has(#desktop.guided[open]) :is(#usePC,#deskToys,#shiftBar,#walkPad,#walkPlaces,#walkHint){visibility:hidden}
+
+#browseBooks{position:absolute;left:50%;transform:translateX(-50%);bottom:130px;z-index:5;background:#241e1a;color:#ffe3ab;border-color:#bd8f54;white-space:nowrap}
+#reader,#xpMenu{padding:0;max-height:90dvh;overflow:auto;box-shadow:0 24px 90px #0009}
+#reader{width:min(800px,94vw);color:#292524;background:#fff8e9}
+#reader[open]{display:grid;grid-template-columns:33% 1fr;grid-template-rows:1fr auto}
+#closeReader,#closeXP{position:absolute;right:10px;top:10px;font-size:22px;z-index:1}
+#cover{grid-row:span 2;display:flex;flex-direction:column;justify-content:space-between;padding:36px 25px;color:#ffe6b7;background-image:linear-gradient(90deg,#0005,transparent 5%,#0003 6%,transparent 8%,transparent 97%,#0004);outline:1px solid #ffde9959;outline-offset:-12px}
+#cover h2{font:600 32px/1.16 Georgia;color:inherit;border-block:1px solid #f1ce8c77;padding-block:24px}
+#pageText{padding:38px 36px 16px;min-height:322px}
+#pageText h3{font:700 24px Georgia;color:#31271c;margin:18px 0}
+#pageText p{font:18px/1.52 Georgia;color:#382e23;margin:12px 0}
+#pageText button{display:block;width:100%;text-align:left;padding:12px;margin:8px 0;background:#f5eacf;color:#312719;border-color:#d4c7aa}
+#pageText button:hover{background:#e6dbbb}
+#bookActions{display:flex;padding:12px 28px 24px;gap:7px;flex-wrap:wrap}
+#bookActions button:first-child{margin-right:auto}
+#xpMenu{width:min(460px,94vw);padding:32px}
+#xpContent h2{font-size:35px;margin:8px 0}
+#xpContent h3{color:var(--mint);margin:22px 0 8px}
+#xpContent div{display:flex;justify-content:space-between;border-bottom:1px solid #365168;padding:11px 0}
+#xpContent p{color:#bdd4e4;margin:6px 0 16px;line-height:1.4}
+#xpContent progress{width:100%;accent-color:var(--mint)}
+@media(max-width:700px){
+ #reader[open]{display:block}
+ #cover{padding:22px 52px 22px 25px}
+ #cover h2{font-size:21px;border:none;margin:5px 0;padding:0}
+ #pageText{padding:18px 22px;min-height:0}
+ #bookActions{padding:0 14px 18px}
+ #browseBooks{bottom:212px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #reader[open] #cover{transform-origin:right;animation:bookOpen .3s ease-out}
+ @keyframes bookOpen{from{transform:perspective(800px) rotateY(-70deg)}}
+}

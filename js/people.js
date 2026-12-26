@@ -32,7 +32,7 @@ function makePeople(T,block){
   function person(index,detail){
     const kit=batch();
     let {box,ball,soft,limb}=kit;
-    const prof=index===22,standing=index>=22;
+    const prof=index===22,standing=index>=22&&index!==26;
     const skin=[0x99532f,0xe39c64,0x874a2c,0xe0a273,0xeab181,0xb87249][index%6];
     const hair=prof?0xd0d1ce:[0x261c21,0x6a3924,0x191721,0x562e23,0x281921][index%5];
     const cloth=prof?0x185767:index===24?0xe78828:[0x127683,0xb25429,0x65558a,0x426a9e,0xa64262,0x28705c,0x355379][index%7];
@@ -74,7 +74,7 @@ function makePeople(T,block){
         else limb(ink,[side*.265,1.15,.245],[side*.23,1.12,.265],.097);
       }
     }
-    if(index>=23){
+    if(index===23||index===24){
       // The guide carries a map tablet. The technician has a handheld fiber meter.
       const meter=index===24;
       box(meter?0xf5b72d:ink,0,1.094,.325,.39,.276,.074);
@@ -95,7 +95,7 @@ function makePeople(T,block){
     for(const s of [-1,1]){
       limb(white,[s*.106,shoulder+.037,.109],[s*.024,shoulder-.095,.219],.036);
       limb(ink,[s*.152,shoulder+.026,.094],[0,shoulder-.28,.224],.012);
-      if(index>=23)box(trim,s*.204,shoulder-.256,.163,.05,.494,.018);
+      if(index>=23&&index!==26)box(trim,s*.204,shoulder-.256,.163,.05,.494,.018);
     }
     box(prof?trim:ink,0,shoulder-.154,.222,.046,.31,.014);
     box(ink,0,shoulder-.345,.228,.168,.114,.016);
@@ -137,6 +137,21 @@ function makePeople(T,block){
       }
     }
     if(glasses)box(ink,0,head+.023,.251,.051,.013,.01);
+    if(index===25){
+      soft(0x10544c,0,head+.21,-.02,.252,.135,.26);
+      ball(0x237765,0,head+.147,.155,.253,.03,.219);
+      box(white,0,head+.21,.229,.109,.046,.012);
+    }
+    if(index===26){
+      soft(0xb94c24,0,head+.234,-.06,.265,.205,.258);
+      soft(0xe27b33,0,head+.151,0,.261,.086,.266);
+      box(white,.126,head+.158,.233,.057,.063,.014);
+      for(const s of [-1,1]){
+        ball(hair,s*.054,head-.084,.232,.063,.018,.022);
+        ball(hair,s*.124,head-.166,.145,.071,.108,.048);
+      }
+      soft(hair,0,head-.225,.139,.146,.086,.071);
+    }
     if(index===24){
       soft(0xffae1e,0,head+.202,-.011,.286,.171,.286);
       ball(0xffc036,0,head+.121,.051,.31,.035,.328);
@@ -188,6 +203,8 @@ function makePeople(T,block){
       }
       seat(22,3.28,.067,-22.29,-.5);
       seat(23,.53,.066,-7.96,.46);
+      seat(25,-20.58,.07,-10.68,1.38);
+      seat(26,-16.65,.07,-12.91,0);
       seat(24,13.74,.041,-5.8,.47);
     }else{
       const back=-Math.max(6,...project.nodes.map(n=>Math.abs(n.z)+2));
@@ -212,7 +229,7 @@ function makePeople(T,block){
       const {x,y,z}=actor.position,info=actor.userData,id=info.profile.id;
       const distance=Math.hypot(x-position.x,z-position.z);
       const level=Math.abs(position.y-1.86-y)<.2;
-      const same=level&&(id===23?position.z< -5&&position.z> -13.7:
+      const same=level&&(id>=25?position.x< -15.3&&position.z> -13.4&&position.z< -7.2:id===23?position.z< -5&&position.z> -13.7:
         info.zone===zone&&(id!==24||position.x>12)&&(!campus||id>=6||position.x< -4));
       const projected=v(x*scale,y+1.45,z*scale).project(observer);
       const onscreen=projected.z<1&&projected.z> -1&&Math.abs(projected.x)<1.32&&Math.abs(projected.y)<1.6;
@@ -257,7 +274,7 @@ function makePeople(T,block){
   function portrait(renderer,actor,canvas){
     const model=detailed(actor),size=renderer.getSize(new T.Vector2());
     const side=Math.floor(Math.min(size.x/2,size.y,512));
-    const y=actor.userData.profile.id>=22?1.76:1.45;
+    const y=[22,23,24,25].includes(actor.userData.profile.id)?1.76:1.45;
     lens.position.set(0,y,3);
     const pivot=model.userData.pivot,angle=pivot.rotation.y;
     pivot.rotation.y=-.12;

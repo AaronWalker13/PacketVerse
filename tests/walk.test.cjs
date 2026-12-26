@@ -105,3 +105,13 @@ assert.equal(campus.walkHeight(-15,-8,0),null);
 places.selectedIndex=16;walk.jump();
 assert(at.x< -17.3&&at.z< -7.6);
 console.log('Passed west cafe entrance, counter collision and quick travel.');
+
+for(const x of [campus.hub.x-.1,campus.hub.x+.1]){
+  assert.equal(campus.walkHeight(x,.8,0),null);
+  assert.equal(campus.walkHeight(x,3.9,0),null);
+  assert.equal(campus.walkHeight(x,2.4,0),0);
+}
+places.selectedIndex=18;walk.jump();
+press('w',30);assert(at.x>12.56);
+press('s',30);assert(at.x<11.85);
+console.log('Passed both directions through the fiber doorway.');

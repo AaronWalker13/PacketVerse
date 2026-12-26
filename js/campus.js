@@ -6,6 +6,7 @@ const Campus=(()=>{
   // The gallery is outside the front cutaway. Its two landings are the only
   // places where a walker can pass between the overlapping office floors.
   const stairs={top:-10.1,bottom:-3.6,left:-11.85,right:-1.68,front:4.34,back:6.65};
+  const hub={x:12.15,lo:1,hi:3.83};
   const crossing={office:-.08,server:4.31,lo:2.19,hi:4.16};
   // Saved project coordinates stay in plan units. Immersive rooms have longer
   // spans between desks while the desks and devices retain their actual size.
@@ -43,7 +44,7 @@ const Campus=(()=>{
       (x-3.28)**2+(z+22.29)**2<.19||(x-13.74)**2+(z+5.8)**2<.19))return null;
     if(x>11.85&&floor===0){
       if(x>17.72||z>3.99||z< -10.1)return null;
-      if(x<12.56&&(z<1.24||z>3.59))return null;
+      if(x<12.56&&(z<hub.lo+.24||z>hub.hi-.24))return null;
       return 0;
     }
     if(z>s.front-.33){
@@ -163,7 +164,7 @@ const Campus=(()=>{
       r(wood,-11.31,floor+1.04,-1.19,.91,2.1,2.82);
       for(let j=0;j<3;j++){
         r(ink,-10.83,floor+.36+j*.65,-1.19,.07,.52,2.63);
-        for(let k=0;k<12;k++)r([0x528098,0xd1915e,0xa9c9ca,0x354e74][(j+k)%4],-10.77,floor+.33+j*.65,-2.36+k*.21,.065,.32+.05*(k%3),.155);
+        if(high||j!==2)for(let k=0;k<12;k++)r([0x528098,0xd1915e,0xa9c9ca,0x354e74][(j+k)%4],-10.77,floor+.33+j*.65,-2.36+k*.21,.065,.32+.05*(k%3),.155);
       }
       plant(-11.06,floor,2.08);
       // Frames leave a passage in the partition to the networking closet.
@@ -215,7 +216,7 @@ const Campus=(()=>{
     for(let i=0;i<3;i++)r([mint,warm,cyan][i],8.25,4.13+i*.13,-1.8,7.87,.056,.076,true);
     for(const x of [4.31,12.15]){
       r(0x324e61,x,2.63,-2,.24,5.31,4.52);
-      const end=x===crossing.server?crossing.lo:4.39;
+      const end=x===crossing.server?crossing.lo:hub.lo;
       b(steel,x,.43,(end+.15)/2,.17,.84,end-.15);
       b(cyan,x,.88,(end+.15)/2,.14,.055,end-.15,true);
     }
@@ -279,5 +280,5 @@ const Campus=(()=>{
     points.push(b);
     return new T.CatmullRomCurve3(points,false,'catmullrom',.27);
   }
-  return {building,level,areas,zone,channel,height,stairs,crossing,walkHeight,halls,scale};
+  return {building,level,areas,zone,channel,height,stairs,crossing,hub,walkHeight,halls,scale};
 })();

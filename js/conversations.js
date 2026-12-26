@@ -25,7 +25,9 @@ const CampusTalk=(()=>{
     ['Remy Bell','Shift supervisor','Every Friday we swap recipes at lunch.','Got a favorite?','Tomato soup with a grilled cheese sandwich cut into tiny squares.','Croutons?','Better. Each one has its own cheese filling.'],
     ['Professor Vale','Network defense instructor','You made it! There’s always room for one more question before class.','Why did you start teaching?','My first teacher explained routing with a paper map and a bag of marbles. I still have the map.','And the marbles?','Somewhere under the floorboards of the old lecture hall, I suspect.'],
     ['Robin Hayes','Campus guide','Hey, welcome to the square. I’m Robin. Are you taking the scenic route?','What’s worth a detour?','The top landing at twilight. You get the whole street to yourself.','Is that your favorite spot?','Second favorite. From here I get to see people coming back with their first certificate.'],
-    ['Ada Rivers','Fiber technician','I’m checking the labels before my lunch break.','What’s for lunch?','A sandwich so tall I had to carry it in a spare parts box.','What’s in it?','Everything except the spare parts.']
+    ['Ada Rivers','Fiber technician','I’m checking the labels before my lunch break.','What’s for lunch?','A sandwich so tall I had to carry it in a spare parts box.','What’s in it?','Everything except the spare parts.'],
+    ['Mo Silva','Byte Café barista','Welcome in! I’m Mo. The espresso machine is the only device on campus that gets a standing ovation after a reboot.','What’s the house special?','A flat white with a tiny network diagram in the foam.','Can you draw the whole campus?','In a large, yes. In a small you only get the router.'],
+    ['Jasper Reed','Vibe coder · Small-batch software','I’m vibe coding an app that finds quiet places to vibe code. I’ve been in this café for six months.','How’s the app coming along?','It has a handcrafted loading spinner and no search function. I asked for more organic results and it ordered twelve pounds of kale.','Are you going to fix it?','After my oat cortado. I only ship on vinyl, and the pressing plant has a three-week backlog.']
   ];
   const advice=[
     ['Where should I start a shift?','Open Career mode and read a ticket at the IT desk. Ask yourself what still works before trying a repair.'],
@@ -34,7 +36,9 @@ const CampusTalk=(()=>{
     ['How do you work a case?','I pause at the first sign of trouble and write down what changed. Then I compare that moment with the response replay.'],
     ['How do certificates work?','Read the three chapters and answer both questions. Your first pass earns 150 XP. You can print a copy from your profile.'],
     ['Can you point me around campus?','Follow the mint lights to the academy. The amber trail leads west to Operations. The location menu can take you straight there, too.'],
-    ['Where do these fibers go?','From the distribution wing, one line heads to the academy and one to Operations. The switches feed the Wi-Fi routers inside.']
+    ['Where do these fibers go?','From the distribution wing, one line heads to the academy and one to Operations. The switches feed the Wi-Fi routers inside.'],
+    ['Can I get a coffee?','Use Get coffee at the counter. Your first cup each day earns 25 XP. I keep the rest of the pot for moral support.'],
+    ['What’s on your laptop?','A mechanical keyboard soundboard. My actual keyboard is silent. I like to choose the wood grain of each click.']
   ];
   function profile(id){
     const [name,role,hello,ask,answer,follow,story]=residents[id];
@@ -85,6 +89,9 @@ function makeConversations(canvas,portrait,travel){
       if(p.id===23&&lunch==='return')reply('Ada says to leave the ladder.',()=>{
         lunch='done';
         show('Oh, good. I was halfway through filling out an equipment request for a sandwich. Come join us on the bench!','done');
+      });
+      if(p.id===1&&Reading.finished&&next==='start')reply('What would you have done instead, Ben?',()=>{
+        show('Violins. I would have made violins. Wait. That wasn’t one of my lines. Can you stay a minute? I want to try saying it again.','done');
       });
       if(p.id===22)reply('Start a lesson',()=>{close();Academy.open()});
       if(p.id>=16&&p.id<22)reply('Show me a case',()=>{close();openOperations('ddos')});
