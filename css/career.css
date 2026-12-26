@@ -1,4 +1,4 @@
-#careerButton svg,#startCareer{color:var(--mint)}
+#careerButton svg{color:var(--mint)}
 body.onShift{display:block;min-height:0}
 .onShift main{height:100%}
 .onShift :is(header,footer,aside,#sceneTools,#bar,#camera,#buildStart,#socBadge,#hint,#leaveWalk,#journey,.legend,#counts){display:none!important}
@@ -122,3 +122,19 @@ body.onShift{display:block;min-height:0}
  #desktop[open]{animation:bootDesk .22s cubic-bezier(.2,.8,.2,1)}
  @keyframes bootDesk{from{transform:translateY(12px);opacity:.4}to{transform:none;opacity:1}}
 }
+
+#desktop.guided{width:min(470px,94vw);height:fit-content;min-height:0;max-height:92dvh;margin:auto 5vw auto auto;grid-template-rows:auto auto auto;border:1px solid #4a6877;border-radius:14px;overflow:auto}
+#desktop.guided::backdrop{background:#04112155}
+#desktop.guided .pcBody{display:block;overflow:visible}
+#desktop.guided :is(#pcApps,#pcTravel,#stand,#shiftScore,#pcStatus){display:none}
+#desktop .orientation{padding:26px;display:grid;gap:14px}
+#desktop .orientation :is(p,h2){margin:0;line-height:1.5}
+#desktop .orientation button{min-height:44px}
+#desktop progress{width:100%;height:8px;accent-color:#62edcc}
+@media(max-width:600px){#desktop.guided{margin:auto}}
+
+#desktop.guided .pcBottom{justify-content:flex-end;padding:7px 16px}
+#desktop .orientation button{margin:0}
+#desktop .orientation b{letter-spacing:.07em;font-size:12px}
+#desktop.guided .pcTop{background:#153845}
+body:has(#desktop.guided[open]) :is(#usePC,#deskToys,#shiftBar,#walkPad,#walkPlaces,#walkHint){visibility:hidden}

@@ -99,6 +99,7 @@
     </section>
     <div id="walk" hidden>
       <div id="walkPlaces"><select id="places" aria-label="Walkthrough location"></select>
+        <button id="pulses" aria-pressed="false">Preview packets</button>
         <button id="leaveWalk" data-icon="close" title="Return to Simulation">Exit</button>
       </div>
       <div id="walkHint">Drag to look · WASD to walk · Esc to exit</div>
@@ -324,13 +325,13 @@
       <div class="welcomeText">
         <div id="opening">
           <h1 id="welcomeTitle">Understanding <span>Network Engineering</span></h1>
-          <p>Follow a packet from an upstairs computer to a web server across the street. Then build your own network and see what happens when a cable fails.</p>
+          <p>You’re hired! Join the PacketVerse campus IT team. We’ll guide you through your first repair, one step at a time.</p>
           <div class="welcomeActions">
-            <button class="primary" id="begin" data-icon="book">Learn packet tracing</button>
+            <button class="primary" id="startCareer" data-icon="mail">Start your IT career</button>
             <button id="enter">Open simulator</button>
           </div>
           <details id="morePaths"><summary>More ways to explore</summary><div id="quickStart">
-            <button id="startCareer" data-icon="mail">Career mode</button>
+            <button id="begin" data-icon="book">Learn packet tracing</button>
             <button id="startCampus" data-icon="cap">Training campus</button>
             <button id="startSandbox" data-icon="plus">Sandbox</button>
             <button id="startSecurity" data-icon="shield">Security lab</button>

@@ -15,6 +15,11 @@ const Campus=(()=>{
     {name:'Operations center',x:-10,half:4.5,action:'Open operations'}
   ];
   function district(x,z){
+    if(x< -14&&x> -20.7&&z> -12.95&&z< -7.65){
+      if(x> -15.3)return Math.abs(z+10)<1.14;
+      if(x< -19.03||z< -11.58&&x< -16)return false;
+      return true;
+    }
     if(z> -5.1)return x>1.12&&x<3.02;
     if(z> -13.68){
       if(x< -14||x>7.52)return false;

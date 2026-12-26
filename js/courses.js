@@ -113,9 +113,12 @@ const Courses=(()=>{
     if(typeof saved?.name==='string'&&saved.name.trim())data.name=saved.name.trim().slice(0,40);
     function credit(tickets){
       if(Array.isArray(tickets))for(const i of tickets){
-        if(Number.isInteger(i)&&i>=0&&i<5&&!data.tickets.includes(i))data.tickets.push(i);
+        if(Number.isInteger(i)&&i>=0&&i<20&&!data.tickets.includes(i))data.tickets.push(i);
       }
     }
+    data.coffee=typeof saved?.coffee==='string'?saved.coffee:'';
+    data.bonus=Number.isSafeInteger(saved?.bonus)&&saved.bonus>=0?saved.bonus:0;
+    
     credit(saved?.tickets);credit(prior);
     for(const id of Object.keys(topics)){
       data.read[id]=(Number(saved?.read?.[id])||0)&7;
@@ -124,8 +127,9 @@ const Courses=(()=>{
         data.awards[id]=date;data.read[id]=7;
       }
     }
+    data.filed=Array.isArray(saved?.filed)?[...new Set(saved.filed)].filter(id=>Object.hasOwn(data.awards,id)):[];
     function score(){
-      const count=Object.keys(data.awards).length,xp=count*150+data.tickets.length*100;
+      const count=Object.keys(data.awards).length,xp=data.bonus+count*150+data.tickets.length*100;
       const level=1+Math.floor(xp/250);
       const titles=['Trainee','Technician','Analyst','Specialist','Defender','Campus mentor'];
       return {count,xp,level,rank:titles[Math.min(5,Math.floor((level-1)/2))]};
@@ -136,7 +140,22 @@ const Courses=(()=>{
       data.awards[id]??=localDay();
       return true;
     }
-    return {data,credit,score,grade};
+    function promotion(){
+      const points=score().xp+data.filed.length*75;
+      const grades=[[0,'IT trainee'],[100,'Support technician'],[300,'IT specialist'],[600,'Network technician'],[1000,'Network engineer'],[1700,'IT lead'],[2500,'Campus director']];
+      const [min,title]=grades.findLast(([n])=>n<=points);
+      const next=grades.find(([n])=>n>points);
+      return {points,title,min,next,available:Object.keys(data.awards).filter(id=>!data.filed.includes(id))};
+    }
+    function file(){
+      data.filed.push(...promotion().available);
+    }
+    function coffee(){
+      const day=localDay();
+      if(data.coffee===day)return false;
+      data.coffee=day;data.bonus+=25;return true;
+    }
+    return {data,credit,score,grade,promotion,file,coffee};
   }
   return {topics,lesson,student,localDay};
 })();

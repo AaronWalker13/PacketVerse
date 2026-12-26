@@ -1,7 +1,7 @@
 // Stylized figures are batched by geometry, with moving limbs in their own frame.
 function makePeople(T,block){
-  const round=new T.IcosahedronGeometry(1,1),tube=new T.CylinderGeometry(.85,1,1,10);
-  const smooth=new T.SphereGeometry(1,16,12);
+  const round=new T.IcosahedronGeometry(1,1),tube=new T.CylinderGeometry(.85,1,1,14);
+  const smooth=new T.SphereGeometry(1,22,15);
   const fabric=new T.MeshStandardMaterial({metalness:0,roughness:.84});
   const v=(...xyz)=>new T.Vector3(...xyz),up=v(0,1,0);
   const ink=0x142438,shoes=0x152033,white=0xf2f3e8,teal=0x33bcaa;

@@ -16,7 +16,7 @@ assert.equal(certificate.fromHash('#course=ddos&day=2026-02-30'),null);
 assert.equal(certificate.fromHash('#course=constructor'),null);
 const ids=Object.values(library.groups).flat();
 assert.deepEqual(Object.keys(courses.topics).sort(),ids.slice().sort());
-let student=courses.student(null,[0,1,1,8]);
+let student=courses.student(null,[0,1,1,28]);
 assert.equal(student.score().xp,200);
 for(const id of ids){
   const course=courses.lesson(library,id);
@@ -57,3 +57,21 @@ for(const id of ids){
 student.credit([0,1,2,3,4]);
 assert.deepEqual(student.score(),{level:12,xp:2750,count:15,rank:'Campus mentor'});
 console.log('Passed 15 courses, 45 animation traces, assessment gating, saved levels and unique XP.');
+
+const trainee=courses.student();
+assert.equal(trainee.promotion().title,'IT trainee');
+trainee.credit([1,1]);
+assert.equal(trainee.promotion().title,'Support technician');
+assert(trainee.coffee());
+assert.equal(trainee.score().xp,125);
+assert(!courses.student(trainee.data).coffee());
+student.credit(Array.from({length:20},(_,i)=>i));
+assert.equal(student.score().xp,4250);
+assert.equal(student.score().level,18);
+student.file();
+student=courses.student(JSON.parse(JSON.stringify(student.data)));
+student.file();
+assert.equal(student.promotion().points,4250+15*75);
+assert.equal(student.promotion().available.length,0);
+assert.equal(student.promotion().title,'Campus director');
+console.log('Passed coffee, certificate filing, promotion and expanded XP checks.');

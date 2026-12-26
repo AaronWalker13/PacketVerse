@@ -5,12 +5,73 @@ const Career=(()=>{
   const it=6,core=4;
   const current=()=>desk.state.active;
   const job=()=>desk.tickets[current()];
-  const target=()=>current()===4?core:job()?.host;
+  const target=()=>job()?.fault==='fiber'?core:job()?.host;
   const done=i=>desk.state.closed.includes(i);
   const status=i=>done(i)?'Resolved':current()===i?'In progress':'Open';
   const ticketNo=i=>'#'+(1001+i);
   const readable=id=>desk.node(id).name;
-  const employee=id=>desk.tickets.findIndex(t=>t.host===id);
+  const employee=id=>job()?.host===id?current():queue().find(i=>desk.tickets[i].host===id)??desk.state.closed.findLast(i=>desk.tickets[i].host===id)??desk.tickets.findIndex(t=>t.host===id);
+  function queue(){
+    const points=Academy.promotion().points;
+    return desk.state.order.filter(i=>{
+      if(done(i))return false;
+      if(current()===i)return true;
+      if(!done(1))return i===1;
+      const need=i>=16?600:desk.tickets[i].fault==='fiber'?300:['patch','lease'].includes(desk.tickets[i].fault)?100:200;
+      return points>=need;
+    }).sort((a,b)=>a===current()?-1:b===current()?1:0);
+  }
+  function visible(){return [...queue().slice(0,3),...desk.state.closed.slice().reverse()]}
+  function briefing(step){
+    const first=desk.tickets[1];
+    const stages=[
+      ['Welcome to PacketVerse!','You’re hired as our newest IT trainee. Students here study networking and computer science. Your job is to keep their computers connected.','Meet your team'],
+      ['Ben Ortiz · Systems administrator','Welcome aboard! I’m Ben. We work at the IT desk on floor one. Mail brings you requests, Network lets you fix a connection and Browser tests the result. You can always return here to check your work.','Read the first request'],
+      ['James needs a hand',first.body,'Accept and visit Art PC'],
+      ['Find the missing link','You’re upstairs in Design. The Ethernet cable carries messages between this PC and the network. The dark socket means the link is down.','Connect cable'],
+      ['The link is back','A green light means the cable is connected. Now test whether the computer can actually load the campus website.','Test website'],
+      ['Website loaded','The server across the street replied. Return to IT to run an independent check and close the ticket.','Return and verify'],
+      ['First ticket closed','You restored the connection. Each new repair earns 100 XP. Choose another request from Mail or take a coffee break. Your shift report tracks promotions.','Open inbox']
+    ];
+    const [heading,copy,action]=stages[step];
+    pc.classList.add('guided');
+    main.replaceChildren();
+    const sheet=el('section',main,'','pcSheet orientation');
+    el('b',sheet,'FIRST SHIFT   /   '+(step+1)+' OF 7','good');
+    const meter=el('progress',sheet);meter.max=7;meter.value=step+1;
+    el('h2',sheet,heading);el('p',sheet,copy);
+    if(step===3||step===4){
+      const socket=el('div',sheet,'','pcSocket'+(step===3?' unplugged':''));
+      const jack=el('div',socket,'','pcJack');
+      for(let i=0;i<8;i++)el('i',jack);
+      el('b',socket,step===3?'Ethernet disconnected':'Ethernet connected');
+    }
+    if(step===6)el('strong',sheet,Academy.promotion().title+' · '+Academy.score(),'good');
+    const next=button(sheet,action,()=>{
+      if(step===0&&view.available){$('places').value='14';$('places').onchange()}
+      if(step===1&&view.available)view.visit(it);
+      if(step===2){if(!desk.accept(1))return;selectedMail=1;visit(first.host,true)}
+      if(step===3){desk.repair(first.host,'patch');scene()}
+      if(step===4&&!desk.test(first.host).ok)return render('wire');
+      if(step===5){visit(it,true);if(!desk.resolve())return render('mail');hud()}
+      persist();
+      if(step===6){selectedMail=queue()[0];return render('mail')}
+      briefing(step+1);
+    },'primary','right');
+    if(step<6)button(sheet,'Skip orientation',()=>{desk.state.introduced=true;persist();visit(station,true)});
+    next.focus();
+  }
+  function benefits(parent){
+    const {title,points,next,available}=Academy.promotion();
+    el('h2',parent,title+' · '+points+' promotion points');
+    if(next){
+      const meter=el('progress',parent);meter.max=next[0];meter.value=points;
+      el('p',parent,(next[0]-points)+' more points to become '+next[1]+'.');
+    }
+    el('p',parent,'Each XP counts as one point. File each certificate once for 75 extra points. You keep the certificate. Fiber jobs unlock at 300 points and combined repairs at 600.');
+    if(available.length)button(parent,'File '+available.length+' certificate(s) · +'+available.length*75+' points',()=>{Academy.file();render('report')},'primary');
+    if(view.available)button(parent,'Visit Byte Café',()=>{stand();$('places').value='16';$('places').onchange()});
+  }
   const desktopApps=[['mail','Mail'],['wire','Network'],['terminal','Terminal'],['globe','Browser'],['chart','Monitor'],['folder','Files'],['shield','Security']];
   function el(tag,parent,text='',cls=''){
     const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
@@ -30,16 +91,16 @@ const Career=(()=>{
     let saved;
     try{saved=JSON.parse(localStorage.getItem(key))}catch{local=false}
     desk=makeServiceDesk(Engine,saved);
-    selectedMail=current()??desk.tickets.findIndex((_,i)=>!done(i));
+    selectedMail=current()??queue()[0]??0;
     if(selectedMail<0)selectedMail=0;
   }
   function hud(){
     const count=desk.state.closed.length;
     Academy.credit(desk.state.closed);
-    $('shiftGoal').textContent=(job()?ticketNo(current())+'  ·  '+job().subject:count===5?'Shift complete':count+' / 5 resolved')+' · '+Academy.score();
+    $('shiftGoal').textContent=(job()?ticketNo(current())+'  ·  '+job().subject:count===desk.tickets.length?'Shift complete':count+' / 20 resolved')+' · '+Academy.score();
     $('goJob').hidden=!job();
     if(job())$('goJob').textContent='Visit '+readable(target());
-    $('shiftScore').textContent=count+' / 5 resolved   ·   '+Academy.score();
+    $('shiftScore').textContent=Academy.promotion().title+' · '+Academy.score();
     $('pcStatus').textContent=local?'Shift saved on this device':'Storage unavailable. Keep this page open.';
   }
   function scene(time=0,trace=[]){
@@ -82,10 +143,9 @@ const Career=(()=>{
     if(near)$('usePC').textContent='E  ·  Use '+readable(near);
   }
   function mail(n){
-    const i=employee(n.id);
-    if(n.id===it)return {title:'IT service desk',subtitle:'Inbox   /   '+(5-desk.state.closed.length)+' unresolved',
-      rows:desk.tickets.map((t,j)=>[ticketNo(j)+'   '+t.subject,status(j)])};
-    const t=desk.tickets[i],replies=desk.state.threads[i].filter(m=>!m.staff).length;
+    if(n.id===it)return {title:'IT service desk',subtitle:'Inbox   /   '+(desk.tickets.length-desk.state.closed.length)+' unresolved',
+      rows:visible().slice(0,5).map(j=>[ticketNo(j)+'   '+desk.tickets[j].subject,status(j)])};
+    const i=employee(n.id),t=desk.tickets[i],replies=desk.state.threads[i].filter(m=>!m.staff).length;
     return {title:t.user,subtitle:n.name+'   /   '+n.ip,rows:[
       [t.subject,status(i)],['Mail from IT',replies+' received'],
       ['Ethernet',desk.link(n.id).fail===0?'Offline':'Connected']]};
@@ -120,7 +180,11 @@ const Career=(()=>{
       if(!view.available)return Academy.open();
       $('places').value='7';$('places').onchange();
       $('shiftGoal').textContent='Follow the mint lights to the academy · '+Academy.score();
-    }else open(it);
+    }else{
+      open(it);
+      if(!desk.state.closed.length&&!desk.state.introduced&&(current()===null||current()===1))
+        briefing(current()===null?0:desk.link(7).fail===0?3:4);
+    }
   }
   function leave(){
     if(!active)return;
@@ -148,11 +212,11 @@ const Career=(()=>{
     travel.textContent=id===it&&job()?'Visit '+readable(target()):'Return to IT desk';
     travel.onclick=()=>visit(id===it?target():it,true);
     $('stand').hidden=!view.available;
-    render(id===it?(desk.state.closed.length===5?'report':'mail'):id===core?'wire':'mail');
+    render(id===it?(desk.state.closed.length===desk.tickets.length?'report':'mail'):id===core?'wire':'mail');
     if(!pc.open)pc.showModal();
   }
   function render(next=app){
-    app=next;
+    pc.classList.remove('guided');app=next;
     main.replaceChildren();main.scrollTop=0;
     const apps=$('pcApps');apps.replaceChildren();
     const list=station===core?[['wire','Ports'],['chart','Monitor']]:desktopApps.slice();
@@ -162,7 +226,7 @@ const Career=(()=>{
       const b=button(apps,title,()=>name==='cap'?Academy.open():render(name),'',symbol);
       b.setAttribute('aria-pressed',String(name===app));
       if(name==='mail'&&station===it){
-        const unread=desk.tickets.length-desk.state.seen.length;
+        const unread=visible().filter(i=>!desk.state.seen.includes(i)).length;
         if(unread)el('span',b,unread);
       }
     }
@@ -182,9 +246,10 @@ const Career=(()=>{
   function inbox(){
     const layout=el('div',main,'','mailLayout'),list=el('div',layout,'','mailList');
     const head=el('div',list,'','inboxTitle');
-    el('h2',head,'Inbox');el('span',head,'5 tickets');
+    el('h2',head,'Inbox');el('span',head,desk.state.closed.length+' / 20 closed');
     const picker=el('select',list);picker.setAttribute('aria-label','Select a ticket');
-    for(const [i,t] of desk.tickets.entries()){
+    for(const i of visible()){
+      const t=desk.tickets[i];
       const label=ticketNo(i)+'  '+t.user;
       picker.add(new Option(label+' · '+status(i),i));
       const b=button(list,'',()=>{selectedMail=i;render()},'letter');
@@ -200,7 +265,7 @@ const Career=(()=>{
     picker.onchange=()=>{selectedMail=+picker.value;render()};
     if(!desk.state.seen.includes(selectedMail)){desk.state.seen.push(selectedMail);persist()}
     const badge=$('pcApps').querySelector('button span');
-    if(badge){badge.textContent=5-desk.state.seen.length;if(desk.state.seen.length===5)badge.remove()}
+    if(badge){badge.textContent=visible().filter(i=>!desk.state.seen.includes(i)).length;if(!+badge.textContent)badge.remove()}
     message(el('div',layout,'','mailReader'),selectedMail,false);
   }
   function directory(parent){
@@ -250,7 +315,7 @@ const Career=(()=>{
     }
     const config=desk.settings[station];
     row(parent,'IPv4 address',desk.node(station).ip);
-    if(allowed&&current()===3)button(parent,'Renew DHCP lease',()=>fix('lease'),'primary','restart');
+    if(allowed&&job()?.fault==='lease')button(parent,'Renew DHCP lease',()=>fix('lease'),'primary','restart');
     for(const [k,label] of [['gateway','Default gateway'],['dns','DNS server']]){
       if(!allowed){row(parent,label,config[k]);continue}
       const form=el('form',parent,'','pcRow'),field=el('label',form,label);
@@ -301,21 +366,22 @@ const Career=(()=>{
       if(view.available)button(parent,'Watch packets in 3D',()=>playback(host),'','play');
     }else if(station!==core){
       button(parent,'Network settings',()=>render('wire'),'primary','wire');
-      if(current()===4)button(parent,'Visit core switch',()=>visit(core,true),'','right');
+      if(job()?.fault==='fiber')button(parent,'Visit core switch',()=>visit(core,true),'','right');
     }else button(parent,'Inspect switch ports',()=>render('wire'),'','wire');
   }
   function report(parent){
-    el('h2',parent,desk.state.closed.length===5?'Shift complete':'Shift report');
+    benefits(parent);
+    el('h2',parent,desk.state.closed.length===desk.tickets.length?'Shift complete':'Shift report');
     el('p',parent,desk.state.checks+' verification attempts. Each unique ticket earns 100 XP once. '+Academy.score());
     for(const [i,t] of desk.tickets.entries()){
       const r=row(parent,ticketNo(i)+' · '+t.subject,status(i));
       r.lastChild.className=done(i)?'good':'pending';
     }
-    if(desk.state.closed.length===5){
+    if(desk.state.closed.length===desk.tickets.length){
       el('p',parent,'All five workstations can reach the company website. Your report stays here until you start a new shift.');
       button(parent,'New shift',()=>{
         if(!confirm('Start over and clear the completed shift, notes and replies?'))return;
-        desk=makeServiceDesk(Engine);selectedMail=0;persist();
+        desk=makeServiceDesk(Engine);selectedMail=1;persist();
         if(view.available){view.build(desk.network,shiftView);scene();view.visit(it)}
         render('mail');
       },'primary','restart');
@@ -342,7 +408,7 @@ const Career=(()=>{
       else if(job()){
         el('p',parent,'Finish the active ticket before taking another call.');
         button(parent,'Back to '+ticketNo(current()),()=>{selectedMail=current();render()});
-      }else{
+      }else if(!queue().includes(i)){el('p',parent,'Finish earlier tickets to unlock this assignment.')}else{
         button(parent,'Accept ticket',()=>{
           if(desk.accept(i)){persist();scene();render()}
         },'primary','ticket');
@@ -362,7 +428,9 @@ const Career=(()=>{
         button(actions,'Quick travel',()=>visit(target(),true),'primary','right');
         button(actions,'Verify & close',()=>{
           const result=desk.test(id);
+          const before=Academy.promotion().title;
           const ok=desk.resolve();persist();render();
+          if(ok&&before!==Academy.promotion().title)el('p',main.querySelector('.mailReader'),'Promoted to '+Academy.promotion().title+'!','good');
           if(ok)$('pcStatus').textContent=ticketNo(i)+' resolved · '+Academy.score();
           else{
             const text=$('verifyResult');text.textContent=result.message;text.className='error';
@@ -413,7 +481,7 @@ const Career=(()=>{
       }
       if(!sent&&desk.state.notes[i])el('p',parent,desk.state.notes[i],'workNote');
       if(done(i)){
-        const next=desk.tickets.findIndex((_,j)=>!done(j));
+        const next=queue()[0]??-1;
         button(parent,next<0?'View shift report':'Next open ticket',()=>{
           if(next<0)return render('report');
           selectedMail=next;render();
@@ -427,7 +495,7 @@ const Career=(()=>{
     if(view.available){$('places').value='8';$('places').onchange()}
     Academy.open();
   };
-  $('academy').addEventListener('close',()=>{if(active)hud()});
+  $('academy').addEventListener('close',()=>{if(active){hud();if(pc.open&&!pc.classList.contains('guided')&&app==='report')render()}});
   $('stand').onclick=stand;
   $('endShift').onclick=$('desktopLeave').onclick=leave;
   $('goIT').onclick=()=>visit(it,true);
@@ -442,5 +510,5 @@ const Career=(()=>{
     if(e.key==='Escape')leave();
     else if(e.key.toLowerCase()==='e'&&near&&!e.repeat){e.preventDefault();open(near)}
   });
-  return {start};
+  return {start,refresh(){if(active)hud()}};
 })();

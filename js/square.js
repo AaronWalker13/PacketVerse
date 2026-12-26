@@ -1,5 +1,5 @@
 // The north end of the service road leads to a pedestrian court.
-function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0,foliage,shade,pool}){
+function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0,cup=u,foliage,shade,pool}){
   const dark=0x0b1e30,frame=0x365269,concrete=0x8498a3,mint=0x50ffd3,gold=0xffbe70;
   const strip=(x,y,z,w,color)=>u(color,x,y,z,w,.046,.042,true);
   function board(x,y,z,width,height,title,line,color){
@@ -10,6 +10,52 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0
       c.fillStyle='#f1f8ff';c.font='650 '+h*.44+'px system-ui';
       c.fillText(title,w/2,h*.8,w*.93);
     });
+  }
+  // West courtyard espresso bar. The east doorway opens straight onto the plaza.
+  const wood=0xb97042,cream=0xffdda6;
+  u(dark,-17.7,-.56,-10.28,7.5,1.2,6.28);
+  for(let k=0;k<22;k++)u(k%2?0x955933:0xa46940,-17.7,.042,-7.32-k*.28,7.42,.05,.273);
+  u(0x21453f,-21.23,2.27,-10.28,.23,4.51,6.2);
+  for(const z of [-7.23,-13.33]){
+    u(0x17403c,-18,2.24,z,6.51,4.47,.15);
+    u(cream,-18,3.99,z+(z<-10?.1:-.1),6.48,.05,.045,true);
+  }
+  for(const z of [-8,-12.36]){
+    u(0x1e5048,-14.97,1.48,z,.18,2.86,1.72);
+    u(wood,-14.97,3.15,z,.34,.23,1.81);
+  }
+  if(!cutaway){
+    u(0x372421,-18,4.51,-10.28,6.87,.2,6.51);
+    u(wood,-14.92,3.82,-10.28,.3,1.21,6.19);
+  }
+  u(wood,-19.91,.64,-10.35,.99,1.14,4.66);
+  u(cream,-19.91,1.24,-10.35,1.24,.12,4.81);
+  for(let j=0;j<23;j++)u(0x613821,-19.39,.64,-8.14-j*.2,.05,1.08,.052);
+  u(mint,-19.34,1.12,-10.35,.045,.045,4.54,true);
+  for(const z of [-11.62,-10.36,-9.1]){
+    u(dark,-19.95,3.94,z,.024,1.12,.024);
+    u(wood,-19.95,3.38,z,.46,.23,.46);
+    u(cream,-19.95,3.23,z,.39,.08,.39,true);
+    for(let j=0;j<3;j++){
+      cup(0xffefcc,-19.67,1.42,z+j*.24,.144,.24,.153);
+      cup(0x1a5345,-19.67,1.43,z+j*.24,.15,.106,.16);
+      cup(dark,-19.67,1.546,z+j*.24,.168,.034,.18);
+    }
+  }
+  u(frame,-20.12,1.74,-9.52,.59,.89,1.1);
+  u(dark,-19.81,1.76,-9.52,.052,.56,.99);
+  for(let j=0;j<4;j++)u(j?mint:gold,-19.77,1.92,-9.86+j*.22,.04,.068,.084,true);
+  for(const x of [-18.1,-16.65]){
+    u(wood,x,.9,-12.41,.99,.1,.88);u(dark,x,.48,-12.41,.12,.86,.12);
+    u(0x339181,x,.46,-11.84,.55,.8,.52);
+  }
+  board(-17.92,2.55,-13.21,4.42,1.47,'Byte Café','FRESH COFFEE   /   DAILY XP','#ffcf94');
+  for(const [x,w,y] of [[-21.08,4.44,2.83],[-14.75,4.12,3.78]]){
+    const sign=panel(group,x,y,-10.24,w,1.04,(c,a,b)=>{
+      c.fillStyle='#10312d';c.fillRect(0,0,a,b);c.fillStyle='#ffdda6';c.textAlign='center';
+      c.font='bold '+b*.51+'px system-ui';c.fillText('Byte Café',a*.5,b*.67);
+    });
+    sign.rotation.y=Math.PI/2;
   }
   u(frame,2,-.055,-4.95,4.4,.16,.5);
   for(let i=0;i<22;i++)for(let j=0;j<9;j++){
@@ -47,7 +93,7 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0
     }
     strip(x,.33,z+.865,1.06,mint);
   }
-  for(const [x,z] of [[-12,-6.5],[-5.4,-6.2],[6.2,-6.5],[-14.4,-10],[8,-10]]){
+  for(const [x,z] of [[-12,-6.5],[-5.4,-6.2],[6.2,-6.5],[-14.4,-8],[8,-10]]){
     u(dark,x,2.31,z,.09,4.64,.09);
     u(dark,x,4.65,z,.84,.09,.42);
     u(gold,x,4.56,z,.69,.068,.36,true);

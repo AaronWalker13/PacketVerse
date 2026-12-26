@@ -98,3 +98,10 @@ for(const [i,s] of project.streams.entries()){
   assert(fiber.getPointAt(1).distanceTo(pos(sw))<1e-6);
 }
 console.log('Passed distribution aisle, hall workstations and elevated fiber checks.');
+
+for(let x=-13.8;x>=-18.9;x-=.1)assert.equal(campus.walkHeight(x,-10,0),0);
+assert.equal(campus.walkHeight(-19.5,-10,0),null);
+assert.equal(campus.walkHeight(-15,-8,0),null);
+places.selectedIndex=16;walk.jump();
+assert(at.x< -17.3&&at.z< -7.6);
+console.log('Passed west cafe entrance, counter collision and quick travel.');

@@ -19,11 +19,21 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   const conversations=people&&makeConversations(canvas,(actor,target)=>{
     walk.stop();people.portrait(renderer,actor,target);draw();
   },label=>walk.meet(label));
+  // Shared bevels for outer cases only. Small keys and port pins stay inexpensive.
+  const rounded=new T.BoxGeometry(1,1,1,4,4,4);
+  const {position:vertices,normal:normals}=rounded.attributes;
+  for(let i=0;i<vertices.count;i++){
+    const v=V().fromBufferAttribute(vertices,i);
+    for(const axis of ['x','y','z'])if(Math.abs(v[axis])===.25)v[axis]*=1.7;
+    const core=v.clone().clampScalar(-.425,.425),normal=v.sub(core).normalize();
+    vertices.setXYZ(i,...core.addScaledVector(normal,.075).toArray());
+    normals.setXYZ(i,...normal.toArray());
+  }
   function hardware(type,wireless=false,laptop=false){
-    // Batch all the ports and slots into two draw calls per device.
-    const root=new T.Group(), parts=[[],[]];
+    // Batch ports, indicators and rounded housings separately.
+    const root=new T.Group(), parts=[[],[],[]];
     function box(color,x,y,z,w,h,d,lit=false){
-      parts[+lit].push([color,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)]);
+      parts[!lit&&w>.85&&d>.08&&h>.08?2:+lit].push([color,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)]);
     }
     const dark=0x152437, steel=0x7b97b2, black=0x050f1c, mint=0x62ffcc, blue=0x69caff;
     if(laptop){
@@ -111,7 +121,8 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       box(router?mint:blue,.87,height+.07,0,.044,.022,.94,true);
     }
     parts.forEach((list,i)=>{
-      const m=new T.InstancedMesh(block,i?glow:alloy,list.length);
+      if(!list.length)return;
+      const m=new T.InstancedMesh(i===2?rounded:block,i===1?glow:alloy,list.length);
       list.forEach(([color,matrix],j)=>{m.setMatrixAt(j,matrix);m.setColorAt(j,new T.Color(color))});
       root.add(m);
     });
@@ -195,7 +206,21 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       const raised=['Office','Campus'].includes(p.environment)&&n.type==='Computer';
       body.position.y=p.environment==='Campus'?Campus.level(n):0;
       const rearDesk=shift&&n.id>=7;
-      unit.position.y=rearDesk?.93:raised?.81:0;
+      const router=n.type==='Router'&&['Campus','Office'].includes(p.environment);
+      unit.position.y=router?.91:rearDesk?.93:raised?.81:0;
+      unit.scale.setScalar(router?.57:1);
+      if(router&&!body.userData.console){
+        const table=kits.kit(),b=table.box;
+        b(0xa26c45,0,.837,0,1.91,.129,1.14);
+        b(0x152c40,0,.749,0,1.88,.06,1.1);
+        for(const side of [-1,1]){
+          b(0x375269,.81*side,.39,0,.081,.73,.94);
+          b(0x112337,.81*side,.06,0,.14,.08,1.01);
+        }
+        b(0x5be0ce,0,.76,.56,.56,.02,.023,true);
+        body.userData.console=table.finish();body.add(body.userData.console);
+      }
+      if(body.userData.console)body.userData.console.visible=router;
       if(raised&&!rearDesk&&!body.userData.desk){
         body.userData.desk=kits.desk();
         body.add(body.userData.desk);
@@ -240,7 +265,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(touring)tour();
     drag=preview=follow=null;top=false;
     if(inside)interior(null);
-    walk.exit();
+    stopPreview();walk.exit();
     conversations?.aim(null);
     toys.hide();
     display=next;root.dataset.mode=display;
@@ -272,7 +297,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     map.clear();
   }
   function build(project,session=null){
-    toys?.hide();
+    stopPreview();toys?.hide();
     shift=session;
     state=drag=preview=null;
     interior(null);
@@ -332,8 +357,9 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const {l,core,sleeve,ends}=item;
     const a=models.get(l.a),b=models.get(l.b);
     const start=a.body.position.clone(),end=b.body.position.clone();
-    start.y+=a.unit.position.y+.24;end.y+=b.unit.position.y+.24;
+    start.y+=a.unit.position.y+.24*a.unit.scale.y;end.y+=b.unit.position.y+.24*b.unit.scale.y;
     for(const [endpoint,point] of [[a,start],[b,end]]){
+      if(endpoint.body.userData.console?.visible)point.z+=.43/scene.scale.z;
       if(endpoint.body.userData.desk?.visible||(shift&&endpoint.n.type==='Computer')){
         point.x+=1.12/scene.scale.x;point.z-=.48/scene.scale.z;point.y+=.12;
       }
@@ -367,16 +393,27 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     };
     const channel=p.environment==='Campus'?Campus.channel(T,start,end):p.environment==='Office'?kits.raceway(start,end):null;
     const path=channel||new T.CatmullRomCurve3([start,point(.4),point(.65),end]);
+    // Let the patch lead clear the rim before bending down to the raceway.
+    if(path.points&&path.isCatmullRomCurve3){
+      for(const [index,endpoint,port] of [[1,a,start],[-1,b,end]]){
+        if(!endpoint.body.userData.console?.visible)continue;
+        const rim=port.clone();rim.z+=.24/scene.scale.z;
+        const drop=rim.clone();drop.y-=.29;
+        path.points.splice(index,0,...(index===1?[rim,drop]:[drop,rim]));
+      }
+    }
     item.curve=path;
     for(const m of [core,sleeve]){
       if(m.geometry!==block)m.geometry.dispose();
-      m.geometry=new T.TubeGeometry(path,p.environment==='Campus'?72:28,m===core?.036:.094,8);
+      m.geometry=new T.TubeGeometry(path,p.environment==='Campus'?80:32,m===core?.023:.052,7);
     }
-    core.position.y=.089;
+    core.position.y=.048;
     const gap=Math.min(.32,1.09/path.getLength());
     ends.forEach((m,i)=>{
-      const spacing=(i?b:a).body.userData.desk?.visible ? .04 : gap;
+      const endpoint=i?b:a;
+      const spacing=endpoint.body.userData.console?.visible?Math.min(.14,.09/path.getLength()):endpoint.body.userData.desk?.visible ? .04 : gap;
       const f=i?1-spacing:spacing;
+      m.scale.setScalar(.39);
       m.position.copy(path.getPointAt(f));m.lookAt(path.getPointAt(f+(i?-.03:.03)));
     });
   }
@@ -429,7 +466,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(shell&&!top)center.y=p.environment==='Office'?1.21:1.55;
     const campus=p.environment==='Campus';
     const district=campus&&!previewOnly;
-    if(campus)center.set(...(district?[1.8,2.55,-9.25]:[0,3.87,0]));
+    if(campus)center.set(...(district?[-1.45,2.55,-9.25]:[0,3.87,0]));
     const focal=inside?V(0,.06,0):follow?packets.get(follow).body.position:center;
     const portrait=!campus&&w<h*.85&&right-left>front-back;
     const turn=portrait?-Math.PI/2:0;
@@ -465,8 +502,8 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       half=Math.max(half,high*1.1/zoom);
     }
     if(district&&!inside&&!follow){
-      const width=16.75*Math.abs(cos)+14.7*Math.abs(sin);
-      const depth=(16.75*Math.abs(sin)+14.7*Math.abs(cos))*Math.sin(elevation)+4.6*Math.cos(elevation);
+      const width=20.45*Math.abs(cos)+14.7*Math.abs(sin);
+      const depth=(20.45*Math.abs(sin)+14.7*Math.abs(cos))*Math.sin(elevation)+4.6*Math.cos(elevation);
       half=Math.max(width/aspect,depth,extent)*1.08/zoom;
     }else if(campus&&!inside&&!follow){
       const mobile=w<560&&!previewOnly;
@@ -477,6 +514,40 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     Object.assign(camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
+  // Preview is independent of the simulator clock, ticket checks and delivery stats.
+  const beads=new T.InstancedMesh(rounded,new T.MeshBasicMaterial({color:0xffd259}),128);
+  beads.frustumCulled=false;beads.visible=false;scene.add(beads);
+  let previewFrame,lastPulse=0;
+  function stopPreview(){
+    if(!beads.visible)return;
+    cancelAnimationFrame(previewFrame);beads.visible=false;
+    $('pulses').setAttribute('aria-pressed','false');$('pulses').textContent='Preview packets';
+  }
+  function pulse(now){
+    if(!beads.visible)return;
+    previewFrame=requestAnimationFrame(pulse);
+    if(now-lastPulse<32||document.querySelector('dialog[open]'))return;
+    lastPulse=now;
+    let count=0;
+    for(const {curve,l} of lines.values()){
+      if(state.failed.has(Engine.key(l.a,l.b)))continue;
+      const copies=Math.max(1,Math.ceil(curve.getLength()/4));
+      for(let j=0;j<copies&&count<128;j++){
+        const point=curve.getPointAt((j+now*.00055%1)/copies);
+        point.y+=.39;
+        if(point.distanceToSquared(walk.camera.position)>145)continue;
+        beads.setMatrixAt(count++,new T.Matrix4().makeScale(.167,.245,.167).setPosition(point));
+      }
+    }
+    beads.count=count;beads.instanceMatrix.needsUpdate=true;draw();
+  }
+  if(!previewOnly)$('pulses').onclick=()=>{
+    if(beads.visible){stopPreview();draw();return}
+    beads.visible=true;
+    $('pulses').textContent='Stop preview';
+    $('pulses').setAttribute('aria-pressed','true');
+    pulse(performance.now());
+  };
   function draw(){
     if(!state||!root.clientWidth||!root.clientHeight)return;
     if(w!==root.clientWidth||h!==root.clientHeight){
@@ -491,6 +562,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       return;
     }
     const immersive=display==='Immersive';
+    if(immersive)$('pulses').hidden=!lines.size;
     const span=immersive?Campus.scale(p.environment):1;
     scene.scale.set(span,1,span);
     monitor?.paint(state,lighting.level());
@@ -521,7 +593,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     for(const {id,from,to,f,phase} of state.flights.values()){
       if(state.guide&&id!==1)continue;
       if(!packets.has(id)){
-        const body=new T.Mesh(block,gold);
+        const body=new T.Mesh(rounded,gold);
         body.scale.set(.32,.32,.38);scene.add(body);
         const tag=label(id,'packet',id);
         tag.title='Track packet '+id;
@@ -538,13 +610,13 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       aura.visible=lighting.config.glow&&lighting.level()>0&&!excess&&!reverse;
       tag.classList.toggle('excess',excess);
       body.material=excess?alertPacket:reverse?reply:gold;
-      body.scale.setScalar(state.guide?(previewOnly?.59:.45):.32);
+      body.scale.setScalar(immersive?.41:state.guide?(previewOnly?.59:.45):.32);
       tag.classList.toggle('reply',reverse);
       tag.title=message+' #'+id+' · '+models.get(from).n.ip+' → '+models.get(to).n.ip;
       const {curve,l}=lines.get(Engine.key(from,to));
       const gap=state.guide?0:Math.min(.35,1.13/curve.getLength()),dir=l.a===from?1:-1;
       const progress=gap+(1-2*gap)*(dir===1?f:1-f);
-      body.position.copy(curve.getPointAt(progress));body.position.y+=.29;
+      body.position.copy(curve.getPointAt(progress));body.position.y+=immersive?.54:.29;
       // Lift the marker onto each chassis at a handoff, keeping the path continuous.
       if(state.guide){
         for(const [id,distance] of [[from,f],[to,1-f]]){

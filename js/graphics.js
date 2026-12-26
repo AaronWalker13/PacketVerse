@@ -74,6 +74,7 @@ function makeWalkthrough(T,canvas,draw){
   function locationHint(){
     const {x,z}=camera.position,s=Campus.stairs;
     const forward=Math.sin(heading);
+    if(x< -14)return 'Byte Café · Coffee at the counter';
     if(x>11.85)return 'Fiber distribution · Follow blue lights back to the server room';
     if(z< -14)return x< -5?'Operations center · Case room':'Tap a student or the professor to chat';
     if(z< -5)return 'Campus square · T to chat with the guide';
@@ -99,14 +100,24 @@ function makeWalkthrough(T,canvas,draw){
     const remaining=direction<0?s.bottom-x:x-s.top;
     const slope=campus?T.MathUtils.clamp(Math.min(z-s.front,(remaining+.55)/1.85),0,1):0;
     const pitch=tilt+slope*direction*(direction<0?.34:.57);
-    const door=campus&&z< -14?Campus.halls.find(hall=>Math.abs(hall.x-x)<hall.half):null;
+    const coffee=campus&&x< -17.3&&z> -12.8&&z< -7.6;
+    const door=coffee?{name:'Byte Café'}:campus&&z< -14?Campus.halls.find(hall=>Math.abs(hall.x-x)<hall.half):null;
     const enter=$('campusEnter');
     if(enter&&enter.id==='campusEnter'){
       enter.hidden=!door;
       if(door&&enter.dataset.hall!==door.name){
         enter.dataset.hall=door.name;
+        if(coffee){
+          enter.textContent='E · Get coffee';
+          enter.onclick=()=>{
+            const earned=Academy.coffee();
+            enter.textContent=earned?'Coffee served · +25 XP':'One bonus per day · '+Academy.score();
+            Career.refresh();
+          };
+        }else{
         enter.textContent=door===Campus.halls[0]?'E · Learn with the professor':'E · '+door.action;
         enter.onclick=()=>door===Campus.halls[0]?Academy.open():openOperations('ddos');
+        }
       }
     }
     camera.rotation.set(T.MathUtils.clamp(pitch,-1.4,1.4),heading,0,'YXZ');
@@ -152,7 +163,8 @@ function makeWalkthrough(T,canvas,draw){
       ['Campus guide',1.96,0,-6.13,.66,-.16],
       ['Fiber technician',15.14,0,-3.72,.59,-.17],
       ['Meet the IT team',-7.6,0,.04,0,-.19],
-      ['Study group',2,0,-17.53,.94,-.16]
+      ['Study group',2,0,-17.53,.94,-.16],
+      ['Byte Café',-17.65,0,-10.18,1.57,-.06]
     ]:office?[
       ['Design studio',-5.1,0,4.98,.52,-.2],['IT department',1.89,0,5.02,.31,-.21],
       ['Web server room',5.23,0,4.94,-.26,-.16],
@@ -186,7 +198,7 @@ function makeWalkthrough(T,canvas,draw){
     }
     const groups=[];
     for(const [i,[label]] of spots.entries()){
-      const section=i>=spots.length-p.nodes.length?'Devices':label==='Desk toys'?'Activities':
+      const section=i>=spots.length-p.nodes.length?'Devices':label==='Desk toys'||label==='Byte Café'?'Activities':
         i>=(campus?11:office?3:Infinity)?'Meet people':'Places';
       if(groups.at(-1)?.label!==section){
         const group=document.createElement('optgroup');
@@ -231,7 +243,7 @@ function makeWalkthrough(T,canvas,draw){
     at.y=floor+1.86;
     if(!reduced.matches)stride+=Math.hypot(at.x-oldX,at.z-oldZ)*2.84;
     if(p.environment==='Campus'){
-      const spot=at.x>11.85?10:at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
+      const spot=at.x< -14?16:at.x>11.85?10:at.z< -14?(at.x< -5?9:8):at.z< -5?7:at.z>Campus.stairs.front?(floor>Campus.height/2?5:6):
         floor>0?0:at.x<Campus.crossing.office?1:at.x<Campus.crossing.server?4:3;
       if(places.selectedIndex!==spot&&(f||r))places.selectedIndex=spot;
     }
@@ -477,7 +489,9 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     const foliage=(...args)=>crowns.push(args);
     const shade=(x,z,w,d)=>shadows.push([0x020d19,x,.068,z,w,1,d]);
     const pool=(x,z,w,d,color)=>pools.push([color,x,.071,z,w,1,d]);
-    buildCampusSquare({u,group,glass,panel,lightStrip,level,foliage,shade,pool});
+    const cups=[];
+    buildCampusSquare({u,group,glass,panel,lightStrip,level,foliage,shade,pool,cup:(...args)=>cups.push(args)});
+    instances(cups,new T.CylinderGeometry(.55,.47,1,16),new T.MeshStandardMaterial({roughness:.66}));
     function instances(items,geometry,material){
       const mesh=new T.InstancedMesh(own(geometry),own(material),items.length);
       items.forEach(([color,x,y,z,w,h,d],i)=>{
@@ -595,7 +609,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       const view=kits.kit();
       buildCampusSquare({u:view.box,group:view.group,panel,cutaway:true});
       shell.userData.square=view.finish();shell.add(view.group);
-      shell.userData.anchors.push(new T.Vector3(2,5.4,-23),new T.Vector3(-10,5.4,-23));
+      shell.userData.anchors.push(new T.Vector3(2,5.4,-23),new T.Vector3(-10,5.4,-23),new T.Vector3(-18,4,-10));
     }
     for(const [floor,accent] of [[0,mint],[Campus.level({x:-7,floor:2}),warm]]){
       for(const xx of [-9.38,-7.56,-5.7])chair(xx,floor,-1.93);

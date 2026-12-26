@@ -255,9 +255,12 @@ const Academy=(()=>{
     el(badge,'b',level);
     el(bar,'h2',rank+' · Level '+level);
     button(bar,'Back to lessons',()=>select(topic));
-    const meter=el(pane,'progress');meter.max=250;meter.value=level===12?250:xp%250;
+    const meter=el(pane,'progress');meter.max=250;meter.value=xp%250;
     meter.setAttribute('aria-label','Experience toward next level');
-    el(pane,'p',xp+' XP · '+(level===12?'Maximum level':(250-xp%250)+' XP to the next level')+' · '+count+'/15 certificates · '+data.tickets.length+'/5 unique IT tickets');
+    el(pane,'p',xp+' XP · '+((250-xp%250)+' XP to the next level')+' · '+count+'/15 certificates · '+data.tickets.length+'/20 unique IT tickets');
+    const job=player.promotion();
+    el(pane,'p','IT career · '+job.title+' · '+job.points+' promotion points · '+data.bonus+' café XP');
+    if(job.available.length)button(pane,'File certificates for +'+job.available.length*75+' promotion points',()=>{file();profile(id)});
     if(message)el(pane,'p',message,'awardNotice');
     const refreshName=id&&data.awards[id]?certificateOptions(pane,id,!!message):null;
     el(pane,'h3','Character profile');
@@ -274,7 +277,7 @@ const Academy=(()=>{
       const line=el(tracks,'div','','classLine');
       el(line,'span',title);el(line,'b',n+' / '+ids.length+' · '+150*n+' XP');
     }
-    const line2=el(tracks,'div','','classLine');el(line2,'span','IT Operations');el(line2,'b',data.tickets.length+' / 5 · '+100*data.tickets.length+' XP');
+    const line2=el(tracks,'div','','classLine');el(line2,'span','IT Operations');el(line2,'b',data.tickets.length+' / 20 · '+100*data.tickets.length+' XP');
     el(tracks,'p','Every 250 XP advances your character one level. Replaying a completed course or ticket keeps your highest level.');
   }
   function open(id){
@@ -297,5 +300,7 @@ const Academy=(()=>{
   $('classSeek').oninput=e=>{frame(Number(e.target.value)/100);pause()};
   $('classNext').onclick=()=>{mark();show(chapter+1);$('classroom').scrollTop=0};
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause()});
-  return {open,credit,score};
+  function file(){player.file();save()}
+  function coffee(){if(!player.coffee())return false;save();return true}
+  return {open,credit,score,promotion:player.promotion,file,coffee};
 })();

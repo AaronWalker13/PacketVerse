@@ -66,3 +66,6 @@
  .onShift #deskToys{top:140px}
 }
 
+
+#pulses[aria-pressed=true]{color:#ffe09a;border-color:#ffc35a}
+@media(max-width:560px){#walkPlaces #pulses{padding:5px;font-size:11px}#walkPlaces #places{max-width:115px}}

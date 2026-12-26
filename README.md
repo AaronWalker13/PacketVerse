@@ -58,11 +58,15 @@ New certificates use the local date when you first pass the course. Retakes keep
 
 Enter your email address and choose **Open email draft**, then press **Send** in your mail app. The draft includes the certificate details and a printable link. Anyone with the link can see the name, course and completion date. PacketVerse leaves the email address out of the link and does not save either field. If you have no mail app configured, use **Copy certificate link**. Opening the shared link requires internet access. You can also save a PDF offline and attach it yourself.
 
-Each first-time certificate earns **150 XP** and each unique help desk repair earns **100 XP**. Every 250 XP adds a level. Completing all 15 courses and five tickets reaches level 12 with 2,750 XP. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
+Each first-time certificate earns **150 XP** and each unique help desk repair earns **100 XP**. Every 250 XP adds a level. Completing all 15 courses and 20 tickets reaches level 18 with 4,250 XP before coffee bonuses. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
 
 ## Career mode · IT Operations
 
-[Start a shift at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) or choose **Career mode** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
+[Start a shift at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) or choose **Start your IT career** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
+
+Start with a guided cable repair for James. Afterward, Mail draws up to three open assignments from a shuffled queue. Your device remembers the order. Jobs include Ethernet, address leases, DNS, gateways, fiber and combined faults. **Shift report** shows your next promotion. Every XP counts as one promotion point. File your certificates there for another 75 points each, once per certificate. You keep your certificates.
+
+Walk west from the plaza or select **Byte Café** and press **E** at the counter for 25 XP once per local calendar day. **Preview packets** animates sample traffic along working links without changing the simulator. Use **Run** for actual simulation traffic or **Watch packets in 3D** after a successful workstation test.
 
 ![The IT help desk inbox with five employee tickets](assets/images/help-desk.jpg)
 
@@ -70,7 +74,7 @@ Each first-time certificate earns **150 XP** and each unique help desk repair ea
 2. Use **Quick travel** or **Walk there**. Walk with WASD or the on-screen arrows. Face a workstation and press **E** or tap its prompt. Use the location menu for shortcuts. Without WebGL, use the desktop travel buttons.
 3. Compare **Terminal** results for the gateway, the server IP and the website. Use **Files** for the network directory, **Network** for adapter settings and cabling, and **Monitor** to check links. The fiber incident takes you to the data center core switch.
 4. Test the website in **Browser**. In 3D, **Watch packets** replays the successful exchange. Open **Mail** to send an update to IT. Replies appear on the employee’s computer. Private notes stay at the service desk.
-5. Return to the IT desk and **Verify & close**. Each case earns 100 XP the first time a fresh test passes. **Shift report** shows your progress and lets you restart after all five repairs.
+5. Return to the IT desk and **Verify & close**. Each case earns 100 XP the first time a fresh test passes. **Shift report** shows your progress and lets you restart after all 20 repairs.
 
 The training model checks a reserved address, DNS and gateway settings, then uses the existing routing engine for simulated connectivity and TCP delivery. The email, browser and terminal operate entirely inside PacketVerse. Progress, messages and notes are stored in this browser when local storage is available. No email is sent to real accounts.
 
