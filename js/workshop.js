@@ -1,5 +1,5 @@
 // The workbench is a local practice exercise, separate from the network project.
-function openWorkbench(parent,onComplete,testerOwned=false){
+function openWorkbench(parent,onComplete,testerOwned=false,advanced=false){
   const parts=[
     {name:'RAM',port:'DIMM',label:'Memory',color:'#79efb4',x:67,y:24,
       clue:'Look for the memory slots beside the processor.',why:'The DIMM slots hold working memory for running programs.',
@@ -14,6 +14,16 @@ function openWorkbench(parent,onComplete,testerOwned=false){
       clue:'Look for the wide 24-pin connector.',why:'The ATX connector supplies the motherboard with power.',
       art:'<path fill="currentColor" d="M9 0h4v14H9zm7 0h4v14h-4zm7 0h4v14h-4zm7 0h4v14h-4zm7 0h4v14h-4zM4 12h40v16H4z"/><path stroke="#152231" stroke-width="4" stroke-dasharray="4 2" d="M7 17h35M7 23h35"/>'}
   ];
+  if(advanced){
+    parts.unshift(
+      {name:'CPU',port:'AM5',label:'Processor',x:31,y:36,color:'#ffcf77',
+        clue:'Find the square processor socket.',why:'The processor fits the AM5 socket on this board.',
+        art:'<rect x="10" y="1" width="28" height="28" fill="currentColor"/><rect x="14" y="5" width="20" height="20" fill="#637e89"/>'},
+      {name:'Cooler',port:'CPU FAN',label:'Cooling',x:12.5,y:11,color:'#87ebea',
+        clue:'Find the fan header above the processor.',why:'The cooler sits on the processor. Its fan plugs into the CPU fan header.',
+        art:'<circle cx="24" cy="16" r="16" fill="currentColor"/><circle cx="24" cy="16" r="6"/>'}
+    );
+  }
   function element(parent,tag,cls,text){
     const node=document.createElement(tag);
     node.className=cls;
@@ -27,7 +37,8 @@ function openWorkbench(parent,onComplete,testerOwned=false){
   const header=element(app,'div','wbHead');
   element(header,'strong','','Build a workstation');
   const tally=element(header,'span','');
-  element(app,'p','wbGuide','Select a part, then tap its socket. The processor and cooler are already fitted.');
+  element(app,'p','wbGuide',advanced?'Power disconnected. Match each part to this board. Fit the processor before the cooler.':'Select a part, then tap its socket. The processor and cooler are already fitted.');
+  explain(app,...(advanced?['CPU','RAM','SSD','ATX','POST']:['RAM','SSD','ATX','Ethernet']));
   const tray=element(app,'div','wbTray');
   const board=element(app,'div','wbBoard');
   // Draw the PCB with a single SVG. The sockets are real HTML buttons above it.
@@ -56,14 +67,18 @@ function openWorkbench(parent,onComplete,testerOwned=false){
     <g fill="#4f717d">${repeat(9,i=>`<path transform="rotate(${40*i})" d="M0 15Q-38 19 -27 43Q-1 60 0 15"/>`)}</g>
     <circle r="18" fill="#101e28" stroke="#83eed8" stroke-width="3"/>
   </svg>`;
+  const fan=board.querySelector('.wbFan');
   const status=element(app,'p','wbStatus');
   status.setAttribute('role','status');
   const actions=element(app,'div','wbActions');
   const reset=element(actions,'button','','Reset');
-  const check=element(actions,'button','primary','Test startup');
+  const check=element(actions,'button','primary',advanced?'Restore power and test':'Test startup');
   let selected=null,completed=false;
   const fitted=new Set();
   function update(message){
+    const showFan=!advanced||fitted.has(parts[1]);
+    fan.style.display=showFan?'':'none';
+    if(advanced)parts[0].socket.style.visibility=showFan?'hidden':'visible';
     tally.textContent=fitted.size+' / '+parts.length+' fitted';
     status.textContent=message;
     for(const part of parts){
@@ -92,6 +107,7 @@ function openWorkbench(parent,onComplete,testerOwned=false){
       if(fitted.has(part))return update(part.why);
       if(!selected)return update(part.port+' · '+part.label+'. Select a part above.');
       if(selected!==part)return update('That socket is for '+part.label.toLowerCase()+'. '+selected.clue);
+      if(part.name==='Cooler'&&!fitted.has(parts[0]))return update('Fit the CPU before covering it with the cooler.');
       fitted.add(part);selected=null;
       update(part.why+(fitted.size===parts.length?' Ready to test.':''));
     };
@@ -108,4 +124,89 @@ function openWorkbench(parent,onComplete,testerOwned=false){
     if(!completed){completed=true;onComplete()}
   };
   update(testerOwned?'Your tester highlights the matching socket.':'Tap an empty socket for a clue.');
+}
+
+// A separate customer order keeps the short first build available for beginners.
+function commissionPC({body,el,button,title,note,result}){
+  const choices=[
+    ['Processor',['AM4',55],['AM5',65]],
+    ['Memory',['8 GB DDR5',20],['16 GB DDR4',30],['16 GB DDR5',40],['32 GB DDR5',75]],
+    ['Storage',['256 GB M.2',25],['512 GB M.2',45],['1 TB M.2',80]]
+  ];
+  const selected=[];
+  const stage=(n,text)=>{
+    body.replaceChildren();
+    el('small','DESIGN LAB   /   '+n+' OF 4');
+    title(text);
+  };
+  function order(){
+    stage(1,'Choose parts for a design student');
+    note('Budget · 160 practice credits. The board accepts an AM5 processor and DDR5 memory. Art projects need at least 16 GB of memory and 512 GB of storage. The case, cooler and power supply are included.');
+    explain(body,'CPU','AM5','RAM','DDR5','SSD');
+    const rows=[];
+    choices.forEach(([name,...options],i)=>{
+      el('strong',name);
+      const row=el('div','','orderRow');
+      rows.push(row);
+      for(const part of options){
+        const b=el('button',part[0]+' · '+part[1],'',row);
+        b.onclick=()=>{selected[i]=part;update()};
+      }
+    });
+    const cost=el('blockquote');cost.setAttribute('role','status');
+    function update(){
+      rows.forEach((row,i)=>Array.from(row.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(selected[i]===choices[i][j+1]))));
+      cost.textContent=total()+' / 160 credits';
+    }
+    function total(){return selected.reduce((sum,p)=>sum+p[1],0)}
+    update();
+    button('Check compatibility',()=>{
+      const [cpu,ram,ssd]=selected;
+      if(!cpu||!ram||!ssd)cost.textContent='Choose one item from each group.';
+      else if(cpu[0]!=='AM5')cost.textContent='AM4 and AM5 are different socket designs. Match the processor to this board.';
+      else if(!ram[0].includes('DDR5'))cost.textContent='DDR4 is a different memory generation. This board requires DDR5.';
+      else if(parseInt(ram[0])<16)cost.textContent='The design tools require at least 16 GB of working memory.';
+      else if(ssd[0].startsWith('256'))cost.textContent='The project files will exceed 256 GB.';
+      else if(total()>160)cost.textContent='Over budget by '+(total()-160)+' credits. Trade extra capacity for a lower cost.';
+      else{
+        stage(2,'Assemble the order');
+        note(selected.map(item=>item[0]).join('   /   ')+' · '+total()+' credits');
+        openWorkbench(body,startup,false,true);
+      }
+    });
+  }
+  function startup(){
+    stage(3,'Find the startup problem');
+    explain(body,'POST','UEFI','SSD');
+    el('blockquote','POST passed · 16 GB memory · 512 GB SSD detected · No operating system found on selected device.');
+    note('The student’s SSD already contains the campus operating system. A blank USB drive is also connected.');
+    const log=el('p');log.setAttribute('role','status');
+    button('Replace the SSD',()=>{log.textContent='The drive is detected. Check which device the computer tried before replacing parts.'});
+    const inspect=button('Inspect UEFI boot order',()=>{
+      log.textContent='Startup device · USB only. The internal drive is available but has not been selected.';
+      inspect.disabled=true;
+      button('Start from the internal SSD',network);
+    });
+  }
+  function network(){
+    stage(4,'Run the handover tests');
+    note('Desktop loaded. Check the network and confirm that the student can open the class website.');
+    explain(body,'DHCP','IPv4','Gateway','DNS','Ethernet');
+    const state=el('blockquote');
+    const log=el('p');log.setAttribute('role','status');
+    let leased=false;
+    const update=()=>state.textContent='Ethernet · Link up   /   IPv4 · '+(leased?'192.168.1.1   /   Gateway · 192.168.1.3':'169.254.20.9   /   Gateway · Missing');
+    update();
+    button('Test class website',()=>{
+      if(!leased){log.textContent='The link is up, but the PC only has a local address. Request settings from DHCP.';return}
+      const p={...Engine.example('officeBlock'),count:1,protocol:'TCP',port:443};
+      if(Engine.snapshot(Engine.run(p),Infinity).delivered===1){
+        result('build','The student’s PC started from its SSD, obtained campus settings and reached the class website. The power test alone could not prove that.');
+      }
+    });
+    button('Request DHCP lease',()=>{
+      leased=true;update();log.textContent='Address, gateway and DNS settings received. Test the website before returning the PC.';
+    });
+  }
+  order();
 }

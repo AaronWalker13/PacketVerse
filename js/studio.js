@@ -630,9 +630,9 @@ document.addEventListener('pointerdown',e=>{
 function qualityNote(){
   $('qualityNote').textContent={
     Low:'Reduced resolution and simple lighting.',
-    Medium:'Room lighting and illuminated details.',
-    High:'Soft shadows and detailed equipment.',
-    Ultra:'Sharper shadows and higher rendering resolution.'
+    Medium:'Furnished rooms, textured surfaces and task lighting.',
+    High:'Soft shadows, detailed rack ports and leafy trees.',
+    Ultra:'Denser foliage, sharper shadows and higher resolution.'
   }[view.config.quality];
 }
 for(const [id,key] of [['quality','quality'],['lighting','light'],['showLabels','labels'],['showGlow','glow'],['showArms','arms']]){

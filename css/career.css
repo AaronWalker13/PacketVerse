@@ -215,3 +215,7 @@ body:has(#desktop.guided[open]) :is(#usePC,#deskToys,#shiftBar,#walkPad,#walkPla
  #reader[open] #cover{transform-origin:right;animation:bookOpen .3s ease-out}
  @keyframes bookOpen{from{transform:perspective(800px) rotateY(-70deg)}}
 }
+
+.fieldPanel{margin:18px 0 4px;padding:16px 20px;background:#102835;border:1px solid #346273;border-radius:12px}
+#desktop .fieldPanel button{margin:5px 8px 5px 0;white-space:normal;height:auto;min-height:38px;text-align:left}
+.fieldPanel p{margin:10px 0}

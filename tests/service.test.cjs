@@ -44,6 +44,16 @@ for(const [i,t] of s.tickets.entries()){
   assert(s.accept(i));
   const before=s.baseline;
   assert(!before.web.ok);
+  if(i===2){
+    assert.equal(t.subject,'Only local services work');
+    assert.deepEqual([before.local.ok,before.remote.ok,before.web.ok],[true,false,false]);
+    assert.equal(s.settings[t.host].gateway,'192.168.1.254');
+    assert.equal(s.gateway,'192.168.1.3');
+    assert(t.steps.includes(s.settings[t.host].gateway)&&t.steps.includes(s.gateway));
+  }else{
+    assert(!t.steps);
+    assert(!t.hint.includes(s.gateway));
+  }
   assert(faults.includes(before.web.stage));
   if(faults.includes('patch')||faults.includes('lease'))assert.deepEqual(before.path,[t.host]);
   else assert.equal(before.path.at(-1),t.fault==='dns'?5:3);

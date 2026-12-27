@@ -1,7 +1,7 @@
 // Search backward from the destination. Each ramp belongs to its lower
 // floor and connects to the next layer only at its upper landing.
 function campusRoutes(plan,p,destination){
-  const cols=213,rows=149,size=cols*rows,layers=plan.floors.map((_,i)=>i*size);
+  const cols=213,rows=181,size=cols*rows,layers=plan.floors.map((_,i)=>i*size);
   const heights=new Float64Array(size*layers.length).fill(-1),next=new Int32Array(heights.length).fill(-1);
   const todo=new Int32Array(heights.length);
   const xOf=i=>(i%cols)/4-33,zOf=i=>Math.floor(i%size/cols)/4-24;
@@ -65,9 +65,9 @@ if(typeof window!=='undefined')window.RouteGuide=(()=>{
     const floor=Math.round(py/Campus.height);
     ctx.save();
     ctx.fillStyle='#0a1a28';ctx.fillRect(0,0,width,height);
-    const zoom=mini?width/19:width/55;
+    const zoom=mini?width/19:width/65;
     ctx.translate(width/2,height/2);ctx.scale(zoom,zoom);
-    ctx.translate(mini?-px:6.9,mini?-pz:6.4);
+    ctx.translate(mini?-px:6.9,mini?-pz:1.9);
     const compact=mini||canvas.clientWidth<470;
     ctx.fillStyle='#294459';
     for(let x=-31;x<=20;x+=2)for(let z=-24;z<=12;z+=2)ctx.fillRect(x,z,.095,.095);
@@ -89,7 +89,8 @@ if(typeof window!=='undefined')window.RouteGuide=(()=>{
     room(-27,-1.4,14.3,7.1,'West Quad','#1c3545');
     room(-26.5,-6.4,5.8,5,'Library');room(-20.6,-6.4,5.8,5,compact?'Lab':'Workshop');
     room(-32.1,-1.3,5.1,6.8,'HQ');
-    room(-24,5.8,5.5,5,'Store');room(-18,5.8,5.5,5,'Dorms');
+    room(-24,5.8,5.5,5,'Store');room(-18,5.8,5.5,5,'Lounge');
+    room(-16.5,10.8,4,9.6,'Games');room(-23,10.8,6.5,4.8,'203');room(-23,15.6,6.5,4.8,'204');
     room(-11.9,-4.4,11.9,8.8,['IT · 1F','Design · 2F','Marketing · 3F','Services · 4F'][floor],['#175653','#694828','#813d5a','#285487'][floor]);
     room(-11.8,4.4,10.2,4.55,'Stairs','#594c33');
     room(4.3,-4.4,7.8,8.8,compact?'Data':'Data center');

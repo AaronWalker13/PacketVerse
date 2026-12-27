@@ -41,8 +41,8 @@ Press **M** or tap **Campus**. Choose a destination, then use **Show walking rou
 
 | Destination | What to try |
 | --- | --- |
-| Computer workshop | Build a practice PC or continue your repair drop-offs from the IT desk. |
-| Student residence | Move a Wi-Fi access point and test a video call at both desks. |
+| Computer workshop | [Repair a PC in 3D](#3d-pc-repair), build a workstation or continue your repair drop-offs. |
+| Student residence | Explore the lounge, game area and rooms 203 and 204. Fix Wi-Fi coverage, a desk cable, the game switch and the router uplink. |
 | Campus library | Recover a missing recording or browse the IT field guides. |
 | Electronics store | Buy a work shirt, desk decorations, a cable tester or a pin with campus credits. |
 | Campus HQ | Check your fictional salary, review your promotion and unlock network, outage, staffing and budget assignments. |
@@ -95,13 +95,27 @@ New certificates use the local date when you first pass the course. Retakes keep
 
 Enter your email address and choose **Open email draft**, then press **Send** in your mail app. The draft includes the certificate details and a printable link. Anyone with the link can see the name, course and completion date. PacketVerse leaves the email address out of the link and does not save either field. If you have no mail app configured, use **Copy certificate link**. Opening the shared link requires internet access. You can also save a PDF offline and attach it yourself.
 
-Each first-time certificate earns **150 XP** and each unique network ticket earns **100 XP**. Every 250 XP adds a level. The 15 courses and 20 network tickets alone earn 4,250 XP, enough for level 18. Hardware repairs and the awareness drill contribute up to 580 more XP. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
+Each first-time certificate earns **150 XP** and each unique network ticket earns **100 XP**. Every 600 XP adds a level. The 15 courses and 20 network tickets alone earn 4,250 XP, enough for level 8. Hardware repairs and the awareness drill contribute up to 580 more XP. Replays keep your progress without adding duplicate rewards. Run `node tests/academy.test.cjs` to verify lesson coverage, assessment rules and character progression.
 
 ## IT Operations
 
 [Start a shift at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) or choose **Start your IT career** on the welcome screen or in the device library. The shift uses a separate campus. **Leave shift** returns to your project with its edits intact.
 
-Start with a guided cable repair for James. You can tap or drag the Ethernet plug to its socket. Returning to career mode during orientation restores your step and workstation. Afterward, Mail draws up to three open assignments from a shuffled queue. Your device remembers the order. Jobs include Ethernet, address leases, DNS, gateways, fiber and combined faults. **Shift report** shows your next promotion. Every XP counts as one promotion point. File your certificates there for another 75 points each, once per certificate. You keep your certificates.
+Open **Shift report → Promotion review** to see the evidence for your next role. Promotions require 500, 1,100, 1,900, 2,900, 4,100 and 5,500 points respectively, practical milestones and two correct case decisions in a row. Existing saves keep XP, certificates and previously earned promotion credits. Levels and titles follow the new requirements.
+
+Visit **Student residence** in West Quad or choose **Residence repairs** in IT Mail after the first ticket. Compare the connection at each hop, repair the first failed link and test again. Each repair starts fresh and earns 100 XP once. The arcade and Security academy both offer **Red Hat vs White Hat**. Defend against fictional incident cards and identify evidence of recovery. First to four wins.
+
+Use the **?** buttons for definitions and a practical check. **? DHCP** also shows the four messages for a first lease. Open **Campus practice labs** from IT Mail after the first ticket or from your Staff ID. Each lab earns 50 XP once. Practice changes reset when you leave.
+
+- **Fiber Hub** · Ask Ada how to trace a fiber fault. Test each branch, reconnect the failed link and verify both buildings.
+- **Data center** · Use the rack or the core switch’s Ports screen. Compare name lookup, a server ping and the web service. The lab uses a separate DNS resolver.
+- **Computer workshop** · Choose **Build to order** to budget for compatible parts, assemble the PC, diagnose its startup settings and test its network connection.
+
+Start with a guided cable repair for James. You can tap or drag the Ethernet plug to its socket. Returning to career mode during orientation restores your step and workstation. Choose **Continue training** for four more assignments worth 75 XP each. You can open Mail at any time and resume from **Trainee assignments**. For **HR · Find Garrett**, compare the asset tag with the application log. In Immersive, visit Garrett on the third floor and press **T** to talk. Blueprint includes the same evidence in the directory.
+
+At 400, 600 and 1,000 promotion points, **Network jobs** adds a new desk connection, a router maintenance window and a two-department outage. Test delivery in each practice network for 100 XP per first completion. Leaving an unfinished network job resets its practice network.
+
+Mail draws up to three open assignments from a shuffled queue. Your device remembers the order. Jobs include Ethernet, address leases, DNS, gateways, fiber and combined faults. **Shift report** shows your next promotion. Every XP counts as one promotion point. File your certificates there for another 75 points each, once per certificate. You keep your certificates.
 
 Walk west from the plaza or select **Byte Café** and press **E** at the counter for 25 XP once per local calendar day. **Preview packets** animates sample traffic along working links without changing the simulator. Use **Run** for actual simulation traffic or **Watch packets in 3D** after a successful workstation test.
 
@@ -114,6 +128,23 @@ Walk west from the plaza or select **Byte Café** and press **E** at the counter
 5. Return to the IT desk and **Verify & close**. Each case earns 100 XP the first time a fresh test passes. **Shift report** shows your progress and lets you restart after all 20 repairs.
 
 The training model checks a reserved address, DNS and gateway settings, then uses the existing routing engine for simulated connectivity and TCP delivery. The email, browser and terminal operate entirely inside PacketVerse. Progress, messages and notes are stored in this browser when local storage is available. No email is sent to real accounts.
+
+### 3D PC repair
+
+Travel to **Computer workshop** in Immersive. Pick up the screwdriver or inspect the loose memory module on the bench. Press **E** and choose **3D PC repair** to start a simulation. Practice pays no XP and resets when you close the window.
+
+1. Pick a symptom and run diagnostics. Identify the part that explains the readings. The X-ray view lets you see inside while the panel is installed.
+2. Shut down, unplug power and attach the simulated anti-static strap. Remove the four corner screws and lift the panel.
+3. Drag to rotate the case. Select a marker or use the matching button. The mint diamond suggests the next step. The tray tracks removed parts.
+4. Restore the connections, secure all fasteners and replace the panel. Reconnect power, start the computer and repeat the test.
+
+| Symptom | Repair | Evidence of success |
+| --- | --- | --- |
+| Only 8 GB of 16 GB detected | Reseat the second memory module and lock the latch | Both slots pass and the total reads 16 GB |
+| No boot device | Release the M.2 screw, reseat the original drive and secure it | The drive is detected and the desktop loads |
+| Thermal shutdown | Disconnect the case fan, undo four screws, replace the fan and reconnect it | Fan speed reaches 1,200 RPM and temperature holds at 43 °C |
+
+For **Ben Ortiz** or **Robin Hayes**, diagnose the drop-off first and choose **Repair in 3D**. The bench uses a training chassis for both devices. Choose **Apply to drop-off**, then **Verify repair**. Closing before applying leaves the ticket at the repair step. You can also use the original parts board. Text controls cover the same steps if the 3D view cannot load.
 
 ### Hardware drop-offs
 
@@ -151,7 +182,7 @@ From the starting view, hold **W** to descend the stairs. At the green **IT / EX
 
 ![The upstairs workstation shows current simulation totals on its monitor](assets/images/walkthrough.jpg)
 
-Open **Graphics settings** with the sliders icon at the right edge of the workspace. Low reduces rendering resolution. Medium adds room lights and textured flooring. High adds shadows and rack wiring. Ultra increases shadow and display resolution. Try a lower setting if motion is choppy. Daylight, Twilight, device names and packet glow are adjustable. The browser remembers the settings locally when storage is available. They are separate from project files.
+Open **Graphics settings** with the sliders icon at the right edge of the workspace. Low reduces rendering resolution. Medium adds furnished interiors, surface textures and workbench lighting. High adds shadows, detailed rack ports, reflective glass, cloudy skies and leafy trees. Ultra increases foliage density, shadow detail and display resolution. In Immersive, try Computer workshop, Room 204 and Fiber distribution from the travel menu. Close-up props only render near the rooms they belong to. Try a lower setting if motion is choppy. Daylight, Twilight, device names and packet glow are adjustable. The browser remembers the settings locally when storage is available. They are separate from project files.
 
 ![Office network diagram with device addresses](assets/images/wiring.png)
 

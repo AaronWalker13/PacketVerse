@@ -1,0 +1,39 @@
+.pcLab{width:min(1060px,96vw);max-height:95dvh;overflow:auto;padding:0;background:#0b1826;border:1px solid #3a586a;color:#f2f7fb}
+.pcLab::backdrop{background:#020915df}
+.pcLab .pcHeader,.pcTools,.pcActions{display:flex;align-items:center;gap:8px}
+.pcLab .pcHeader{padding:15px 20px;border-bottom:1px solid #294358}
+.pcLab .pcHeader div{margin-right:auto}
+.pcLab h2,.pcLab h3{margin:3px 0;letter-spacing:-.03em;font-size:22px}
+.pcLab small{font:bold 12px monospace;letter-spacing:.09em;color:#69ebd1;text-transform:uppercase}
+.pcLab .pcHeader button{font-size:21px}
+.pcLayout{display:grid;grid-template-columns:minmax(0,1fr) 325px}
+.pcView{position:relative;min-height:450px;overflow:hidden;background:linear-gradient(#619ba012 1px,transparent 1px),linear-gradient(90deg,#619ba012 1px,transparent 1px),radial-gradient(ellipse at center,#27455b,#09121e);background-size:26px 26px,26px 26px,auto}
+.pcView canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;filter:drop-shadow(0 16px 14px #02071199)}
+.pcView canvas:active{cursor:grabbing}
+.pcView span,.pcTools{position:absolute;left:14px;z-index:1}
+.pcView span{bottom:12px;color:#b9cedd;pointer-events:none;font-size:13px}
+.pcTools{top:12px;gap:4px}
+.pcTools button,.pcActions button,.pcRestart{font-size:13px;min-height:36px;padding:6px 10px}
+.pcPins button{position:absolute;transform:translate(-50%,-50%);padding:0;min-height:0;width:26px;height:26px;background:#102333af;color:#fff;border:1px solid #d3eaff;border-radius:50%;box-shadow:0 1px 6px #0009}
+.pcPins button.pcNext,.pcPins button:hover{background:#62efcc;color:#092e32;border-color:white;box-shadow:0 0 0 5px #48ffda36}
+.pcLayout section{padding:22px 18px;background:#102334}
+.pcLayout p{color:#d4e4ef;font-size:15px;line-height:1.5;margin:10px 0 16px}
+.pcActions{flex-wrap:wrap;gap:6px}
+.pcActions button{flex:auto}
+.pcActions .primary{order:-1;width:100%;color:#08242c;background:#62e3c3}
+.pcTray{margin:16px 0;padding:12px 0;border-block:1px solid #345064;color:#ffcf81;font:13px/1.5 monospace}
+.pcRestart{background:transparent;color:#bed3e2}
+@media(max-width:790px){
+ .pcLayout{grid-template-columns:1fr}
+ .pcLab .pcHeader{padding:9px 12px;flex-wrap:wrap}
+ .pcLab .pcHeader small{display:none}
+ .pcLab .pcHeader select{max-width:44vw}
+ .pcLab h2,.pcLab h3{font-size:17px}
+ .pcView{min-height:0;height:clamp(235px,70vw,37dvh)}
+ .pcLayout section{padding:12px}
+ .pcView span{font-size:11px;bottom:3px}
+ .pcTools{top:4px;left:5px}
+ .pcTools button{min-height:28px;font-size:12px}
+ .pcLayout p{margin:6px 0 10px;font-size:14px}
+ .pcTray{margin:9px 0;padding:7px 0}
+}

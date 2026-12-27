@@ -23,10 +23,52 @@ function makeLighting(T,renderer,scene,key,preview){
     const sprite=new T.Sprite(materials.get(id));
     sprite.scale.setScalar(diameter);return sprite;
   }
-  const spots=[0xffbf73,0x58edcf,0x54baff].map(c=>{
+  const spotColors=[0xffbf73,0x58edcf,0x54baff];
+  const spots=spotColors.map(c=>{
     const l=new T.PointLight(c,12,8,2);ambient.add(l);return l;
   });
+  // Reuse the three studio lights at nearby campus fixtures. Positions are in
+  // plan units, just like the furniture. The scene applies the campus scale.
+  const fixtures=[];
+  function lamp(x,y,z,color,power){fixtures.push({x,y,z,color,power,weight:0})}
+  for(let floor=0;floor<4;floor++){
+    const y=3.72+floor*Campus.height;
+    lamp(-9.3,y,-1.68,0xffdfa9,14);
+    lamp(-5.8,y,-1.68,0xc7eaff,13);
+    lamp(-7.6,y,2.5,0xffedda,11);
+  }
+  for(const z of [-12,-10.35,-8.7])lamp(-19.52,2.95,z,0xffbf7c,8);
+  for(const z of [11.3,15.6,20.3])lamp(-18.5,3.42,z,0xffdea0,17);
+  for(const x of [5.6,8.3,10.8])lamp(x,3.65,-.55,0xa4dcff,15);
+  for(const z of [-9.3,-5.7,-1.9,1.8])lamp(14.4,4.2,z,0x92dbff,20);
+  for(const x of [2,-10]){
+    lamp(x,4.6,-21.2,0xffedca,29);
+    for(const side of [-1,1])lamp(x+side*2.7,4.5,-17.4,0xbbe6ff,23);
+  }
+  for(const x of [-10,-4,2,7])lamp(x,3.75,-8.65,0xffd49a,15);
+  const lastEye=new T.Vector3();
+  let lastBrightness=-1;
+  function illuminate(eye,brightness){
+    if(!settings()||lastBrightness===brightness&&lastEye.equals(eye))return;
+    lastBrightness=brightness;lastEye.copy(eye);
+    const {x,y,z}=eye;
+    for(const f of fixtures){
+      const dy=f.y-y-1.8;
+      const distance=(x-f.x)**2+(z-f.z)**2+dy*dy*2;
+      f.weight=1-T.MathUtils.smoothstep(distance,3,55);
+    }
+    fixtures.sort((a,b)=>b.weight-a.weight);
+    // Fade a fixture to zero before its slot is reassigned.
+    const cutoff=fixtures[spots.length].weight;
+    spots.forEach((light,i)=>{
+      const f=fixtures[i];
+      light.position.set(f.x,f.y,f.z);
+      light.color.setHex(f.color);
+      light.intensity=f.power*(1.18-.28*brightness)*f.weight*T.MathUtils.smoothstep(f.weight-cutoff,0,.16);
+    });
+  }
   function setup(p){
+    lastBrightness=-1;
     const level=settings(),day=config.light==='Daylight',campus=p.environment==='Campus';
     sky.color.setHex(day?0xfff7dd:0xc7eaff);
     sky.groundColor.setHex(day?0xb9b4bc:0x647693);
@@ -37,7 +79,7 @@ function makeLighting(T,renderer,scene,key,preview){
     const positions=campus?[[-8,8.7,-.75],[-5.9,3.6,.3],[8,4,.4]]:[[-6,3,-1],[0,3.5,-2],[6,3,-1]];
     spots.forEach((l,i)=>{
       l.visible=level>=1&&p.environment!=='Grid'&&(!preview||campus);
-      l.position.set(...positions[i]);l.intensity=(day?7:17)*(level===3?1.3:1);
+      l.color.setHex(spotColors[i]);l.position.set(...positions[i]);l.intensity=(day?7:17)*(level===3?1.3:1);
     });
     if(!renderer)return;
     const shadows=level>=2;
@@ -57,7 +99,7 @@ function makeLighting(T,renderer,scene,key,preview){
     });
     renderer.shadowMap.needsUpdate=shadows;
   }
-  return {setup,halo,texture,config,level:settings,
+  return {setup,illuminate,halo,texture,config,level:settings,
     ratio:()=>Math.min(devicePixelRatio*(settings()===3?1.35:1),[.85,1.25,1.75,2.5][settings()]),
     save(){try{localStorage.setItem('pv-graphics',JSON.stringify(config))}catch{}}
   };
@@ -104,18 +146,24 @@ function makeWalkthrough(T,canvas,draw){
     const {x,z}=camera.position,s=Campus.stairs;
     const direction=Math.sin(heading);
     const remaining=direction<0?s.bottom-x:x-s.top;
-    const slope=campus?T.MathUtils.clamp(Math.min(z-s.front,(remaining+.55)/1.85),0,1):0;
+    const slope=campus&&x>=s.left&&x<=s.right?T.MathUtils.clamp(Math.min(z-s.front,(remaining+.55)/1.85),0,1):0;
     const climb=z>s.back?-direction:direction;
     const pitch=tilt+slope*climb*(climb<0?.34:.57);
     const coffee=campus&&x< -17.3&&z> -12.8&&z< -7.6;
     const room=campus&&typeof District!=='undefined'?District.at(x,z):null;
     const lift=campus&&Campus.atLift(x,z);
     const counter=campus&&x< -5.7&&x> -9.6&&z<2.5&&z> -1.8;
-    const department=counter&&floor===2*Campus.height?{id:'marketing',action:'Prepare announcement'}:
+    const department=counter&&x> -8.55&&floor===2*Campus.height?{id:'marketing',action:'Prepare announcement'}:
       counter&&floor===3*Campus.height?{id:'services',action:'Help with check-in'}:null;
     const snacks=campus&&Math.abs(x+10.52)<.96&&z< -5.2&&z> -6.93;
     const mystery=campus&&x>10.28&&x<11.85&&z< -.27&&z> -1.8&&CampusLife.d.flags.register;
-    const action=room||department||(lift?{id:'lift',action:'Elevator · '+(1+Math.round(floor/Campus.height))+'F'}:
+    const station=room?.id==='dorm'?(
+      x< -16.51&&z>11.2?(z<15.7?{id:'cable',action:'Room 203 · Inspect study PC'}:{id:'coverage',action:'Room 204 · Test Wi-Fi'}):
+      z>11.3&&z<15.25?{id:'console',action:'Games · Check console'}:
+      x> -14.6&&z<10?{id:'router',action:'Lounge · Inspect router'}:null):null;
+    const lab=campus&&x>12.6&&z< -2?{id:'fiberLab',action:'Trace fiber with Ada'}:
+      campus&&x>7.95&&x<10.9&&z>1.4?{id:'serverLab',action:'Data center lab'}:null;
+    const action=station||room||department||lab||(lift?{id:'lift',action:'Elevator · '+(1+Math.round(floor/Campus.height))+'F'}:
       snacks?{id:'snacks',label:'Vending machine',action:'Use vending machine'}:
       mystery?{id:'terminal',label:'Unlisted PC',action:'Inspect terminal'}:null);
     const door=action?{name:action.action}:coffee?{name:'Byte Café'}:campus&&z< -14?Campus.halls.find(hall=>Math.abs(hall.x-x)<hall.half):null;
@@ -219,6 +267,9 @@ function makeWalkthrough(T,canvas,draw){
     ]:[['Network overview',0,0,5.7,0,-.2]];
     const oldCount=spots.length;
     if(campus&&typeof District!=='undefined')spots.push(...District.stops,
+      ['Residence games',-15.63,0,11.42,-2.30,-.14],
+      ['Room 203',-17.64,0,11.96,2.54,-.15],
+      ['Room 204',-17.64,0,16.48,2.54,-.15],
       ['Elevator',Campus.lift.x,0,Campus.lift.z,0,.035],['Vending machine',-10.52,0,-6.76,Math.PI,-.28],
       ['Spare terminal',11.25,0,-.32,0,-.13]);
     const counterZ=canvas.clientWidth<canvas.clientHeight*.85?2.1:.56;
@@ -227,7 +278,9 @@ function makeWalkthrough(T,canvas,draw){
       ['Stairs · 3F',-2.68,2*Campus.height,5.42,Math.PI/2,.05],
       ['Stairs · 4F',-10.8,3*Campus.height,5.42,-Math.PI/2,-.15],
       ['Meet Marketing',-5.03,2*Campus.height,.04,0,-.065],
-      ['Meet Student Services',-9.88,3*Campus.height,.04,0,-.065]);
+      ['Meet Student Services',-9.88,3*Campus.height,.04,0,-.065],
+      ['Garrett',-10.71,2*Campus.height,2.53,-.118,-.17],
+      ['Garrett’s monitors',-8.65,2*Campus.height,-.52,1.98,-.1]);
     const desk=(office||campus)&&p.nodes.find(n=>n.type==='Computer');
     if(desk)spots.push(['Desk toys',desk.x-.63,campus?Campus.level(desk):0,desk.z+2.32,-.116,-.335]);
     for(const n of p.nodes){
@@ -256,7 +309,7 @@ function makeWalkthrough(T,canvas,draw){
     }
     const groups=[];
     for(const [i,[label]] of spots.entries()){
-      const section=i>=spots.length-p.nodes.length?'Devices':campus&&i>=oldCount+9&&i<oldCount+15?'Main building':campus&&i>=oldCount&&i<oldCount+6?'West Quad':campus&&i>=oldCount+6?'Activities':['Desk toys','Byte Café','IT bookshelf','Fiber hub entrance'].includes(label)?'Activities':
+      const section=i>=spots.length-p.nodes.length?'Devices':campus&&i>=oldCount+12&&i<oldCount+18?'Main building':campus&&i>=oldCount&&i<oldCount+9?'West Quad':campus&&i>=oldCount+9?'Activities':['Desk toys','Byte Café','IT bookshelf','Fiber hub entrance'].includes(label)?'Activities':
         i>=(campus?11:office?3:Infinity)?'Meet people':'Places';
       if(groups.at(-1)?.label!==section){
         const group=document.createElement('optgroup');
@@ -373,7 +426,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
   shell.userData.cleanup=()=>{for(const item of resources)item.dispose()};
   function panel(parent,px,y,pz,width,height,paint){
     const sheet=document.createElement('canvas');
-    sheet.width=width<.5?256:level>1?1024:512;sheet.height=Math.round(sheet.width*height/width);
+    sheet.width=width<.75?256:width<2.5||level<2?512:1024;sheet.height=Math.round(sheet.width*height/width);
     const ctx=sheet.getContext('2d');
     paint(ctx,sheet.width,sheet.height);
     const map=own(new T.CanvasTexture(sheet));map.colorSpace=T.SRGBColorSpace;
@@ -433,10 +486,33 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       wall.add(cable);
     }
   }
+  // A shared pane shader picks up the sky at grazing angles without a
+  // second scene render. Keep the centre clear for reading through glass.
+  const glazing=own(new T.MeshBasicMaterial({
+    color:0x85d8ff,opacity:night?.105:.16,transparent:true,side:T.DoubleSide,depthWrite:false
+  }));
+  if(level>=2){
+    glazing.forceSinglePass=true;
+    glazing.onBeforeCompile=shader=>{
+      const vary='varying vec3 paneRay; varying vec3 paneNormal;\n';
+      shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        paneRay=mvPosition.xyz;
+        paneNormal=normalMatrix*normal;
+      `);
+      shader.fragmentShader=vary+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 ray=normalize(paneRay), n=normalize(paneNormal);
+        float edge=1.-abs(dot(ray,n));
+        vec3 reflection=inverseTransformDirection(reflect(ray,n),viewMatrix);
+        float horizon=1.-smoothstep(.0,.38,abs(reflection.y-.12));
+        diffuseColor.rgb=mix(vec3(.09,.24,.39),vec3(.73,.91,1.),horizon);
+        diffuseColor.a=opacity*(.54+.6*horizon)+edge*edge*.32;
+      `);
+    };
+  }
   function glass(px,y,pz,width,height,angle,parent=shell){
-    const pane=new T.Mesh(own(new T.PlaneGeometry(width,height)),own(new T.MeshBasicMaterial({
-      color:0x85d8ff,opacity:night?.105:.16,transparent:true,side:T.DoubleSide,depthWrite:false
-    })));
+    const pane=new T.Mesh(own(new T.PlaneGeometry(width,height)),glazing);
     pane.position.set(px,y,pz);pane.rotation.y=angle;parent.add(pane);
   }
   function campusPassage(){
@@ -508,8 +584,38 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     const foliage=(...args)=>crowns.push(args);
     const shade=(x,z,w,d)=>shadows.push([0x020d19,x,.068,z,w,1,d]);
     const pool=(x,z,w,d,color)=>pools.push([color,x,.071,z,w,1,d]);
+    // Recessed stone joints and slim bronze fins between the street entrances.
+    if(level>0){
+      for(const x of [.041,4.152]){
+        u(ink,x,4.47,-1.08,.16,.19,6.44);
+        u(steel,x,.195,-1.08,.17,.28,6.44);
+        glass(x,2.32,-1.08,6.44,4.17,Math.PI/2,group);
+      }
+      for(let i=0;i<8;i++){
+        const z=-4.1+i*.868;
+        for(const x of [.041,4.152]){
+          u(0x544137,x,2.29,z,.077,4.45,.076);
+          u(0xbb865a,x+(x<1?.034:-.034),2.27,z,.046,4.41,.069);
+        }
+      }
+      for(let j=0;j<8;j++)u(0x152535,2,.003,-4.11+j*.72,2.77,.008,.014);
+    }
     const cups=[];
-    buildCampusSquare({u,group,glass,panel,lightStrip,level,foliage,shade,pool,cup:(...args)=>cups.push(args)});
+    if(level>0&&!previewOnly){
+      furnishCampus({T,kits,own,interior:group,panel,lighting,level,shell});
+      const lamp=new T.PointLight(0xffcf91,11,6,1.7);
+      lamp.position.set(-17.66,3.08,-5.41);
+      group.add(lamp);
+    }else if(!previewOnly){
+      // The low preset already has a fixed desk in District.build.
+      const g=new T.Group(),span=Campus.scale('Campus');
+      g.position.set(-17.66,0,-5.26);
+      g.scale.set(1/span,1,1/span);group.add(g);
+      benchEquipment(T,kits,own,shell,g);
+      shell.userData.bench.ram.position.x=-.39;
+      shell.userData.bench.driver.position.z=-1.35;
+    }
+    buildCampusSquare({u,group,glass,panel,lightStrip,level:previewOnly?0:level,foliage,shade,pool,cup:(...args)=>cups.push(args)});
     instances(cups,new T.CylinderGeometry(.55,.47,1,16),new T.MeshStandardMaterial({roughness:.66}));
     function instances(items,geometry,material){
       const mesh=new T.InstancedMesh(own(geometry),own(material),items.length);
@@ -520,7 +626,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       });
       group.add(mesh);
     }
-    if(crowns.length)instances(crowns,new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({flatShading:true}));
+    if(crowns.length)instances(crowns,new T.IcosahedronGeometry(1,level>0?1:0),new T.MeshStandardMaterial({flatShading:!level,roughness:.97}));
     // Reuse the light falloff map for contact shadows and warm pools on the paving.
     function decals(items,opacity,blending){
       if(items.length)instances(items,new T.PlaneGeometry().rotateX(-Math.PI/2),
@@ -608,7 +714,7 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
       c.fillStyle=fade;c.fillRect(0,0,512,105);c.translate(512,0);c.rotate(Math.PI/2);
     }
     const map=own(new T.CanvasTexture(sheet));map.colorSpace=T.SRGBColorSpace;map.anisotropy=level>1?4:1;
-    const mat=own(new T.MeshStandardMaterial({map,metalness:kind==='metal'?.28:.02,roughness:kind==='wood'?.6:.87}));
+    const mat=own(new T.MeshStandardMaterial({map,metalness:kind==='metal'?.28:.02,roughness:kind==='wood'?.47:kind==='metal'?.62:.94}));
     const mesh=new T.Mesh(own(new T.PlaneGeometry(width,depth)),mat);
     mesh.rotation.x=-Math.PI/2;mesh.position.set(px,y,pz);mesh.receiveShadow=true;shell.add(mesh);
   }
@@ -725,13 +831,17 @@ function decorateRooms(T,kits,shell,p,lighting,previewOnly){
     u(0x375771,0,.38,z,2*x,.76,.09);
   }
   // A distant skyline closes the horizon beyond the walkable cutaway.
-  const skyline=kits.kit();
+  const skyline=kits.kit(true);
   for(let i=0;i<52;i++){
     const a=i*Math.PI/26,h=4+(i*13%19)*.79;
     const px=Math.sin(a)*43,pz=Math.cos(a)*43;
     skyline.box(night?0x152c47:0x7799b0,px,h/2-3,pz,5.15,h,4.44,false,a);
     if(level>1)for(let k=0;k<h-2;k+=1.35){
-      skyline.box((i+Math.floor(k))%4?0x447398:warm,px-Math.sin(a)*2.24,k-2,pz-Math.cos(a)*2.24,3.7,.22,.06,true,a);
+      for(let j=0;j<5;j++){
+        const offset=(j-2)*.899;
+        const color=(i*13+Math.floor(k)*7+j*3)%11<2?0xeac78e:0x385373;
+        skyline.box(color,px-Math.sin(a)*2.24+Math.cos(a)*offset,k-2,pz-Math.cos(a)*2.24-Math.sin(a)*offset,.688,.69,.06,true,a);
+      }
     }
   }
   interior.group.add(skyline.finish());

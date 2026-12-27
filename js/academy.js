@@ -255,11 +255,13 @@ const Academy=(()=>{
     el(badge,'b',level);
     el(bar,'h2',rank+' · Level '+level);
     button(bar,'Back to lessons',()=>select(topic));
-    const meter=el(pane,'progress');meter.max=250;meter.value=xp%250;
+    const meter=el(pane,'progress');meter.max=600;meter.value=xp%600;
     meter.setAttribute('aria-label','Experience toward next level');
-    el(pane,'p',xp+' XP · '+((250-xp%250)+' XP to the next level')+' · '+count+'/15 certificates · '+data.tickets.length+'/20 unique IT tickets');
+    el(pane,'p',xp+' XP · '+((600-xp%600)+' XP to the next level')+' · '+count+'/15 certificates · '+data.tickets.length+'/20 unique IT tickets');
     const job=player.promotion();
     el(pane,'p','IT career · '+job.title+' · '+job.points+' promotion points · '+data.bonus+' café XP');
+    el(pane,'p',job.goal);
+    button(pane,'Promotion review',()=>StaffDesk.open('review'));
     if(job.available.length)button(pane,'File certificates for +'+job.available.length*75+' promotion points',()=>{file();profile(id)});
     if(message)el(pane,'p',message,'awardNotice');
     const refreshName=id&&data.awards[id]?certificateOptions(pane,id,!!message):null;
@@ -269,7 +271,7 @@ const Academy=(()=>{
     const name=el(line,'input');name.id='playerName';name.value=data.name;name.maxLength=40;
     name.oninput=()=>{data.name=name.value.trim()||'Campus learner';save();refreshName?.()};
     el(pane,'h3','My certificates');
-    if(!count)el(pane,'p','Earn 150 XP for each new certificate and 100 XP per unique help desk ticket. Every 250 XP advances your character one level.');
+    if(!count)el(pane,'p','Earn 150 XP for each new certificate and 100 XP per unique help desk ticket. Every 600 XP advances your character one level.');
     for(const key of titles)if(data.awards[key])button(pane,library.titles[key],()=>profile(key),'credential');
     const tracks=el(pane,'details');el(tracks,'summary','Track progress and XP');
     for(const [title,ids] of Object.entries(library.groups)){
@@ -279,10 +281,10 @@ const Academy=(()=>{
     }
     const line2=el(tracks,'div','','classLine');el(line2,'span','IT Operations');el(line2,'b',data.tickets.length+' / 20 · '+100*data.tickets.length+' XP');
     const a=player.activityStats();
-    for(const [name,value] of [['Hardware diagnosis',a.diagnosisXP],['Repair bench',a.repairXP],['Awareness drill',a.awarenessXP]]){
+    for(const [name,value] of [['Hardware diagnosis',a.diagnosisXP],['Repair bench',a.repairXP],['Awareness drill',a.awarenessXP],['Field assignments',a.fieldXP]]){
       const line=el(tracks,'div','','classLine');el(line,'span',name);el(line,'b',value+' XP');
     }
-    el(tracks,'p','Every 250 XP advances your character one level. Replaying a completed course or ticket keeps your highest level.');
+    el(tracks,'p','Every 600 XP advances your character one level. Replaying a completed course or ticket keeps your highest level.');
   }
   function open(id){
     if(dialog.open)return;
@@ -311,6 +313,7 @@ const Academy=(()=>{
     if(!player.awardActivity(id))return false;
     save();
     Career.refresh();
+    if(id.startsWith('review-'))CampusLife.record(id,'Promoted to '+player.promotion().title);
     if(id==='awareness')CampusLife.record('awareness','Completed the staff awareness drill · +100 XP');
     return true;
   }

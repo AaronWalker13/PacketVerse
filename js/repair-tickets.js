@@ -263,6 +263,7 @@ const RepairTickets=(()=>{
       add('h3',job.device,intro);
       add('b',job.owner,intro);
       add('p','“'+(step===6?job.thanks:job.symptom)+'”');
+      explain(box,'POST','RAM','SSD','CPU','Ethernet');
       const legend=add('div','',box,'dropProgress');
       ['Intake','Tests','Diagnosis','Repair','Verify','Return'].forEach((name,i)=>{
         const label=add('span',(step>i?'✓ ':'')+name,legend);
@@ -311,6 +312,17 @@ const RepairTickets=(()=>{
         drawBoard(board,job.parts[job.fix],fitted);
         if(fitted)action('Verify repair',null,box,'primary');
         else{
+          const part=job.parts[job.fix];
+          if(['ram','ssd'].includes(part)){
+            const practice=add('button','Repair in 3D',box,'primary');
+            practice.type='button';
+            practice.onclick=()=>openPCRepair(part,()=>{
+              const live=desk.current();
+              if(live.id!==job.id||live.stage!=='repair')return;
+              const result=desk.act('repair',job.fix);
+              if(result.ok)draw('Reassembled and tested. Verify the original symptom to close the repair.',true);
+            });
+          }
           const choices=add('div','',box,'dropChoices dropTray');
           job.actions.forEach((title,i)=>{
             const button=action(title,i,choices);

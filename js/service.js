@@ -10,7 +10,7 @@ function makeServiceDesk(engine,stored){
       hint:'Look at the Ethernet socket on the workstation. The patch lead should run from the PC to the floor switch.',
       repair:'Reconnecting the Ethernet lead restored the first hop from the desk to the floor switch.'},
     {user:'Mina Park',host:8,room:'Design studio · 2F',subject:'Only local services work',priority:'High',at:'08:23',
-      body:'I can reach our local directory but the server across the street won’t respond, even by IP. I copied some settings from an old laptop yesterday.',
+      body:'My computer can reach the router in this building, but the website on the server across the street won’t load. I copied settings from an old laptop yesterday.',
       hint:'Check the default gateway. Traffic to another subnet needs the local router.',
       repair:'The gateway forwards traffic beyond the local subnet. The remote server is on a different subnet.'},
     {user:'Luis Torres',host:9,room:'IT department · 1F',subject:'New PC has no campus address',priority:'Normal',at:'08:37',
@@ -49,6 +49,11 @@ function makeServiceDesk(engine,stored){
   const node=id=>network.nodes.find(n=>n.id===id);
   node(5).ip='192.168.2.5';
   const gateway=node(3).ip,site='intranet.pv.test';
+  // Add the worked example only after the advanced tickets have copied their general hints.
+  const wrongGateway='192.168.1.254';
+  tickets[2].hint='The router is the way out to another network. The setting that tells your computer which router to use is called the default gateway.';
+  tickets[2].steps='The copied address was '+wrongGateway+'. Set Default gateway to '+gateway+', choose Apply on that row, then Test website. Leave DNS server unchanged.';
+  tickets[2].repair='The PC was sending traffic for other networks to the wrong address. The website loaded through the correct router, and IT confirmed it with a fresh test.';
   for(const [id,x,floor,name] of [[7,-9.38,2,'Art PC'],[8,-5.7,2,'Review PC'],[9,-9.38,1,'Support PC'],[10,-5.7,1,'Ops PC']]){
     network.nodes.push({id,x,z:-3.12,floor,name,type:'Computer',ip:'192.168.1.'+id});
     network.links.push(engine.cable(id,floor===2?2:3));
@@ -93,7 +98,7 @@ function makeServiceDesk(engine,stored){
     const faults=tickets[i].fault.split(" ");
     if(faults.includes("dns"))settings[id].dns='192.168.1.99';
     if(faults.includes("patch"))link(id).fail=0;
-    if(faults.includes("gateway"))settings[id].gateway='192.168.1.254';
+    if(faults.includes("gateway"))settings[id].gateway=wrongGateway;
     if(faults.includes("lease"))node(id).ip='169.254.20.9';
     if(faults.includes("fiber"))fiber.fail=0;
     // Recreated on resume before applying the saved repairs.

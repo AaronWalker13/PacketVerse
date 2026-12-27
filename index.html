@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/repair-tickets.css">
   <link rel="stylesheet" href="css/awareness.css">
 <link rel="stylesheet" href="css/workshop.css">
+  <link rel="stylesheet" href="css/pc-repair.css">
 </head>
 <body>
 <header>
@@ -126,6 +127,11 @@
         <button id="typeKeys">Tap keys</button>
         <button id="rollPencil">Roll pencil</button>
         <button id="tipBin">Tip bin</button>
+        <button id="holdRam" hidden>Inspect RAM</button>
+        <button id="holdDriver" hidden>Pick up screwdriver</button>
+        <button id="turnTool" hidden>Turn</button>
+        <button id="returnTool" hidden>Put back</button>
+        <span id="toolNote" role="status" hidden></span>
       </div>
       <div id="walkPad" aria-label="Walk controls">
         <button data-walk="w" title="Walk forward" data-icon="right"></button>
@@ -194,6 +200,7 @@
 <dialog id="academy" aria-labelledby="academyName">
   <div class="schoolHead">
     <h2 id="academyName">Security academy</h2>
+    <button id="arenaButton">Red Hat vs White Hat</button>
     <button id="learner" data-icon="cap"></button>
     <button id="leaveAcademy" data-icon="close">Exit</button>
   </div>
@@ -345,11 +352,11 @@
           <h1 id="welcomeTitle">Understanding <span>Network Engineering</span></h1>
           <p>You’re hired! Join the PacketVerse campus IT team. We’ll guide you through your first repair, one step at a time.</p>
           <div class="welcomeActions">
-            <button class="primary" id="startCareer" data-icon="mail">Start your IT career</button>
+            <button id="begin" class="primary" data-icon="book">Learn packet tracing</button>
+            <button id="startCareer" data-icon="mail">Start your IT career</button>
             <button id="enter">Open simulator</button>
           </div>
           <details id="morePaths"><summary>More ways to explore</summary><div id="quickStart">
-            <button id="begin" data-icon="book">Learn packet tracing</button>
             <button id="startCampus" data-icon="cap">Training campus</button>
             <button id="startSandbox" data-icon="plus">Sandbox</button>
             <button id="startSecurity" data-icon="shield">Security lab</button>
@@ -409,6 +416,8 @@
 <script src="js/campus.js"></script>
 <script src="js/district.js"></script>
 <script src="js/square.js"></script>
+<script src="js/interiors.js"></script>
+<script src="js/finishes.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/departments.js"></script>
 <script src="js/tower.js"></script>
@@ -416,6 +425,9 @@
 <script src="js/blueprint.js"></script>
 <script src="js/desk-play.js"></script>
 <script src="js/conversations.js"></script>
+<script src="js/garrett.js"></script>
+<script src="js/character-parts.js"></script>
+<script src="js/garrett-rig.js"></script>
 <script src="js/people.js"></script>
 <dialog id="passPanel" aria-labelledby="passTitle">
   <div class="passHeader"><h2 id="passTitle">Campus</h2><button id="passClose" aria-label="Close campus menu">×</button></div>
@@ -446,12 +458,18 @@
 <script src="js/courses.js"></script>
 <script src="js/certificate.js"></script>
 <script src="js/academy.js"></script>
+<script src="js/pc-repair.js"></script>
 <script src="js/repair-tickets.js"></script>
 <script src="js/awareness.js"></script>
+<script src="js/network-jobs.js"></script>
+<script src="js/learning.js"></script>
+<script src="js/fieldwork.js"></script>
 <script src="js/career.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/workshop.js"></script>
 <script src="js/department-tasks.js"></script>
+<script src="js/campus-labs.js"></script>
+<script src="js/practice.js"></script>
 <script src="js/pass.js"></script>
 <script src="js/welcome.js"></script>
 </body>

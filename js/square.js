@@ -37,7 +37,7 @@ function buildCampusSquare({u,group,glass,panel,lightStrip,cutaway=false,level=0
     u(dark,-19.95,3.94,z,.024,1.12,.024);
     u(wood,-19.95,3.38,z,.46,.23,.46);
     u(cream,-19.95,3.23,z,.39,.08,.39,true);
-    for(let j=0;j<3;j++){
+    for(let j=0;j<(level&&z!==-10.36?0:3);j++){
       cup(0xffefcc,-19.67,1.42,z+j*.24,.144,.24,.153);
       cup(0x1a5345,-19.67,1.43,z+j*.24,.15,.106,.16);
       cup(dark,-19.67,1.546,z+j*.24,.168,.034,.18);

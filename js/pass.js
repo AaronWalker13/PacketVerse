@@ -3,7 +3,7 @@
 const StaffDesk=(()=>{
   const {d,record,choices,credits,save}=CampusLife;
   const panel=$('passPanel'),body=$('passBody'),nav=$('passNav');
-  const names={map:'Campus map',id:'Staff ID',log:'Journal',world:'World',workshop:'Computer workshop',
+  const names={commission:'Workshop · Build to order',labs:'Campus practice labs',serverLab:'Data center',fiberLab:'Fiber Hub',console:'Game room',coverage:'Room 204',cable:'Room 203',router:'Residence lounge',arena:'Campus defense game',review:'Promotion review',map:'Campus map',id:'Staff ID',log:'Journal',world:'World',workshop:'Computer workshop',
     library:'Campus library',hq:'Campus HQ',store:'Electronics store',dorm:'Student residence',
     snacks:'Byte Bites',terminal:'Spare terminal',control:'Simulation Control',lift:'Main building elevator',
     repairs:'Repair drop-offs',awareness:'Staff awareness drill',marketing:'Marketing · 3F',services:'Student Services · 4F'};
@@ -85,6 +85,9 @@ const StaffDesk=(()=>{
       }else el('span',title,'passChip',items);
     }
     action('View XP',Reading.ledger,items);
+    action('Campus practice labs',()=>open('labs'),items);
+    action('Promotion review',()=>open('review'),items);
+    action('Red Hat vs White Hat',()=>open('arena'),items);
     action('Visit store',()=>go('Electronics store'),items);
     action('Go to HQ',()=>go('Campus HQ'),items);
   }
@@ -166,9 +169,10 @@ const StaffDesk=(()=>{
       },row);b.disabled=owned||credits()<price;
     }
   }
-  function dorm(){
+  function coverage(){
     el('h3','Room 204 · No signal at the study desk');
-    el('p','June can connect near the hallway but loses video at her desk. Move the access point. Find a location with at least three bars at both desks.');
+    el('p','June can connect near the hallway but loses video at her desk. An access point (AP) connects wireless devices to the wired network. Move it closer to the desks. Find a location with at least three bars at both desks.');
+    explain(body,'Wi-Fi','Router');
     const block=el('div','','wifiPlan');
     const signal=el('p');signal.setAttribute('role','status');
     const row=el('div','','passRow');
@@ -186,7 +190,8 @@ const StaffDesk=(()=>{
     locations.forEach(([name],i)=>action(name,()=>{current=i;render();message('')},row));render();
     action('Test video call',()=>{
       if(current!==1)return message('The call froze. Try a central spot clear of obstructions.');
-      complete('dorm','June finished her call. Both desks have coverage.');
+      const earned=Academy.awardActivity('lab-coverage');
+      complete('dorm','June finished her call. Both desks have coverage.'+(earned?' +100 XP':''));
     },body,'primary');
   }
   function exercise(key,title,story,questions){
@@ -217,7 +222,8 @@ const StaffDesk=(()=>{
     const job=Academy.promotion();
     el('h3',job.title+' · '+job.points+' promotion points');
     el('p','Simulated annual salary · $'+job.salary.toLocaleString('en-US')+'   /   '+job.pay+' campus credits earned from promotions.');
-    el('p',job.next?(job.next[0]-job.points)+' more to reach '+job.next[1]+'.':'You oversee the campus.');
+    el('p',job.goal);
+    action('Promotion review',()=>open('review'));
     action('Review XP and certificates',Reading.ledger);
     action('Awareness drill'+(Academy.hasActivity('awareness')?'  ✓ Completed':job.points<600?' · 600 points':''),()=>open('awareness'));
     if(flags.ghost&&!flags.register)action('Search staff register · N. Frame',()=>{
@@ -285,12 +291,14 @@ const StaffDesk=(()=>{
     }
     rows.querySelector('button:enabled')?.focus();
   }
-  const pages={map,id:identity,log:journal,world,store,dorm,library,hq:headquarters,terminal,control,snacks,lift:()=>{},
+  const pages={...practiceLabs({body,action,el,open}),...campusLabs({el,action,body,message,open,coverage,go}),map,id:identity,log:journal,world,store,library,hq:headquarters,terminal,control,snacks,lift:()=>{},
     marketing:()=>openDepartmentTask('marketing',body,complete,message),
     services:()=>openDepartmentTask('services',body,complete,message),
     awareness:()=>openAwareness(body,message),
     repairs:()=>RepairTickets.render(body),
     workshop:()=>{
+      action('3D PC repair',()=>openPCRepair(),body,'primary');
+      action('Build to order',()=>open('commission'));
       action('Repair drop-offs',()=>open('repairs'));
       openWorkbench(body,()=>complete('workshop','Repair bench · PC started successfully'),d.owned.includes('reader'));
     }};
@@ -298,7 +306,7 @@ const StaffDesk=(()=>{
     if(!pages[key])return;
     $('passTitle').textContent=names[key];
     body.replaceChildren();nav.replaceChildren();
-    nav.hidden=$('desktop').open;
+    nav.hidden=$('desktop').open||!view.available||$('academy').open||$('xpMenu').open;
     for(const [id,title] of Object.entries(tabs)){
       const b=action(title,()=>open(id),nav);b.setAttribute('aria-pressed',id===key);
     }
@@ -307,6 +315,7 @@ const StaffDesk=(()=>{
     panel.scrollTop=0;
   }
   $('passClose').onclick=()=>panel.close();
+  $('arenaButton').onclick=()=>open('arena');
   panel.onclose=()=>{
     Career.refresh();view.redraw();
     if(!document.querySelector('dialog[open]'))$('world').focus({preventScroll:true});

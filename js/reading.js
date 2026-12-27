@@ -95,16 +95,17 @@ const Reading=(()=>{
     function meter(value,max,label){
       const bar=add(body,'progress','');bar.max=max;bar.value=value;bar.setAttribute('aria-label',label);add(body,'p',label);
     }
-    meter(s.xp%250,250,(250-s.xp%250)+' XP to level '+(s.level+1));
+    meter(s.xp%600,600,(600-s.xp%600)+' XP to level '+(s.level+1));
     for(const [name,xp] of [['Network tickets · '+s.repairs+'/20',s.repairs*100],
       ['Diagnoses · '+s.diagnosed+'/6',s.diagnosisXP],['Hardware fixes · '+s.fixed+'/6',s.repairXP],
-      ['Awareness drill',s.awarenessXP],['Certificates · '+s.count+'/15',s.count*150],['IT books · '+s.books.length+'/5',s.books.length*40],['Daily coffee',s.bonus]]){
+      ['Field assignments and labs',s.fieldXP],['Awareness drill',s.awarenessXP],['Certificates · '+s.count+'/15',s.count*150],['IT books · '+s.books.length+'/5',s.books.length*40],['Daily coffee',s.bonus]]){
       const row=add(body,'div',name);add(row,'strong',xp+' XP');
     }
     add(body,'h3',job.points+' promotion points');
-    if(job.next)meter(job.points-job.min,job.next[0]-job.min,(job.next[0]-job.points)+' points to '+job.next[1]);
+    if(job.next)meter(job.points-job.min,job.next[0]-job.min,job.goal);
     else add(body,'p','Highest campus position reached.');
     add(body,'p','Each XP counts toward promotion. Filed certificates added '+(job.points-s.xp)+' extra points.');
+    button(body,'Promotion review',()=>StaffDesk.open('review'));
     if(job.available.length)button(body,'File certificates · +'+job.available.length*75+' points',()=>{Academy.file();Career.refresh();ledger()});
     if(!$('xpMenu').open)$('xpMenu').showModal();
   }

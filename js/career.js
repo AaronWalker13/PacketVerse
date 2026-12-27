@@ -32,10 +32,10 @@ const Career=(()=>{
       ['Welcome to PacketVerse!','You’re hired as our newest IT trainee. Students here study networking and computer science. Your job is to keep their computers connected.','Meet your team'],
       ['Ben Ortiz · Systems administrator','Welcome aboard! I’m Ben. We work at the IT desk on floor one. Mail brings you requests, Network lets you fix a connection and Browser tests the result. You can always return here to check your work.','Read the first request'],
       ['James needs a hand',first.body,'Accept and visit Art PC'],
-      ['Find the missing link','You’re upstairs in Design. The Ethernet cable carries messages between this PC and the network. The dark socket means the link is down.','Connect cable'],
+      ['Find the missing link','You’re upstairs in Design. The Ethernet cable came loose during the move. The dark socket means this PC can’t send packets to the floor switch. Plug the cable back in.','Connect cable'],
       ['The link is back','A green light means the cable is connected. Now test whether the computer can actually load the campus website.','Test website'],
       ['Website loaded','The server across the street replied. Return to IT to run an independent check and close the ticket.','Return and verify'],
-      ['First ticket closed','James Wilson · “'+thanks[first.host]+'”','Open inbox']
+      ['First ticket closed','James Wilson · “'+thanks[first.host]+'”','Continue training']
     ];
     const [heading,copy,action]=stages[step];
     desk.state.orientation=step;persist();
@@ -45,11 +45,12 @@ const Career=(()=>{
     el('b',sheet,'FIRST SHIFT   /   '+(step+1)+' OF 7','good');
     const meter=el('progress',sheet);meter.max=7;meter.value=step+1;
     el('h2',sheet,heading);el('p',sheet,copy);
+    if(step===3||step===4)explain(sheet,'Ethernet','Switch','Packet');
     if(step===3||step===4)socketPanel(sheet,false,step===3,step===3?()=>next.click():null);
     if(step===5)comparison(sheet,first.host,desk.inspect(first.host));
     if(step===6){
       el('strong',sheet,Academy.promotion().title+' · '+Academy.score(),'good');
-      el('p',sheet,'Next up · '+desk.tickets[queue()[0]].subject+'. Each new repair earns 100 XP.');
+      el('p',sheet,'Networking XP · 100 XP earned. Next up · Help Student Services print an ID.');
     }
     const next=button(sheet,action,()=>{
       if(step===0&&view.available){$('places').value='14';$('places').onchange()}
@@ -58,7 +59,7 @@ const Career=(()=>{
       if(step===3){desk.repair(first.host,'patch');guide();scene()}
       if(step===4&&!desk.test(first.host).ok)return render('wire');
       if(step===5){visit(it,true);if(!desk.resolve())return render('mail');guide();hud()}
-      if(step===6){endBriefing();selectedMail=queue()[0];return render('mail')}
+      if(step===6){endBriefing();selectedMail=queue()[0];return render('fieldwork')}
       briefing(step+1);
     },'primary','right');
     if(step<6)button(sheet,'Skip orientation',()=>{endBriefing();visit(station,true)});
@@ -68,13 +69,14 @@ const Career=(()=>{
     desk.state.introduced=true;desk.state.orientation=null;persist();
   }
   function benefits(parent){
-    const {title,points,next,available}=Academy.promotion();
+    const {title,points,next,available,goal}=Academy.promotion();
     el('h2',parent,title+' · '+points+' promotion points');
     if(next){
       const meter=el('progress',parent);meter.max=next[0];meter.value=points;
-      el('p',parent,(next[0]-points)+' more points to become '+next[1]+'.');
+      el('p',parent,goal);
     }
     el('p',parent,'Each XP counts as one point. File each certificate once for 75 extra points. You keep the certificate. Fiber jobs unlock at 300 points and combined repairs at 600.');
+    button(parent,'Promotion review',()=>StaffDesk.open('review'));
     if(available.length)button(parent,'File '+available.length+' certificate(s) · +'+available.length*75+' points',()=>{Academy.file();render('report')},'primary');
     if(view.available)button(parent,'Visit Byte Café',()=>{stand();$('places').value='16';$('places').onchange()});
   }
@@ -105,7 +107,10 @@ const Career=(()=>{
     Academy.credit(desk.state.closed);
     for(const i of desk.state.closed)CampusLife.record('repair-'+i,'Resolved '+ticketNo(i)+' · '+desk.tickets[i].subject);
     const next=queue()[0];
-    $('shiftGoal').textContent=(job()?ticketNo(current())+'  ·  '+job().subject:next===undefined?'Shift complete':'IT desk · Next '+ticketNo(next))+' · '+Academy.score();
+    const goal=job()?ticketNo(current())+'  ·  '+job().subject:
+      done(1)&&Fieldwork.resume(count)?'IT desk · '+Fieldwork.status():
+      next===undefined?'Shift complete':'IT desk · Next '+ticketNo(next);
+    $('shiftGoal').textContent=goal+' · '+Academy.score();
     $('goJob').hidden=!job();
     if(job())$('goJob').textContent='Visit '+readable(target());
     $('shiftScore').textContent=Academy.promotion().title+' · '+Academy.score();
@@ -232,7 +237,8 @@ const Career=(()=>{
     travel.textContent=id===it&&job()?'Visit '+readable(target()):'Return to IT desk';
     travel.onclick=()=>visit(id===it?target():it,true);
     $('stand').hidden=!view.available;
-    render(id===it?(desk.state.closed.length===desk.tickets.length?'report':'mail'):id===core?'wire':'mail');
+    const training=id===it&&!job()&&done(1)&&Fieldwork.resume(desk.state.closed.length);
+    render(training?'fieldwork':id===it?(desk.state.closed.length===desk.tickets.length?'report':'mail'):id===core?'wire':'mail');
     if(!pc.open)pc.showModal();
   }
   function render(next=app){
@@ -256,6 +262,11 @@ const Career=(()=>{
     hud();
     if(app==='mail'&&station===it)return inbox();
     const content=el('div',main,'','pcSheet');
+    if(app==='jobs'&&station===it)return NetworkJobs.render(content,{el,row,button,back:()=>render('mail')});
+    if(app==='fieldwork'&&station===it){
+      return Fieldwork.render(content,{el,button,row,inbox:()=>render('mail'),
+        visit:view.available?label=>{stand();view.travel(label)}:null});
+    }
     if(app==='hardware'&&station===it){
       button(content,'Back to inbox',()=>render('mail'),'dropBack','mail');
       return RepairTickets.render(content);
@@ -275,6 +286,21 @@ const Career=(()=>{
     const layout=el('div',main,'','mailLayout'),list=el('div',layout,'','mailList');
     const head=el('div',list,'','inboxTitle');
     el('h2',head,'Inbox');el('span',head,desk.state.closed.length+' / 20 closed');
+    if(done(1)){
+      const training=button(list,'',()=>render('fieldwork'),'dropInbox');
+      el('b',training,'Trainee assignments');
+      el('span',training,Fieldwork.status());
+      if(Academy.promotion().points>=400){
+        const jobs=button(list,'',()=>render('jobs'),'dropInbox');
+        el('b',jobs,'Network jobs');
+        el('span',jobs,'Expansion · Maintenance · Outage');
+      }
+    }
+    const promotion=Academy.promotion();
+    if(promotion.next&&!promotion.remaining&&promotion.tasks.every(([,ok])=>ok))
+      button(list,'Ready for promotion review',()=>StaffDesk.open('review'),'dropInbox');
+    if(done(1))button(list,'Campus practice labs',()=>StaffDesk.open('labs'),'dropInbox');
+    if(done(1))button(list,'Residence repairs',()=>StaffDesk.open('dorm'),'dropInbox');
     const drop=RepairTickets.current();
     const bench=button(list,'',()=>render('hardware'),'dropInbox');
     bench.setAttribute('aria-label','Repair drop-offs');
@@ -384,20 +410,32 @@ const Career=(()=>{
     socketPanel(parent,rack,down,connect);
     if(connect)button(parent,rack?'Reseat fiber':'Connect cable',connect,'primary');
     function fix(action,value){
+      const prior=desk.node(station).ip;
       if(!desk.repair(station,action,value)){
         $('pcStatus').textContent='Enter a valid IPv4 address.';return;
       }
       persist();guide();scene();render();
+      if(action==='lease'){
+        const ip=desk.node(station).ip;
+        const note=document.createElement('p');
+        note.textContent=(prior===ip?'DHCP renewed '+ip+' for more time.':'DHCP replaced '+prior+' with '+ip+'.')+' Choose Test website to check the connection.';
+        note.className='good';note.setAttribute('role','status');
+        main.querySelector('.learnTerms').after(note);
+      }
       $('pcStatus').textContent='Change applied. Test the website again.';
     }
     if(rack){
+      explain(parent,'Fiber','Switch','Router');
+      button(parent,'Data center lab',()=>StaffDesk.open('serverLab'));
       row(parent,'Uplink 01 · IT router',down?'Down':'Up');row(parent,'Port 02 · Web server','Up');
       button(parent,'Check employee connection',()=>render('chart'),'','chart');
       return;
     }
     const config=desk.settings[station];
     row(parent,'IPv4 address',desk.node(station).ip);
+    explain(parent,'DHCP','IPv4','Gateway','DNS','Ethernet');
     if(allowed&&job()?.fault==='lease')button(parent,'Renew DHCP lease',()=>fix('lease'),'primary','restart');
+    if(allowed&&job().steps&&config.gateway!==desk.gateway)el('p',parent,job().hint+' '+job().steps);
     for(const [k,label] of [['gateway','Default gateway'],['dns','DNS server']]){
       if(!allowed){row(parent,label,config[k]);continue}
       const form=el('form',parent,'','pcRow'),field=el('label',form,label);
@@ -490,8 +528,12 @@ const Career=(()=>{
       button(address,'Reload',()=>render(),'','restart');
     }
     const report=desk.inspect(host),webTest=report.web;
+    explain(parent,...(web?['DNS','TCP','Latency']:['Ping','Packet','Gateway','DNS','Latency']));
     if(terminal){
       probes(parent,report);
+      if(job()?.steps&&station===job().host&&report.web.stage==='gateway'){
+        el('p',parent,'Gateway passes because this test contacts the router directly. Server IP and Website fail because the PC uses the wrong router address for trips across the street.');
+      }
     }else if(web){
       const page=el('section',parent,'','pcWeb');
       el('h2',page,webTest.ok?'Welcome to the campus intranet':'Page unavailable',webTest.ok?'good':'error');
@@ -504,6 +546,7 @@ const Career=(()=>{
     }
     comparison(parent,host,report);
     if(webTest.ok){
+      if(job()?.steps&&job().host===host)el('p',parent,'The website loaded across the street. Choose Return to verify, then Verify & close for a fresh test from IT.');
       if(job()?.host===host)button(parent,'Return to verify',()=>visit(it,true),'primary','right');
       if(view.available)button(parent,'Watch packets in 3D',()=>playback(host),'','play');
     }else if(station!==core){
@@ -579,7 +622,7 @@ const Career=(()=>{
       const ready=desk.test(id).ok;
       el('b',block,ready?'Website restored · Ready to verify':'In progress · '+(sent?'Test this computer':'Visit '+readable(target())));
       if(sent){
-        el('p',block,'Check connectivity, inspect the network settings, then open the company site in Browser.');
+        el('p',block,t.steps&&!ready?'Choose Run diagnostics. Compare Gateway, Server IP and Website, then open Network settings.':'Check connectivity, inspect the network settings, then open the company site in Browser.');
         const actions=el('div',block,'','pcActions');
         button(actions,'Run diagnostics',()=>render('terminal'),'primary','terminal');
         button(actions,'Network settings',()=>render('wire'),'','wire');
@@ -590,10 +633,8 @@ const Career=(()=>{
         button(actions,'Quick travel',()=>visit(target(),true),ready?'':'primary','right');
         button(actions,'Verify & close',()=>{
           const result=desk.test(id);
-          const before=Academy.promotion().title;
           const ok=desk.resolve();persist();guide();render();
-          if(ok&&before!==Academy.promotion().title)el('p',main.querySelector('.mailReader'),'Promoted to '+Academy.promotion().title+'!','good');
-          if(ok)$('pcStatus').textContent=ticketNo(i)+' resolved · '+Academy.score();
+          if(ok)$('pcStatus').textContent=ticketNo(i)+' resolved · '+Academy.promotion().goal;
           else{
             const text=$('verifyResult');text.textContent=result.message;text.className='error';
             text.scrollIntoView({block:'nearest'});

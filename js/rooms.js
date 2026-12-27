@@ -1,12 +1,13 @@
 ﻿// Static architecture is instanced. Moving equipment stays separate from the shell.
-function studioHardware(T,block,alloy,glow){
+function studioHardware(T,block,alloy,glow,bevel=block){
   function kit(spatial=false){
-    const group=new T.Group(), batches=[[],[]];
+    const group=new T.Group(), batches=[[],[],[]];
     function box(color,x,y,z,w,h,d,lit=false,ry=0,rz=0){
       const rotation=new T.Euler(0,ry,rz);
       const matrix=new T.Matrix4().makeRotationFromEuler(rotation);
       matrix.scale(new T.Vector3(w,h,d)).setPosition(x,y,z);
-      batches[+lit].push([color,matrix]);
+      const trim=!lit&&w>.32&&h>.085&&d>.17&&w<5.2&&h<1.7&&d<2.6;
+      batches[trim?2:+lit].push([color,matrix]);
     }
     function finish(){
       batches.forEach((items,i)=>{
@@ -20,7 +21,7 @@ function studioHardware(T,block,alloy,glow){
           groups.get(cell).push(item);
         }
         for(const parts of groups.values()){
-          const m=new T.InstancedMesh(block,i?glow:alloy,parts.length);
+          const m=new T.InstancedMesh(i===2?bevel:block,i===1?glow:alloy,parts.length);
           parts.forEach(([c,mat],j)=>{m.setMatrixAt(j,mat);m.setColorAt(j,new T.Color(c))});
           group.add(m);
         }

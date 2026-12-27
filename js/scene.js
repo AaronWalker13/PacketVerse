@@ -15,9 +15,13 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   const monitor=previewOnly?null:makeMonitor(T);
   const block=new T.BoxGeometry(), alloy=new T.MeshStandardMaterial({metalness:.28,roughness:.5});
   const glow=new T.MeshBasicMaterial();
+  const updateFinish=renderer&&!previewOnly?roomFinish(T,alloy,lighting):null;
   const people=previewOnly||!renderer?null:makePeople(T,block);
-  const conversations=people&&makeConversations(canvas,(actor,target)=>{
-    walk.stop();people.portrait(renderer,actor,target);draw();
+  let pendingPortrait;
+  const conversations=people&&makeConversations(canvas,(actor,target,speaking)=>{
+    if(speaking===undefined)walk.stop();
+    pendingPortrait=()=>people.portrait(renderer,actor,target,speaking);
+    draw();
   },label=>walk.meet(label));
   // Shared bevels for outer cases only. Small keys and port pins stay inexpensive.
   const rounded=new T.BoxGeometry(1,1,1,4,4,4);
@@ -35,7 +39,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     function box(color,x,y,z,w,h,d,lit=false){
       parts[!lit&&w>.85&&d>.08&&h>.08?2:+lit].push([color,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)]);
     }
-    const dark=0x152437, steel=0x7b97b2, black=0x050f1c, mint=0x62ffcc, blue=0x69caff;
+    const dark=0x1c2731, steel=0x87959e, black=0x050f1c, mint=0x62ffcc, blue=0x69caff;
     if(laptop){
       box(steel,0,.1,.12,2.08,.13,1.43);
       box(dark,0,.79,-.55,2.08,1.42,.11);
@@ -90,12 +94,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     }else{
       const router=type==='Router', height=router?.65:.42;
       box(dark,0,height/2,0,2,height,1.36);
-      box(router?0x5388ad:steel,0,height,0,2.04,.13,1.4);
+      box(router?0x486577:steel,0,height,0,2.04,.13,1.4);
       for(const s of [-1,1]){
         box(0x48617b,0,height*.53,s*.69,1.94,height*.78,.04);
         for(let i=0;i<8;i++){
           const x=-.79+i*.225;
-          box(black,x,height*.5,s*.72,.175,.17,.035);
+          box(0x9aa5ad,x,height*.5,s*.714,.191,.185,.032);
+          box(black,x,height*.5,s*.733,.161,.147,.016);
+          for(let j=0;j<4;j++)box(0xd4b86e,x-.045+j*.03,height*.5-.042,s*.744,.011,.033,.008);
           box(i%3?mint:0xffc264,x,height*.5+.057,s*.74,.082,.036,.02,true);
           box(black,s*1.005,height/2,-.5+i*.14,.02,height*.52,.065);
         }
@@ -112,7 +118,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
           for(let i=0;i<6;i++)box(dark,side*.65,.727,-.41+i*.16,.22,.012,.06);
           box(steel,side*.94,.24,.755,.08,.33,.055);
         }
-        box(0x245378,0,.728,0,.92,.03,.82);
+        box(0x243d50,0,.728,0,.92,.03,.82);
         for(const s of [-1,1]){
           box(0xcaf4ff,0,.75,.14*s,.58,.025,.05,true);
           box(0xcaf4ff,.25*s,.75,.14*s,.075,.025,.17,true);
@@ -153,7 +159,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
   ring.rotation.x=-Math.PI/2;
   const shadow=new T.MeshBasicMaterial({color:0x030b13,opacity:.64,transparent:true});
   const foot=new T.CircleGeometry(1.27,40);
-  const kits=studioHardware(T,block,alloy,glow);
+  const kits=studioHardware(T,block,alloy,glow,rounded);
   const copper=new T.MeshStandardMaterial({color:0x3270ac});
   const fiber=new T.MeshStandardMaterial({color:0xff923c});
   const plug=new T.MeshStandardMaterial({color:0xa6b7c2});
@@ -239,7 +245,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       }
       if(body.userData.desk)body.userData.desk.visible=raised;
     }
-    lighting.setup(p);
+    updateFinish?.();lighting.setup(p);
     weather?.refresh();
     people?.populate(shell?.userData.interior,p,shift);
     campusMode();
@@ -505,13 +511,14 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       const eye=walk.camera.position;
       $('browseBooks').hidden=!shell?.userData.spines||eye.y>3||eye.x> -7.45||eye.x< -11.9||eye.z< -2.1||eye.z>1.25||
         Math.sin(walk.camera.rotation.y)<.28;
-      toys.aim(walk.camera,models);
+      toys.aim(walk.camera,models,shell?.userData.bench);
       shift?.nearby(walk.camera);
       observer.copy(walk.camera);
       observer.position.multiply(scene.scale);
       observer.updateMatrixWorld();
       if(p.environment==='Campus'){
         weather.update(eye,performance.now());
+        shell?.userData.focusRoom?.(eye);
         navigation.update(p,walk);
         const life=CampusLife.d;
         const now=CampusLife.time();
@@ -537,7 +544,7 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     const campus=p.environment==='Campus';
     const district=campus&&!previewOnly,tall=district&&shell?.userData.tower?.visible&&!top;
     if(slice)center.set(-5.98,baseY+1.62,0);
-    else if(campus)center.set(...(district?[-6.9,tall?5.75:2.55,-6]:[0,3.87,0]));
+    else if(campus)center.set(...(district?[-6.9,tall?5.75:2.55,-1.75]:[0,3.87,0]));
     const focal=inside?V(0,.06,0):follow?packets.get(follow).body.position:center;
     const portrait=!campus&&w<h*.85&&right-left>front-back;
     const turn=portrait?-Math.PI/2:0;
@@ -575,12 +582,12 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
     if(slice){
       half=Math.max(8.55/aspect,7.15)/zoom;
     }else if(district&&!inside&&!follow){
-      const width=25.5*Math.abs(cos)+17.65*Math.abs(sin);
-      const depth=(25.5*Math.abs(sin)+17.65*Math.abs(cos))*Math.sin(elevation)+4.6*Math.cos(elevation);
+      const width=25.5*Math.abs(cos)+22.45*Math.abs(sin);
+      const depth=(25.5*Math.abs(sin)+22.45*Math.abs(cos))*Math.sin(elevation)+4.6*Math.cos(elevation);
       // The tower is south of the plaza, so its roof projects over the
       // campus at steep angles. Fit the actual corners at shallow angles.
       let high=0;
-      if(shell.userData.tower?.visible){
+      if(shell?.userData.tower?.visible){
         for(const x of [-12,0])for(const z of [-4.4,4.4]){
           const projected=(4*Campus.height-center.y)*Math.cos(elevation)-
             ((x-center.x)*sin+(z-center.z)*cos)*Math.sin(elevation);
@@ -650,6 +657,10 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       if(renderer){
         renderer.setPixelRatio(lighting.ratio());renderer.setSize(w,h,false);
       }else{canvas.width=w;canvas.height=h}
+    }
+    if(pendingPortrait){
+      if($('conversation').open)pendingPortrait();
+      pendingPortrait=null;
     }
     const tick=state.time||0;
     if(floorPicker){
@@ -871,7 +882,10 @@ function makeStudioView(canvas, onPick, onMove, previewOnly=false) {
       ][part];
     }
     if(renderer)renderer.render(scene,camera);
-    if(immersive&&lighting.config.arms)people.paint(renderer,walk,w/h);
+    if(immersive){
+      const pose=toys.pose(observer);
+      if(lighting.config.arms||pose?.mount)people.paint(renderer,walk,w/h,pose,lighting.config.arms);
+    }
   }
   function hit(x,y){
     const radius=Math.max(1.12,half*27/h);

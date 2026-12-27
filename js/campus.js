@@ -49,6 +49,7 @@ const Campus=(()=>{
     });
   }
   function walkHeight(x,z,floor){
+    if(floor===2*height&&x< -9.61&&z> -1.12&&z<2.02)return null; // Three-monitor desk
     const s=stairs,c=crossing;
     // The lane between Byte Café and IT continues south to the West Quad.
     if(x< -12&&z> -8.2&&(x>= -15.3||z>= -7.65))

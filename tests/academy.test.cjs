@@ -55,24 +55,40 @@ for(const id of ids){
   assert.equal(student.score().xp,before+150);
 }
 student.credit([0,1,2,3,4]);
-assert.deepEqual(student.score(),{level:12,xp:2750,count:15,rank:'Campus mentor'});
+assert.deepEqual(student.score(),{level:5,xp:2750,count:15,rank:'Analyst'});
 console.log('Passed 15 courses, 45 animation traces, assessment gating, saved levels and unique XP.');
 
 const trainee=courses.student();
 assert.equal(trainee.promotion().title,'IT trainee');
 trainee.credit([1,1]);
-assert.equal(trainee.promotion().title,'Support technician');
+assert.equal(trainee.promotion().title,'IT trainee');
 assert(trainee.coffee());
 assert.equal(trainee.score().xp,125);
 assert(!courses.student(trainee.data).coffee());
 student.credit(Array.from({length:20},(_,i)=>i));
 assert.equal(student.score().xp,4250);
-assert.equal(student.score().level,18);
+assert.equal(student.score().level,8);
 student.file();
 student=courses.student(JSON.parse(JSON.stringify(student.data)));
 student.file();
 assert.equal(student.promotion().points,4250+15*75);
 assert.equal(student.promotion().available.length,0);
+assert.equal(student.promotion().title,'IT trainee','points alone cannot promote');
+for(const id of ['printer','setup','meeting','inventory'])student.awardActivity('field-'+id);
+for(const id of ['coverage','router','console','cable','defense'])student.awardActivity('lab-'+id);
+for(const id of ['expansion','maintenance','outage'])student.awardActivity('job-'+id);
+student.awardActivity('awareness');
+for(let i=0;i<3;i++){
+  student.awardActivity('hardware-'+i);
+  student.awardActivity('fixed-'+i);
+}
+for(let i=1;i<=6;i++){
+  assert.equal(student.promotion().grade,i-1);
+  assert(student.promotion().tasks.every(([,ok])=>ok));
+  assert(student.awardActivity('review-'+i));
+  student=courses.student(JSON.parse(JSON.stringify(student.data)));
+  assert.equal(student.promotion().grade,i);
+}
 assert.equal(student.promotion().title,'Campus director');
 console.log('Passed coffee, certificate filing, promotion and expanded XP checks.');
 
@@ -95,9 +111,22 @@ tech.credit([1,3]);
 assert(tech.promotion().points>=600);
 assert(tech.awardActivity('awareness'));
 const resume=courses.student(JSON.parse(JSON.stringify(tech.data)));
-assert.deepEqual(resume.activityStats(),{diagnosed:6,fixed:6,diagnosisXP:180,repairXP:300,awarenessXP:100});
+assert.deepEqual(resume.activityStats(),{diagnosed:6,fixed:6,diagnosisXP:180,repairXP:300,awarenessXP:100,fieldXP:0});
 assert.equal(resume.score().xp,780);
 assert(!resume.awardActivity('awareness'));
 assert(!resume.awardActivity('hardware-2'));
 assert.equal(resume.promotion().points,780);
+for(const task of ['printer','setup','meeting','inventory'])assert(resume.awardActivity('field-'+task));
+const trained=courses.student(JSON.parse(JSON.stringify(resume.data)));
+assert.equal(trained.activityStats().fieldXP,300);
+assert.equal(trained.score().xp,1080);
+assert(!trained.awardActivity('field-inventory'));
+for(const job of ['expansion','maintenance','outage'])assert(trained.awardActivity('job-'+job));
+const experienced=courses.student(JSON.parse(JSON.stringify(trained.data)));
+assert.equal(experienced.score().xp,1380);
+assert(!experienced.awardActivity('job-outage'));
+for(const id of ['lab-fiber','lab-server','lab-build'])assert(experienced.awardActivity(id));
+const labs=courses.student(JSON.parse(JSON.stringify(experienced.data)));
+assert.equal(labs.score().xp,1530);
+for(const id of ['lab-fiber','lab-server','lab-build'])assert(!labs.awardActivity(id));
 console.log('Passed six diagnoses, six fixes, the awareness bonus and reload deduplication.');

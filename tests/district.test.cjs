@@ -40,6 +40,15 @@ for(const [i,[label,x,floor,z,yaw]] of district.stops.entries()){
   assert(!allowed(room.x-s*3.5,room.z-c*3.5),'Furniture collision for '+label);
 }
 
+walk([-15.3,6.76],[-14.82,7.28]);
+walk([-14.82,7.28],[-14.82,10.5]);
+walk([-14.82,10.5],[-15.3,11.7]);
+for(const z of [13.05,18.33]){
+  walk([-15.3,11.7],[-15.3,z]);
+  walk([-15.3,z],[-20.3,z]);
+  assert(!allowed(-21.9,z),'Bed collision');
+}
+assert(!allowed(-16.51,15.7),'Partition collision');
 // Inspect both construction paths without requiring a GPU or browser.
 for(const cutaway of [true,false]){
   let count=0;

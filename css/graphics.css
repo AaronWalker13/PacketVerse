@@ -55,6 +55,11 @@
 @media(max-height:690px){#graphics{top:52px;max-height:calc(100% - 58px);overflow:auto}}
 @media(pointer:coarse){#walkHint:not(.campusHint){display:none}}
 #deskToys{position:absolute;left:16px;bottom:70px;display:flex;gap:5px;padding:5px;background:#0a1b2bf2;border:1px solid #416379;border-radius:9px;z-index:4}
+#deskToys:has(#toolNote:not([hidden])){flex-wrap:wrap;max-width:min(324px,calc(100% - 16px))}
+@media(min-width:1101px) and (min-height:651px){
+  #deskToys:has(#toolNote:not([hidden])){top:135px;bottom:auto}
+}
+#toolNote{flex-basis:100%;font-size:13px;line-height:1.4;padding:4px 7px;color:#e5f7ff}
 #deskToys button{font-size:13px;min-height:36px;color:#8ef2d4;padding-inline:10px;border-color:#315366}
 #deskToys button:hover,#deskToys button:focus-visible{background:#215052;color:white}
 @media(max-width:1350px){

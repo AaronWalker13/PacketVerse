@@ -32,7 +32,8 @@ const CampusTalk=(()=>{
     ['June Patel','Study group organizer','I wear my headphones unplugged. Helps me concentrate.','Which class are you working on?','How a switch learns where to send frames. I label the chairs with sticky notes.','Does it work?','Until someone moves a chair for a ficus.'],
     ['Kit Moreno','Field analyst','I count the lights between Operations and the academy.','How many?','Forty-one going in. Forty-two coming back.','Is that possible?','I counted the light on my clipboard.'],
     ['Lena Brooks','Marketing coordinator','Have you seen our Packet Picnic poster?','What’s a Packet Picnic?','Sandwiches cut into four pieces. We deliver them in the wrong order and you put them back together.','What if a piece goes missing?','Ask the kitchen to send that piece again. We tried that with soup last year. Never again.'],
-    ['Eli Torres','Student Services advisor','Welcome to check-in! Please tell me you’re here about the laptop.','Busy day?','One hundred and twelve first-years, one printer and a campus mascot who refuses to take off the head for the ID photo.','Did they get the ID?','It says Goose, First Name Campus. The scanner beeps every time they honk.']
+    ['Eli Torres','Student Services advisor','Welcome to check-in! Please tell me you’re here about the laptop.','Busy day?','One hundred and twelve first-years, one printer and a campus mascot who refuses to take off the head for the ID photo.','Did they get the ID?','It says Goose, First Name Campus. The scanner beeps every time they honk.'],
+    ['Garrett','Marketing developer','Hang on, I’m in the middle of a very important quest. I mean request.','Why three monitors?','One for the code, one for the bugs, one for my fishing level. Perfectly balanced.','What happened to that can?','A critical spill. Luckily the keyboard rolled a saving throw.']
   ];
   const advice=[
     ['Where should I start a shift?','Open Career mode and read a ticket at the IT desk. Ask yourself what still works before trying a repair.'],
@@ -48,7 +49,8 @@ const CampusTalk=(()=>{
     ['How do I join a class?','Inside the academy, press E to open the lesson list.'],
     ['How do you handle a report?','Check what still works and record the time before changing anything.'],
     ['How do I help with the picnic?','Use the announcement desk beside me. Keep the invitation public and the volunteer contact list private.'],
-    ['Where should I look first?','The check-in laptop was used for a guest demo yesterday. Check which Wi-Fi network it joined before changing anything.']
+    ['Where should I look first?','The check-in laptop was used for a guest demo yesterday. Check which Wi-Fi network it joined before changing anything.'],
+    ['Which PC is yours?','PV-3F-17, here in Marketing. RuneLite stays open even when I’m away. An app timer can’t tell you who’s at the keyboard.']
   ];
   function profile(id){
     const [name,role,hello,ask,answer,follow,story]=residents[id];
@@ -63,7 +65,7 @@ if(typeof module!=='undefined')module.exports=CampusTalk;
 function makeConversations(canvas,portrait,travel){
   const dialog=$('conversation'),prompt=$('talk'),choices=$('responses'),line=$('speech');
   const {d,save,record}=CampusLife;
-  let nearby;
+  let nearby,portraitTimer;
   function aim(actor){
     if(nearby===actor)return;
     nearby=actor;
@@ -82,8 +84,17 @@ function makeConversations(canvas,portrait,travel){
     }
     function show(text,next){
       line.textContent=text;choices.replaceChildren();
+      clearInterval(portraitTimer);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const until=performance.now()+Math.min(4800,text.length*40);
+        portraitTimer=setInterval(()=>{
+          if(!dialog.open||document.hidden)return;
+          portrait(actor,$('portrait'),performance.now()<until);
+        },80);
+      }
       if(next==='start')reply(p.ask,()=>show(p.answer,'follow'));
       if(next==='start'){
+        if(p.id===24)reply('Teach me to trace a fiber fault',()=>{close();StaffDesk.open('fiberLab')});
         const drop=RepairTickets.current();
         if(drop.npc===p.id&&drop.stage==='return'){
           reply('Return your '+drop.device.toLowerCase(),()=>{
@@ -154,7 +165,7 @@ function makeConversations(canvas,portrait,travel){
     portrait(actor,$('portrait'));
     dialog.showModal();choices.firstChild.focus({preventScroll:true});
   }
-  dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))canvas.focus({preventScroll:true})});
+  dialog.addEventListener('close',()=>{clearInterval(portraitTimer);if(!document.querySelector('dialog[open]'))canvas.focus({preventScroll:true})});
   $('endTalk').onclick=()=>dialog.close();
   prompt.onclick=()=>open();
   window.addEventListener('keydown',e=>{

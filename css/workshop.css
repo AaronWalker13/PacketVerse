@@ -21,3 +21,22 @@
   .pvBench .wbBooted .wbFan{animation:wbSpin .85s linear 4}
   @keyframes wbSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 }
+
+.learnTerms{display:flex;gap:5px;flex-wrap:wrap;margin:9px 0;align-items:center}
+:is(#desktop,#passBody) .learnTerms button{padding:5px 10px;min-height:32px;margin:0;height:auto;border-radius:18px;background:#143345;border:1px solid #376576;color:#a6ebff;font:600 13px system-ui}
+:is(#desktop,#passBody) .learnTerms button:is(:hover,[aria-expanded=true]){background:#204f58;color:#afffe1;border-color:#5cd9c6}
+.learnNote{flex-basis:100%;background:#0b1d2b;border-left:3px solid #64e1c2;padding:13px 16px;text-align:left;color:#91f1d3}
+:is(#passBody,#desktop) .learnNote p{font:14px/1.5 system-ui;color:#e2eefa;margin:6px 0}
+:is(#passBody,#desktop) .learnNote p:last-child{color:#ffda93;margin-bottom:0}
+
+.practiceRack{display:grid;gap:6px;padding:12px;border:1px solid #39566b;background:#081725;border-radius:12px}
+.practicePort{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:#192e40;border-radius:6px;font-size:14px}
+.practicePort span{text-align:right;color:#85efcd}
+.practicePort .fault{color:#ffaf94}
+#workspace:has(#usePC:not([hidden])) #campusEnter[data-hall="Data center lab"]{display:none}
+
+.wbTray:has(button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+#passBody .wbBoard button{margin:0;min-height:32px;height:36px}
+#passBody .wbBoard button[aria-label^="CPU FAN"]{font-size:11px}
+.orderRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#passBody .orderRow button[aria-pressed=true]{background:#14453f;color:#abfbe9;border-color:#55d6ba}

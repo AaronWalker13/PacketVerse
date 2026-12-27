@@ -10,6 +10,7 @@ for(const name of ['district','campus']){
 const campus=vm.runInContext('Campus',context),district=vm.runInContext('District',context);
 const it=[-6.49,0,3.86],height=campus.height,home=routes(campus,network,it);
 const stops=[
+  ['Room 203',-17.64,0,11.96],['Room 204',-17.64,0,16.48],['Arcade',-15.63,0,11.42],
   ...district.stops,['Marketing',-7.7,2*height,.56],['Student Services',-7.7,3*height,.56],
   ['3F landing',-2.68,2*height,5.42],['4F landing',-10.8,3*height,5.42],['Byte Café',-17.65,0,-10.18],['Hub',15,0,-4.42],
   ['Professor',2,0,-20.95],['Operations',-10,0,-16.2],

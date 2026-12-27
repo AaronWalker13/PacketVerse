@@ -122,6 +122,11 @@ const Courses=(()=>{
     
     credit(saved?.tickets);credit(prior);
     const activities=new Map([['awareness',100]]);
+    for(const id of ['fiber','server','build'])activities.set('lab-'+id,50);
+    for(const id of ['coverage','cable','router','console','defense'])activities.set('lab-'+id,100);
+    for(let i=1;i<=6;i++)activities.set('review-'+i,0);
+    for(const id of ['expansion','maintenance','outage'])activities.set('job-'+id,100);
+    for(const id of ['printer','setup','meeting','inventory'])activities.set('field-'+id,75);
     for(let i=0;i<6;i++){
       activities.set('hardware-'+i,30);
       activities.set('fixed-'+i,50);
@@ -141,7 +146,8 @@ const Courses=(()=>{
       const diagnosed=data.activities.filter(id=>id.startsWith('hardware-')).length;
       const fixed=data.activities.filter(id=>id.startsWith('fixed-')).length;
       const awarenessXP=hasActivity('awareness')?activities.get('awareness'):0;
-      return {diagnosed,fixed,diagnosisXP:diagnosed*30,repairXP:fixed*50,awarenessXP};
+      const fieldXP=data.activities.filter(id=>id.startsWith('field-')||id.startsWith('job-')||id.startsWith('lab-')).reduce((sum,id)=>sum+activities.get(id),0);
+      return {fieldXP,diagnosed,fixed,diagnosisXP:diagnosed*30,repairXP:fixed*50,awarenessXP};
     }
     for(const id of Object.keys(topics)){
       data.read[id]=(Number(saved?.read?.[id])||0)&7;
@@ -151,10 +157,14 @@ const Courses=(()=>{
       }
     }
     data.filed=Array.isArray(saved?.filed)?[...new Set(saved.filed)].filter(id=>Object.hasOwn(data.awards,id)):[];
+    // Preserve credits already earned under the original automatic promotions.
+    const oldPoints=score().xp+data.filed.length*75;
+    data.legacyPay=Number.isInteger(saved?.legacyPay)?Math.max(0,Math.min(30,saved.legacyPay)):
+      saved?5*[100,300,600,1000,1700,2500].filter(n=>n<=oldPoints).length:0;
     function score(){
-      const {diagnosisXP,repairXP,awarenessXP}=activityStats();
-      const count=Object.keys(data.awards).length,xp=data.books.length*40+data.bonus+count*150+data.tickets.length*100+diagnosisXP+repairXP+awarenessXP;
-      const level=1+Math.floor(xp/250);
+      const {fieldXP,diagnosisXP,repairXP,awarenessXP}=activityStats();
+      const count=Object.keys(data.awards).length,xp=data.books.length*40+data.bonus+count*150+data.tickets.length*100+diagnosisXP+repairXP+awarenessXP+fieldXP;
+      const level=1+Math.floor(xp/600);
       const titles=['Trainee','Technician','Analyst','Specialist','Defender','Campus mentor'];
       return {count,xp,level,rank:titles[Math.min(5,Math.floor((level-1)/2))]};
     }
@@ -166,12 +176,26 @@ const Courses=(()=>{
     }
     function promotion(){
       const points=score().xp+data.filed.length*75;
-      const grades=[[0,'IT trainee'],[100,'Support technician'],[300,'IT specialist'],[600,'Network technician'],[1000,'Network engineer'],[1700,'IT lead'],[2500,'Campus director']];
-      const [min,title]=grades.findLast(([n])=>n<=points);
-      const next=grades.find(([n])=>n>points);
-      const grade=grades.findIndex(([n])=>n===min);
-      const pay=5*grade,salary=[32000,41000,51000,64000,82000,99000,125000][grade];
-      return {points,title,min,next,pay,salary,available:Object.keys(data.awards).filter(id=>!data.filed.includes(id))};
+      const checks=[
+        [0,'IT trainee'],
+        [500,'Support technician',['Finish the five trainee assignments',data.tickets.includes(1)&&['printer','setup','meeting','inventory'].every(k=>hasActivity('field-'+k))],['Close a second IT ticket',data.tickets.length>=2]],
+        [1100,'IT specialist',['Repair Wi-Fi coverage and the cable in Residence',hasActivity('lab-coverage')&&hasActivity('lab-cable')],['Diagnose and return a repair drop-off',data.activities.some(k=>k.startsWith('fixed-'))]],
+        [1900,'Network technician',['Fix the residence router and console',hasActivity('lab-router')&&hasActivity('lab-console')],['Connect a new desk in Network jobs',hasActivity('job-expansion')]],
+        [2900,'Network engineer',['Complete maintenance and the outage in Network jobs',hasActivity('job-maintenance')&&hasActivity('job-outage')],['Close 10 network tickets',data.tickets.length>=10]],
+        [4100,'IT lead',['Win Red Hat vs White Hat',hasActivity('lab-defense')],['Complete the staff awareness drill',hasActivity('awareness')],['Earn five Academy certificates',score().count>=5]],
+        [5500,'Campus director',['Close 18 network tickets',data.tickets.length>=18],['Earn ten Academy certificates',score().count>=10],['Return three repaired devices',activityStats().fixed>=3]]
+      ];
+      let grade=0;
+      while(grade+1<checks.length){
+        const [need,,...tasks]=checks[grade+1];
+        if(points<need||tasks.some(([,ok])=>!ok)||!hasActivity('review-'+(grade+1)))break;
+        grade++;
+      }
+      const [min,title]=checks[grade],next=checks[grade+1];
+      const tasks=next?.slice(2)||[],remaining=next?Math.max(0,next[0]-points):0;
+      const goal=next?next[1]+' · '+(remaining?remaining+' more points':tasks.find(([,ok])=>!ok)?.[0]||'Ready for review'):'Highest campus position reached.';
+      const pay=Math.max(data.legacyPay,5*grade),salary=[32000,41000,51000,64000,82000,99000,125000][grade];
+      return {points,title,min,next,grade,tasks,remaining,goal,pay,salary,available:Object.keys(data.awards).filter(id=>!data.filed.includes(id))};
     }
     function file(){
       data.filed.push(...promotion().available);

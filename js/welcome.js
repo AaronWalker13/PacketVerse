@@ -15,9 +15,9 @@
   ];
   const lessons=[
     {title:'What is a packet?',at:1.2,
-      text:'Networks divide data into small units called packets. Each carries information about where it came from and where it needs to go. Look for packet 1 in gold.',
-      question:'Which device starts this trip?',choices:['The studio PC','The web server'],answer:0,
-      feedback:'The studio PC sends the packet. The web server is its destination.'},
+      text:'A packet is a small piece of data with a destination. Follow the gold packet along the cable coming out of the upstairs computer.',
+      question:'The computer wants to reach the server. Which device does the traffic reach first?',choices:['The floor switch','The IT router'],answer:0,
+      feedback:'The floor switch receives the packet first because the computer’s Ethernet cable connects directly to it.'},
     {title:'Follow the first hop',at:5.8,
       text:'A trace shows the path a packet takes. In this model, each cable crossing is one hop. The floor switch receives the packet upstairs and forwards it down the building.',
       question:'Where does it go next?',choices:['Straight to the server','Down to the IT router'],answer:1,
@@ -121,7 +121,13 @@
         button.textContent=choice;
         button.onclick=()=>{
           for(const b of exercise.querySelectorAll('button'))pressed(b,b===button);
-          result.textContent=(i===l.answer?'Correct. ':'Try again. ')+l.feedback;
+          result.textContent=(i===l.answer?'Correct! ':index===0?'':'Try again. ')+l.feedback;
+          if(index===0){
+            const repair=document.createElement('button');
+            repair.textContent='IT career · Guided Ethernet repair';
+            repair.onclick=()=>$('startCareer').click();
+            result.append(repair);
+          }
           if(index===3&&i===l.answer){render(duration);controls()}
         };
         exercise.append(button);

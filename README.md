@@ -19,7 +19,15 @@ Switch to [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk) to expl
 
 ## Your first IT shift
 
-[Start at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) with a guided cable repair. Then take your pick from **20 network tickets**. Walk to a coworker’s desk or jump there from Mail. Test your fix before you close the ticket.
+[Start at the IT desk](https://aaronwalker13.github.io/PacketVerse/#career) with a guided cable repair. Continue with a printer mix-up, a new desk, a failed video call and Garrett’s HR request, or open Mail to choose from **20 network tickets**. Network jobs open at 400 promotion points. Walk to a coworker’s desk or jump there from Mail. Test your fix before you close the ticket.
+
+### Repair a PC in 3D
+
+In [Immersive](https://aaronwalker13.github.io/PacketVerse/#walk), travel to **Computer workshop**, press **E** and choose **3D PC repair**. Diagnose missing memory, a missing boot drive or a stalled fan. Rotate the case, remove screws, work on the components and repeat the failed test after reassembly.
+
+[![A PC with the side panel removed and slot B highlighted for a memory repair](assets/images/pc-repair.jpg)](GUIDE.md#3d-pc-repair)
+
+Try it in practice or use **Repair in 3D** on Ben’s and Robin’s drop-offs. The original parts board remains available.
 
 ### Hardware drop-offs
 
