@@ -9,3 +9,8 @@
 /PacketVerse.zip
 /assets/images/mobile3d.png
 /assets/images/preview.png
+
+# Local environment files (may contain secrets)
+.env
+.env.*
+!.env.example
